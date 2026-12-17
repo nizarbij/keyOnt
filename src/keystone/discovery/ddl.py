@@ -91,6 +91,65 @@ def split_top(text: str, sep: str = ",") -> list[str]:
     return parts
 
 
+_CTE = re.compile(rf"(?:\bWITH(?:\s+RECURSIVE)?|,)\s*({_IDENT})\s*(?:\([^)]*\)\s*)?AS\s*(?:NOT\s+)?(?:MATERIALIZED\s*)?\(", re.I)
+
+
+def _ctes(query: str) -> set[str]:
+    return {unquote(n) for n in _CTE.findall(query)}
+
+
+def _top_level(text: str, keyword: str) -> int:
+    """Index of `keyword` outside parentheses and quotes, or -1."""
+    depth, quote = 0, None
+    for i, ch in enumerate(text):
+        if quote:
+            quote = None if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif depth == 0 and re.match(rf"\b{keyword}\b", text[i:i + len(keyword) + 1], re.I) \
+                and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")):
+            return i
+    return -1
+
+
+def _select_columns(query: str) -> list[str]:
+    """Output columns of `[WITH ...] SELECT a, f(x) AS b, t.c FROM ...`; `*` gives none."""
+    query = query.strip()
+    while query.startswith("("):
+        query = query[1:].lstrip()
+    if re.match(r"WITH\b", query, re.I):  # skip the CTEs: the outer SELECT names the columns
+        pos = 0
+        while m := _CTE.match(query, pos):
+            inner = _balanced(query, m.end() - 1)
+            if not inner:
+                return []
+            pos = inner[1]
+            if not re.match(r"\s*,", query[pos:]):
+                break
+            pos = query.index(",", pos)
+        query = query[pos:].lstrip()
+    s = re.match(r"SELECT\s+(?:DISTINCT\s+|ALL\s+)?(?:TOP\s*\(?\s*\d+\s*\)?\s*(?:PERCENT\s+)?)?", query, re.I)
+    if not s:
+        return []
+    rest = query[s.end():]
+    end = _top_level(rest, "FROM")
+    cols = []
+    for item in split_top(rest if end == -1 else rest[:end]):
+        item = item.strip()
+        if a := re.search(rf"\bAS\s+({_IDENT})$", item, re.I) or re.match(rf"({_IDENT})\s*=(?!=)", item):
+            cols.append(unquote(a.group(1)))
+        elif re.fullmatch(_NAME, item) and not item.endswith("*"):
+            cols.append(unquote(item).split(".")[-1])
+        elif a := re.search(rf"[\w)\]\"'`]\s+({_IDENT})$", item):  # expression alias without AS
+            if a.group(1).upper() not in ("END", "AND", "OR", "NULL", "ASC", "DESC"):
+                cols.append(unquote(a.group(1)))
+    return list(dict.fromkeys(c for c in cols if c))
+
+
 def _cols(text: str) -> list[str]:
     return [unquote(re.sub(r"\s+(ASC|DESC)\b", "", c, flags=re.I)) for c in split_top(text) if c.strip()]
 
@@ -134,9 +193,16 @@ class _Reader:
                 table.properties.setdefault("distribution", d.group(1).split("(")[0].strip().upper())
                 if d.group(2):
                     table.properties.setdefault("distribution_column", unquote(d.group(2)))
-            if re.match(r"\s*(?:WITH\s*\(.*?\)\s*)?AS\s*(?:\(|SELECT|WITH)\b", tail, re.I | re.S):
-                for src in _FROM.findall(tail):
-                    up = self.fqn(src)
+            if q := re.match(r"\s*(?:WITH\s*\(.*?\)\s*)?AS\s*(?=\(|SELECT\b|WITH\b)", tail, re.I | re.S):
+                query = tail[q.end():]
+                if not body:
+                    for col in _select_columns(query):
+                        self.catalog.add_column(name, col, SOURCE, evidence=[self.ev(sql, offset, "column (AS SELECT)")])
+                ctes = _ctes(query)
+                for f in _FROM.finditer(query):
+                    if re.match(r"\s*\(", query[f.end():]) or unquote(f.group(1)) in ctes:
+                        continue  # a table function (read_csv, generate_series) or a CTE, not a table
+                    up = self.fqn(f.group(1))
                     if up != name:
                         self.catalog.add_table(up, SOURCE)
                         self.catalog.link(table_id(name), table_id(up), EdgeKind.derives_from, ev)

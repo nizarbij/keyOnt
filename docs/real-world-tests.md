@@ -131,3 +131,23 @@ positives: GitHub workflow YAML was read as a glossary (hidden tooling folders n
 Snowflake verified queries were read twice (semantic models are structured files), and configs
 whose headers look like lineage sheets but yield nothing are no longer reported. A missing Excel
 library is reported instead of silently skipping workbooks.
+
+## Power BI on a SQL star schema (17 Dec 2026)
+
+Through the app's Git plug-in: [amirator/ksa-banking-kpi-powerbi](https://github.com/amirator/ksa-banking-kpi-powerbi)
+(Saudi banking KPIs: TMDL, 57 DAX measures, DuckDB SQL star schema) and
+[marwan290/retail-basket-powerbi-analytics](https://github.com/marwan290/retail-basket-powerbi-analytics)
+(SQL Server star schema, TMDL with a `_Measures` table).
+
+| What broke | Fix |
+| --- | --- |
+| Banking: 57 measures gave 0 metrics. Keyless facts (month, series, value) were read as many-to-many link tables | a table with amounts (a column a measure aggregates, or decimal / floating point) is a fact, not a link table |
+| `CREATE TABLE x AS [WITH ...] SELECT` gave no columns; CTE names (`bounds`, `s`) and `read_csv(...)` became tables | output columns read from the SELECT list; CTEs and table functions are not lineage sources |
+| Two data CSVs read as query logs: their `statement` column is a financial statement (Assets, Liabilities) | a query log needs SQL in its statement column |
+| Power BI names imported tables `schema table`: concepts `DwDimProduct`, `DwFactOrder` | the schema word is dropped when the table name has underscores: `Product`, `Order`, bound with the SQL table |
+| Auto date/time tables (`LocalDateTable_<guid>`) became concepts | excluded, with tables that only hold measures |
+| Measures on `_Measures` skipped or bound to Date (`CALCULATE([Total Revenue], SAMEPERIODLASTYEAR(...))`) | bound to the table they iterate, then to the measures they build on, then to their columns |
+
+Result: banking 6 concepts, 6 relationships, 57 metrics (was 3, 3, 0); retail 8 concepts named like the
+business (Order, Product, User…), each bound to its Power BI and SQL tables, 19 metrics (was 9).
+jaffle-shop, Contoso PBIP, cal-itp and the house-format demo give the same ontology as before.

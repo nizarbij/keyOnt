@@ -8,11 +8,15 @@ from collections import defaultdict
 
 from ..catalog import Asset, AssetKind, Catalog
 from ..discovery.config import ProjectConfig
-from ..discovery.powerbi import dax_references
+from ..discovery.powerbi import dax_references, unquote
 from ..models import Concept, Evidence, Metric, MetricAlternative, Status
 from ..naming import metric_id, singular
 from .concepts import concept_of_table
 from .dax_to_sql import Translation, UnsupportedDax, translate
+
+
+_ITERATED = re.compile(r"\b(?:SUMX|AVERAGEX|COUNTX|COUNTAX|MINX|MAXX|PRODUCTX|CONCATENATEX|COUNTROWS|FILTER)"
+                       r"\s*\(\s*('[^']+'|[A-Za-z_][\w]*)\s*[,)]", re.I)
 
 
 def _norm_expr(expr: str) -> str:
@@ -42,6 +46,26 @@ def build_metrics(catalog: Catalog, concepts: dict[str, Concept], table_concept:
                 findings.append(f"measure [{m.name}]: kept in DAX ({exc})")
         return cache[m.id]
 
+    def tables_of(m: Asset, seen: set[str]) -> list[str]:
+        """Where a DAX measure lives: its translated base, its home table when that is a concept,
+        the table it iterates, the measures it builds on (CALCULATE([Revenue], <date filter>)), then
+        the tables of its columns (a dedicated 'Measures' table holds no data)."""
+        if m.id in seen:
+            return []
+        seen.add(m.id)
+        expr = m.properties.get("expression", "")
+        tr = translation(m)
+        cols, refs = dax_references(expr)
+        home = m.properties.get("table")
+        found = [tr.base] if tr and tr.base else []
+        if home and concept_of_table(catalog, table_concept, home):
+            found.append(home)
+        found += [unquote(t) for t in _ITERATED.findall(expr)]
+        for r in refs:
+            if ref := by_name.get((m.properties.get("model"), r)):
+                found += tables_of(ref, seen)
+        return found + [t for t, _ in cols] + ([home] if home else [])
+
     candidates: dict[str, list[dict]] = defaultdict(list)
     presentation = 0
     for m in sorted(measures, key=lambda a: a.id):
@@ -53,16 +77,9 @@ def build_metrics(catalog: Catalog, concepts: dict[str, Concept], table_concept:
         if lang == "dax":
             tr = translation(m)
             sql = tr.sql if tr else None
-            cols, _ = dax_references(expr)
-            home = m.properties.get("table")
-            home_id = catalog.resolve_table(home) if home else None
-            # Untranslated measures live on their home table when it holds data (not a 'Measures' table).
-            if tr and tr.base:
-                base_table = tr.base
-            elif home_id and catalog.columns_of(home_id):
-                base_table = home
-            else:
-                base_table = cols[0][0] if cols else home
+            tables = tables_of(m, set())
+            base_table = next((t for t in tables if concept_of_table(catalog, table_concept, t)),
+                              tables[0] if tables else None)
         else:  # dbt semantic layer: already SQL over its model's table, or metricflow
             sql = expr if lang == "sql" else None
             base_table = m.properties.get("table")

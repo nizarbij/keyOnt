@@ -15,6 +15,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -219,11 +220,21 @@ def mapping(headers: list[str]) -> dict[str, str]:
     return out
 
 
+_SQL_START = re.compile(r"\s*\(?\s*(SELECT|WITH|INSERT|UPDATE|DELETE|MERGE|CREATE|EXEC|CALL)\b", re.I)
+
+
+def _holds_sql(rs: RecordSet, column: str) -> bool:
+    values = [str(r.get(column) or "") for r in rs.rows[:50]]
+    values = [v for v in values if v.strip()]
+    return bool(values) and sum(1 for v in values if _SQL_START.match(v)) >= len(values) / 2
+
+
 def classify(rs: RecordSet) -> str | None:
     """'query_history' | 'lineage' | 'glossary' | 'inventory' | 'access' | None (not metadata we understand)."""
     m = mapping(rs.headers)
-    if "statement_text" in m:
+    if "statement_text" in m and _holds_sql(rs, m["statement_text"]):
         return "query_history"
+    m.pop("statement_text", None)  # 'statement' can be a financial statement (Assets, Liabilities)
     if "source_table" in m and "target_table" in m:
         return "lineage"
     describing = {"definition", "owner", "classification", "label_fr", "label_en", "synonyms", "steward", "unit"}

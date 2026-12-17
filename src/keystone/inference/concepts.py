@@ -5,7 +5,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from ..catalog import Asset, Catalog, EdgeKind, fqn
+from ..catalog import Asset, AssetKind, Catalog, EdgeKind, fqn
 from ..discovery.config import ProjectConfig
 from ..i18n import detect_language
 from ..models import Binding, Concept, Evidence, Property, PropertyType
@@ -154,7 +154,9 @@ def link_by_name(catalog: Catalog, config: ProjectConfig) -> bool:
 
 
 _BRIDGE_NAME = re.compile(r"^(bridge|brg|xref|link|map)_|_x_")
-_DEFAULT_EXCLUDE = (r"(^|_)(time|date)_spine(_|$)", r"^metricflow_")
+_DEFAULT_EXCLUDE = (r"(^|_)(time|date)_spine(_|$)", r"^metricflow_",
+                    r"^(localdatetable|datetabletemplate)_",  # Power BI auto date/time tables
+                    r"^[\W_]*(key[ _]?)?measures?([ _]?table)?$")  # a Power BI table that only holds measures
 
 
 def is_bridge(table: Asset, catalog: Catalog) -> bool:
@@ -167,8 +169,20 @@ def is_bridge(table: Asset, catalog: Catalog) -> bool:
         return False
     if _BRIDGE_NAME.search(table.name):
         return True
-    own_key = any("unique" in catalog.tests_on(c.id) for c in cols if c not in fk_cols)
+    others = [c for c in cols if c not in fk_cols]
+    # Amounts make it a fact (Balances: month, series, value), not an associative table.
+    if any(_is_amount(c, catalog) for c in others):
+        return False
+    own_key = any("unique" in catalog.tests_on(c.id) for c in others)
     return not own_key and len(cols) <= len(fk_cols) + 2
+
+
+def _is_amount(col: Asset, catalog: Catalog) -> bool:
+    """A column a measure aggregates, or a decimal / floating-point one."""
+    if any(catalog.assets[e.src].kind == AssetKind.measure for e in catalog.edges_to(col.id, EdgeKind.uses)
+           if e.src in catalog.assets):
+        return True
+    return (col.data_type or "").lower().startswith(("decimal", "numeric", "number", "money", "double", "float", "real"))
 
 
 def subdomain_of(table: Asset) -> str | None:
