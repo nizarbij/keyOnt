@@ -64,7 +64,7 @@ def build_server(ontology_path: str | Path):
 
     @server.tool()
     def search_knowledge(text: str, limit: int = 8) -> list[dict[str, Any]]:
-        """Definitions, notes and passages of the team's documents that mention these words, with sources."""
+        """FAQ answers, definitions, notes and document passages that mention these words, with sources."""
         return serving.search(current(), text, limit)
 
     @server.tool()

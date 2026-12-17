@@ -46,7 +46,7 @@ def to_data(ontology: Ontology) -> dict[str, Any]:
     for key in ("concepts", "metrics", "rules", "actions"):
         if key in data:
             data[key] = {name: _governed_last(v) for name, v in data[key].items()}
-    for key in ("relationships", "constraints"):
+    for key in ("relationships", "constraints", "faq"):
         if key in data:
             data[key] = [_governed_last(v) for v in data[key]]
     for concept in data.get("concepts", {}).values():

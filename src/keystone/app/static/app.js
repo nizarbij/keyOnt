@@ -82,7 +82,7 @@ const statusColor = () => {
 // The journey of the prototype: from the business need to a published, certified ontology.
 const BUILD = [["needs", "target"], ["plugin", "plug"], ["discover", "search"], ["infer", "sparkles"],
   ["ontology", "network"], ["editor", "file-code"], ["review", "list-checks"], ["publish", "send"]];
-const USE = [["domain", "network"], ["ask", "message-circle"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
+const USE = [["domain", "network"], ["ask", "message-circle"], ["faq", "book-open"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
   ["lineage", "git-branch"], ["sources", "database"], ["activity", "history"]];
 const STAGE_OF = { needs: "needs", plugin: "plugin", discover: "discover", infer: "infer", ontology: "infer", editor: "infer", review: "review", publish: "publish" };
 
@@ -820,7 +820,9 @@ async function askView() {
         ${a.ambiguities.map((x) => `<p class="small" style="color:var(--warn)">${icon("triangle-alert")} ${esc(x)}</p>`).join("")}
         ${a.sql ? `<pre>${esc(a.sql)}</pre>` : ""}
         ${a.concepts.length ? `<p class="small">${esc(t("concept"))}: ${esc(a.concepts.join(", "))}</p>` : ""}
-        ${a.sources.length ? `<p class="small muted">${esc(t("sources"))}: ${esc(a.sources.join(" · "))}</p>` : ""}</div>`;
+        ${a.sources.length ? `<p class="small muted">${esc(t("sources"))}: ${esc(a.sources.join(" · "))}</p>` : ""}
+        ${a.status === "gap" ? `<button class="btn sm" id="to-faq">${icon("book-open")}${esc(t("faqFromAsk"))}</button>` : ""}</div>`;
+      if ($("#to-faq")) $("#to-faq").onclick = () => go("faq", { faqDraft: { question: { [detectLang(question)]: question }, gap: question } });
       loadGaps();
     } catch (e) { toast(e.message, true); }
   };
@@ -1300,8 +1302,105 @@ async function guideView() {
   $("#view").innerHTML = `<article class="panel guide">${markdown(g.markdown)}</article>`;
 }
 
+// --- FAQ: questions people ask about the data, answered by people who know -------------------------
+
+async function faqView() {
+  const data = await api(P("/faq"));
+  state.faqData = data;
+  const items = data.items;
+  $("#view").innerHTML = head(t("nav_faq"), t("faqHelp"), `<button class="btn primary" id="faq-add">${icon("plus")}${esc(t("faqAdd"))}</button>`) + `
+    <div class="grid2 faqgrid">
+      <div>
+        <div id="faq-form"></div>
+        <div class="panel">
+          <div class="row"><input id="faq-q" class="grow" placeholder="${esc(t("search"))}">
+            <select id="faq-about"><option value="">${esc(t("faqAllItems"))}</option>${items.map((i) => `<option>${esc(i)}</option>`).join("")}</select>
+            <select id="faq-status"><option value="">${esc(t("allStatuses"))}</option><option value="certified">${esc(st("certified"))}</option><option value="draft">${esc(st("draft"))}</option></select></div>
+          <div id="faq-list"></div>
+        </div>
+      </div>
+      <div class="panel"><h3>${icon("circle-help")} ${esc(t("faqWaiting"))}</h3><p class="small muted">${esc(t("faqWaitingHelp"))}</p>
+        <ul class="list small">${data.gaps.map((g) => `<li class="row"><span class="grow">${esc(g.question)}${g.count > 1 ? ` <span class="muted">×${g.count}</span>` : ""}</span>
+          <button class="btn sm" data-answer="${esc(g.question)}">${icon("pencil")}${esc(t("faqAnswer"))}</button></li>`).join("") || `<li class="muted">${esc(t("none"))}</li>`}</ul></div>
+    </div>
+    <datalist id="faq-items">${items.map((i) => `<option value="${esc(i)}">`).join("")}</datalist>`;
+  const draw = () => {
+    const q = $("#faq-q").value.toLowerCase(), about = $("#faq-about").value, status = $("#faq-status").value;
+    const rows = data.entries.filter((f) => (!about || (f.about || []).includes(about)) && (!status || f.status === status)
+      && (!q || JSON.stringify([f.question, f.answer]).toLowerCase().includes(q)));
+    $("#faq-list").innerHTML = rows.map((f) => {
+      const other = otherLang();
+      const ask = f.question[state.lang], ans = f.answer[state.lang];
+      return `<details class="faq" ${rows.length <= 6 ? "open" : ""}><summary><b>${esc(ask || f.question[other])}</b>${!ask ? `<span class="lang">${other.toUpperCase()}</span>` : ""}${badge(f.status)}</summary>
+        <div class="faqbody">${ans ? `<p>${esc(ans)}</p>` : `<p class="small muted">${esc(t("missingTranslation", { lang: langName(state.lang) }))}</p>`}
+          ${f.answer[other] ? `<div class="deflang other"><span class="lang">${other.toUpperCase()}</span><div>${f.question[other] ? `<b>${esc(f.question[other])}</b><br>` : ""}${esc(f.answer[other])}</div></div>` : ""}
+          <div class="row small" style="margin-top:8px">${(f.about || []).map((a) => `<button class="chip" data-item="${esc(a)}">${esc(a)}</button>`).join("")}
+            <span class="grow muted">${esc(f.author || "")}</span>
+            <button class="btn sm" data-edit="${esc(f.id)}">${icon("pencil")}${esc(t("edit"))}</button>
+            ${f.status !== "certified" ? `<button class="btn sm ok" data-certify="${esc(f.id)}">${icon("badge-check")}${esc(t("certify"))}</button>` : ""}
+            <button class="btn sm bad" data-delete="${esc(f.id)}" aria-label="${esc(t("del"))}">${icon("trash-2")}</button></div></div></details>`;
+    }).join("") || `<p class="muted small">${esc(data.entries.length ? t("none") : t("faqEmpty"))}</p>`;
+  };
+  ["#faq-q", "#faq-about", "#faq-status"].forEach((s) => { $(s).oninput = draw; });
+  draw();
+  $("#faq-add").onclick = () => faqForm({});
+  if (state.faqDraft) { faqForm(state.faqDraft); state.faqDraft = null; }
+  $("#view").onclick = async (ev) => {
+    const el = ev.target.closest("[data-answer],[data-edit],[data-certify],[data-delete],[data-item]");
+    if (!el) return;
+    const entry = (id) => data.entries.find((f) => f.id === id);
+    if (el.dataset.answer) return faqForm({ question: { [detectLang(el.dataset.answer)]: el.dataset.answer }, gap: el.dataset.answer });
+    if (el.dataset.edit) return faqForm(entry(el.dataset.edit));
+    if (el.dataset.item) return openItem(el.dataset.item);
+    try {
+      if (el.dataset.certify) {
+        const f = entry(el.dataset.certify);
+        await post(P("/faq"), { id: f.id, question: f.question, answer: f.answer, about: f.about || [], certify: true, by: reviewer() });
+        toast(t("done", { action: t("certify"), item: f.id }));
+      } else if (el.dataset.delete) {
+        if (!confirm(t("deleteConfirm", { item: el.dataset.delete }))) return;
+        await api(P(`/item?section=faq&id=${encodeURIComponent(el.dataset.delete)}&by=${encodeURIComponent(reviewer())}`), { method: "DELETE" });
+        toast(t("deletedN", { n: 1 }));
+      }
+      faqView();
+    } catch (e) { toast(e.message, true); }
+  };
+}
+
+// A guess good enough to put a question in the right field: French has accents and its own small words.
+const detectLang = (text) => (/[éèêàùçôî]|\b(combien|quel|quelle|quels|est-ce|pourquoi|comment|les|des|du)\b/i.test(text) ? "fr" : "en");
+
+function faqForm(f) {
+  const q = f.question || {}, a = f.answer || {};
+  $("#faq-form").innerHTML = `<div class="panel"><h3>${icon(f.id ? "pencil" : "plus")} ${esc(f.id ? t("edit") : t("faqAdd"))}</h3>
+    <form class="form" id="faq-edit">
+      <div class="two"><label>${esc(t("faqQuestionIn", { lang: "EN" }))}<input name="q_en" value="${esc(q.en || "")}"></label>
+        <label>${esc(t("faqQuestionIn", { lang: "FR" }))}<input name="q_fr" value="${esc(q.fr || "")}"></label></div>
+      <label>${esc(t("faqAnswerIn", { lang: "EN" }))}<textarea name="a_en" rows="3">${esc(a.en || "")}</textarea></label>
+      <label>${esc(t("faqAnswerIn", { lang: "FR" }))}<textarea name="a_fr" rows="3">${esc(a.fr || "")}</textarea></label>
+      <label>${esc(t("faqAbout"))} <span class="muted">(${esc(t("synonymsHelp"))})</span><input name="about" list="faq-items" value="${esc((f.about || []).join(", "))}" placeholder="concept:Loan, metric:delinquency_30_plus"></label>
+      <p class="error small" id="faq-error" role="alert"></p>
+      <div class="row end"><button class="btn" type="button" id="faq-cancel">${esc(t("cancel"))}</button>
+        <button class="btn" type="submit" value="draft">${icon("save")}${esc(t("saveDraft"))}</button>
+        <button class="btn primary" type="submit" value="certify">${icon("badge-check")}${esc(t("faqSaveCertify"))}</button></div>
+    </form></div>`;
+  $("#faq-form").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#faq-cancel").onclick = () => { $("#faq-form").innerHTML = ""; };
+  $("#faq-edit").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const d = new FormData(ev.target);
+    try {
+      await post(P("/faq"), { id: f.id || null, gap: f.gap || null, certify: ev.submitter?.value === "certify", by: reviewer(),
+        question: { en: d.get("q_en"), fr: d.get("q_fr") }, answer: { en: d.get("a_en"), fr: d.get("a_fr") },
+        about: String(d.get("about")).split(",").map((s) => s.trim()).filter(Boolean) });
+      toast(t("saved"));
+      faqView();
+    } catch (e) { $("#faq-error").textContent = e.message; }
+  };
+}
+
 const NO_PROJECT = new Set(["home", "guide"]);
-const VIEWS = { home: homeView, domain: domainView, sources: sourcesView, guide: guideView, needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
+const VIEWS = { faq: faqView, home: homeView, domain: domainView, sources: sourcesView, guide: guideView, needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
                 ask: askView, publish: publishView, activity: activityView };
 
 // --- connect -------------------------------------------------------------------------------------

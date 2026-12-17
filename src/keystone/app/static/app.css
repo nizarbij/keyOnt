@@ -213,3 +213,11 @@ textarea.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; t
 .guide h3 { margin-top: 18px; }
 .guide li { margin: 3px 0; }
 .guide blockquote { margin: 10px 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 0 8px 8px 0; }
+
+/* FAQ */
+.faq { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.faq summary { cursor: pointer; display: flex; gap: 8px; align-items: center; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary b { flex: 1; }
+.faqbody { padding: 4px 0 4px 2px; }
+.faqbody p { margin: 6px 0; }

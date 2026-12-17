@@ -194,6 +194,8 @@ def describe(ont: Ontology, concept: str) -> dict[str, Any]:
         "relationships": [r.id for r in ont.relationships if concept in (r.from_, r.to)],
         "metrics": [m for m, x in ont.metrics.items() if x.base == concept],
         "notes": [{"text": n.text, "source": n.source} for n in ont.notes if n.about == f"concept:{concept}"],
+        "faq": [{"question": f.question, "answer": f.answer, "status": f.status.value}
+                for f in ont.faq if f"concept:{concept}" in f.about],
     }
 
 
@@ -211,12 +213,18 @@ def search(ont: Ontology, text: str, limit: int = 8) -> list[dict[str, Any]]:
         if m.description:
             found.append((f"metric:{mid}", "definition", m.description, None, None))
     found += [(n.about, "note", n.text, n.source, None) for n in ont.notes]
+    # FAQ answers people wrote: the question counts as much as the answer when matching.
+    for f in ont.faq:
+        for lang, a in f.answer.items():
+            ask = f.question.get(lang) or f.id
+            found.append((", ".join(f.about) or "faq:", "faq", f"{ask} — {a}", f"FAQ ({f.status.value})", lang))
+    order = {"faq": 0, "definition": 1, "note": 2}
     scored = []
     for about, kind, body, source, lang in found:
-        words = set(_words(f"{about.split(':', 1)[1]} {body}", syn))
+        words = set(_words(f"{about.split(':', 1)[-1]} {body}", syn))
         hits = len(q & words)
         if hits:
-            scored.append((-hits, kind != "definition", about, kind, body, source, lang))
+            scored.append((-hits, order[kind], about, kind, body, source, lang))
     scored.sort(key=lambda x: x[:3])
     return [{"about": a, "kind": k, "text": b, "source": s, **({"lang": lg} if lg else {})}
             for _, _, a, k, b, s, lg in scored[:limit]]

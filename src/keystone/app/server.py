@@ -107,6 +107,17 @@ class ItemEdit(BaseModel):
     by: str | None = None
 
 
+class Faq(BaseModel):
+    """A FAQ entry: `id` replaces an existing one; `gap` is the knowledge gap it answers (closed on save)."""
+    id: str | None = None
+    question: dict[str, str]
+    answer: dict[str, str]
+    about: list[str] = []
+    certify: bool = False
+    gap: str | None = None
+    by: str | None = None
+
+
 class Description(BaseModel):
     description: str
     by: str | None = None
@@ -594,6 +605,40 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
             "assets": [{"kind": a.kind.value, "id": a.id, "label": None, "description": a.description,
                         "layer": a.layer} for kind in OTHER_ASSETS for a in cat.of_kind(kind)],
         }
+
+    # --- FAQ: questions people ask about the data, answered by people who know -------------------
+
+    @app.get("/api/projects/{name}/faq")
+    def faq(name: str) -> dict[str, Any]:
+        ont = project(name).ontology()
+        ids = [i["id"] for i in editing.listing(ont, "faq")]
+        return {"entries": [{"id": i, **f.model_dump(mode="json", exclude_none=True, exclude={"evidence"})}
+                            for i, f in zip(ids, ont.faq)],
+                "gaps": [{"question": g.question, "count": g.count} for g in ont.gaps if g.status == "open"],
+                "items": [*(f"concept:{c}" for c in ont.concepts), *(f"metric:{m}" for m in ont.metrics)]}
+
+    @app.post("/api/projects/{name}/faq")
+    def save_faq(name: str, body: Faq) -> dict[str, Any]:
+        p = project(name)
+        ont = p.ontology()
+        text = lambda d: {k: v.strip() for k, v in d.items() if v and v.strip()}  # noqa: E731
+        data: dict[str, Any] = {"question": text(body.question), "answer": text(body.answer), "about": body.about,
+                                "author": body.by or "anonymous"}
+        if not data["question"] or not data["answer"]:
+            raise ValueError("a FAQ entry needs a question and an answer, in at least one language")
+        if body.id:  # keep who first wrote it
+            data["author"] = editing.get(ont, "faq", body.id).get("author") or data["author"]
+        edit = editing.put(ont, "faq", body.id, data, by=body.by)
+        new = edit.ontology
+        entry = new.faq[[i["id"] for i in editing.listing(new, "faq")].index(edit.key.partition("/")[2])]
+        entry.status = Status.certified if body.certify else Status.draft
+        if body.gap:
+            for g in new.gaps:
+                if g.question == body.gap:
+                    g.status = "closed"
+        p.save(new, {"action": "certify FAQ" if body.certify else "write FAQ", "item": edit.key,
+                     "by": body.by or "anonymous"})
+        return {"id": edit.key.partition("/")[2], "status": entry.status.value}
 
     @app.get("/api/guide")
     def guide(lang: str = "en") -> dict[str, Any]:

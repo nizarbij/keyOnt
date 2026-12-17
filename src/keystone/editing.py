@@ -24,12 +24,13 @@ LISTS: dict[str, Callable[[dict[str, Any]], str]] = {
     "golden_questions": lambda q: q["ask"],
     "notes": lambda n: f"{n['about']}: {n['text'][:80]}",
     "gaps": lambda g: g["question"],
+    "faq": lambda f: f["question"].get("en") or next(iter(f["question"].values())),
 }
 HEADER = ("domain", "version", "owner", "description", "stewards")
 SECTIONS = ("header", *MAPS, *LISTS)
 # Always kept on rediscovery. Notes are not: those from documents are refreshed, and notes people
 # wrote are kept because every save records them as edited.
-_KEPT = ("gaps", "golden_questions")
+_KEPT = ("gaps", "golden_questions", "faq")
 _REVIEW_STATE = ("status", "confidence", "evidence")
 
 
@@ -167,7 +168,7 @@ def put(ont: Ontology, section: str, item_id: str | None, data: Any, new_id: str
             and _meaning(old) != _meaning(data):
         data["status"] = "draft"
         recertify = True
-    if old is None and isinstance(data, dict) and section not in ("notes", "gaps", "golden_questions") \
+    if old is None and isinstance(data, dict) and section not in ("notes", "gaps", "golden_questions", "faq") \
             and not data.get("evidence"):
         data["evidence"] = [{"source": "manual", "detail": f"created by {by or 'anonymous'}"}]
 
@@ -240,6 +241,8 @@ def _rename(raw: dict[str, Any], section: str, old: str, new: str) -> None:
     for n in raw.get("notes", []):
         if n.get("about") == f"{kind}:{old}":
             n["about"] = f"{kind}:{new}"
+    for f in raw.get("faq", []):
+        f["about"] = [f"{kind}:{new}" if a == f"{kind}:{old}" else a for a in f.get("about", [])]
 
 
 _CONCEPT_REFS = {"concepts": ("parent",), "relationships": ("from", "to"), "metrics": ("base",),
