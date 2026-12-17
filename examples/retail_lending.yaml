@@ -1,0 +1,141 @@
+# Reference ontology for a fictional bank's retail lending domain (sample data).
+# Hand-written; shows every construct of the Keystone format. Validate with:
+#   keystone validate examples/retail_lending.yaml
+domain: retail_lending
+version: 0.2.0
+owner: Head of credit risk analytics
+description: Retail lending at Caisse Horizon (fictional).
+stewards: [credit-risk-data@horizon.example]
+
+concepts:
+  Customer:
+    label: {en: Customer, fr: Client}
+    definition: A person or business that holds at least one product with the bank.
+    identity_key: client_golden_id
+    identity_match: [sin_hash, email]          # attributes used to match records across systems
+    bindings:
+      - lending.gold.dim_client                 # first binding is the primary one
+      - {table: lending.silver.crm_customer, layer: silver}
+      - {table: lending.silver.core_client_master, layer: silver}
+    properties:
+      client_golden_id: {type: string, description: 'Golden identifier shared by core banking, CRM and cards.'}
+      segment: {type: enum, values: [retail, private, business], label: {en: Segment, fr: Segment}}
+      region: {type: string}
+      birth_date: {type: date, classification: PII}
+      email: {type: string, classification: PII, binding: lending.silver.crm_customer}
+      sin_hash: {type: string, classification: PII, binding: lending.silver.core_client_master}
+    synonyms: [client, member, membre]
+    status: certified
+  Account:
+    label: {en: Account, fr: Compte}
+    definition: A contract under which the bank holds or lends funds for a customer.
+    identity_key: account_id
+    bindings: [lending.gold.dim_account]
+    properties:
+      account_id: {type: string}
+      primary_owner_id: {type: string}
+      product_id: {type: string}
+      branch_id: {type: string}
+      balance: {type: decimal, unit: CAD}
+      status: {type: enum, values: [open, closed, frozen]}
+    status: certified
+  Product:
+    label: {en: Product, fr: Produit}
+    definition: A banking product the bank sells, such as a mortgage or a credit card.
+    identity_key: product_id
+    bindings: [lending.gold.dim_product]
+    properties:
+      product_id: {type: string}
+      product_type: {type: enum, values: [mortgage, heloc, personal, auto, card]}
+    status: certified
+  Branch:
+    label: {en: Branch, fr: Succursale}
+    identity_key: branch_id
+    bindings: [lending.gold.dim_branch]
+    properties:
+      branch_id: {type: string}
+      region: {type: string}
+    status: draft
+  Loan:
+    label: {en: Loan, fr: Prêt}
+    definition: An account where the bank lends funds that are repaid with interest.
+    identity_key: loan_id
+    bindings:
+      - table: lending.gold.fct_loan_monthly
+        grain: [loan_id, snapshot_month]        # a monthly snapshot: one row per loan per month
+    properties:
+      loan_id: {type: string}
+      account_id: {type: string}
+      balance: {type: decimal, unit: CAD}
+      days_past_due: {type: int}
+      snapshot_month: {type: date}
+    synonyms: [credit, crédit]
+    status: certified
+
+relationships:
+  - {from: Customer, verb: holds, to: Account, cardinality: 1..n, join: {from: client_golden_id, to: primary_owner_id}, status: certified}
+  - {from: Account, verb: is of, to: Product, cardinality: n..1, join: {from: product_id, to: product_id}, status: certified}
+  - {from: Account, verb: managed at, to: Branch, cardinality: n..1, join: {from: branch_id, to: branch_id}, status: draft}
+  - {from: Loan, verb: drawn on, to: Account, cardinality: n..1, join: {from: account_id, to: account_id}, status: certified}
+
+metrics:
+  delinquency_rate_30:
+    label: {en: 30+ day delinquency rate, fr: Taux de retard 30 jours+}
+    description: Balance of loans 30 or more days past due, divided by total loan balance.
+    base: Loan
+    expr: SUM(CASE WHEN days_past_due >= 30 THEN balance END) / NULLIF(SUM(balance), 0)
+    grain: [month, product_type, region]
+    format: 0.00%
+    owner: Head of credit risk analytics
+    version: 1.0.0
+    status: certified
+  active_customers:
+    label: {en: Active customers, fr: Clients actifs}
+    base: Customer
+    status: conflict
+    alternatives:
+      - expr: COUNT(DISTINCT CASE WHEN last_txn_date >= current_date() - 90 THEN client_golden_id END)
+        description: Power BI [Active Clients], transaction in the last 90 days
+      - expr: COUNT(DISTINCT CASE WHEN open_products > 0 AND last_login_date >= add_months(current_date(), -12) THEN client_golden_id END)
+        description: Data dictionary, open product and login in the last 12 months
+
+constraints:
+  - {concept: Customer, kind: unique, target: client_golden_id, rule: Customer.client_golden_id is unique, status: certified}
+  - {concept: Account, kind: not_null, target: primary_owner_id, rule: Each Account has a primary owner, status: certified}
+  - {concept: Account, kind: accepted_values, target: status, values: [open, closed, frozen], rule: 'Account.status is one of: open, closed, frozen', status: certified}
+  - {concept: Loan, kind: range, target: days_past_due, min: 0, rule: Days past due is never negative, severity: warn, status: draft}
+
+rules:
+  delinquent_loan:
+    applies_to: Loan
+    definition: A loan with an instalment 30 or more days overdue.
+    expr: days_past_due >= 30
+    status: certified
+
+events:
+  Loan: [Applied, Approved, Disbursed, Delinquent, ChargedOff]
+
+actions:
+  freeze_account:
+    on: Account
+    inputs: [reason]
+    precondition: Account.status == 'open'
+    approval: fraud_team
+    sensitive: true
+    status: draft
+
+notes:
+  - about: concept:Loan
+    text: Q4 2025 figures exclude the acquired Rive-Sud portfolio until its migration completes.
+    source: Credit risk monthly memo, January 2026
+    author: Head of credit risk analytics
+
+golden_questions:
+  - ask: What was the 30+ day delinquency rate on mortgages by region this quarter?
+    expect_metric: delinquency_rate_30
+    expect_filters: {product_type: mortgage}
+    expect_dimensions: [region]
+  - ask: How many active customers do we have, by segment?
+    expect_metric: active_customers
+    expect_dimensions: [segment]
+  - ask: What is the customer churn rate by segment?        # no metric: must be refused, not guessed

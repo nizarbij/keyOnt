@@ -1,0 +1,7 @@
+table dim_client
+
+	measure 'Active Customers' = CALCULATE(DISTINCTCOUNT(dim_client[client_golden_id]), dim_client[open_products] > 0, dim_client[last_login_date] >= EDATE(TODAY(), -12))
+
+	column client_golden_id
+		dataType: string
+

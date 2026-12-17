@@ -1,0 +1,20 @@
+{
+ "glossary": {
+  "version": 3,
+  "terms": [
+   {
+    "table": "dim_client",
+    "column": "birth_date",
+    "description": "Date of birth",
+    "pii": "Yes"
+   },
+   {
+    "table": "dim_account",
+    "column": "balance",
+    "description": "Current balance",
+    "unit": "CAD",
+    "label_fr": "Solde"
+   }
+  ]
+ }
+}

@@ -1,0 +1,4 @@
+version: 2
+models:
+  - name: other
+    description: not a glossary

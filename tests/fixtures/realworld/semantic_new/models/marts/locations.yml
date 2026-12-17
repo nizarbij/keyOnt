@@ -1,0 +1,7 @@
+models:
+  - name: locations
+    columns:
+      - name: location_id
+        data_tests: [unique, not_null]
+        entity: {type: primary, name: location}
+      - name: location_name

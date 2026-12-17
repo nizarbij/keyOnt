@@ -1,0 +1,13 @@
+name: transit
+model-paths: ["models"]
+vars:
+  GOOGLE_CLOUD_PROJECT: transit-prod
+models:
+  transit:
+    staging:
+      +schema: staging
+    mart:
+      gtfs:
+        +schema: mart_gtfs
+      transit_database:
+        +schema: mart_transit_database

@@ -1,0 +1,10 @@
+table Store
+
+	column StoreKey
+		dataType: int64
+		isKey
+		sourceColumn: StoreKey
+
+	column Country
+		dataType: string
+		sourceColumn: Country

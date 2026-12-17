@@ -1,0 +1,17 @@
+models:
+  - name: dim_contracts
+    columns:
+      - name: key
+        data_tests: [unique, not_null]
+  - name: dim_services
+    columns:
+      - name: key
+        data_tests: [unique, not_null]
+  - name: bridge_contracts_x_services
+    columns:
+      - name: contract_key
+        data_tests:
+          - relationships: {to: ref('dim_contracts'), field: key}
+      - name: service_key
+        data_tests:
+          - relationships: {to: ref('dim_services'), field: key}

@@ -1,0 +1,83 @@
+"""MCP server: any agent (Genie, Copilot, Cortex, Claude, custom) answers from one ontology.
+
+Run: `keystone serve examples/retail_lending.yaml` (stdio), or add it to an MCP client config.
+Requires the optional dependency: pip install "keystone-ontology[mcp]". Works with the MCP
+Python SDK 2.x (MCPServer) and 1.x (FastMCP).
+"""
+from __future__ import annotations
+
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from .. import loader, serving
+
+INSTRUCTIONS = (
+    "Answer business questions only through these tools. Call `answer` first. If it returns "
+    "status 'gap', say no governed definition exists; never write SQL against raw tables. "
+    "If status is 'draft', tell the user the metric is not certified yet. Always cite the metric and sources."
+)
+
+
+def _server_class():
+    try:
+        from mcp.server.mcpserver import MCPServer  # SDK 2.x
+        return MCPServer
+    except ImportError:
+        from mcp.server.fastmcp import FastMCP  # SDK 1.x
+        return FastMCP
+
+
+def build_server(ontology_path: str | Path):
+    path = Path(ontology_path)
+    ont = loader.load(path)
+    server = _server_class()(name="keystone", instructions=INSTRUCTIONS)
+
+    @server.tool()
+    def answer(question: str) -> dict[str, Any]:
+        """Answer a business question from governed definitions: metric, status, SQL, sources.
+        Unanswerable questions are logged as knowledge gaps instead of guessed."""
+        result = serving.answer(ont, question)
+        if result.status == "gap":
+            loader.save(ont, path, header="")
+        return asdict(result)
+
+    @server.tool()
+    def resolve_term(text: str) -> dict[str, Any]:
+        """Map a phrase (English or French, synonyms) to metrics, concepts, filter values and dimensions."""
+        return asdict(serving.resolve_term(ont, text))
+
+    @server.tool()
+    def describe(concept: str) -> dict[str, Any]:
+        """Definition, owner, identity, bindings, properties, relationships and metrics of a concept."""
+        return serving.describe(ont, concept)
+
+    @server.tool()
+    def traverse(concept: str, max_depth: int = 3) -> list[dict[str, Any]]:
+        """Concepts reachable from `concept` through many-to-one relationships, with join keys."""
+        return serving.traverse(ont, concept, max_depth)
+
+    @server.tool()
+    def get_metric(metric: str, certified_only: bool = True) -> dict[str, Any]:
+        """A metric's definition, status, base concept, valid dimensions and owner."""
+        return serving.get_metric(ont, metric, certified_only)
+
+    @server.tool()
+    def compile_query(metric: str, dimensions: list[str] | None = None,
+                      filters: dict[str, str] | None = None) -> dict[str, Any]:
+        """SQL against the metric's published Metric View. Ambiguous dimensions are reported, not guessed."""
+        sql, ambiguities = serving.compile_query(ont, metric, dimensions, filters)
+        return {"sql": sql, "ambiguities": ambiguities}
+
+    @server.tool()
+    def report_gap(question: str, reason: str) -> dict[str, Any]:
+        """Log a question the ontology could not answer, for the domain owner's queue."""
+        gap = serving.report_gap(ont, question, [], reason)
+        loader.save(ont, path, header="")
+        return gap.model_dump()
+
+    return server
+
+
+def main(ontology_path: str, transport: str = "stdio") -> None:
+    build_server(ontology_path).run(transport=transport)  # type: ignore[arg-type]

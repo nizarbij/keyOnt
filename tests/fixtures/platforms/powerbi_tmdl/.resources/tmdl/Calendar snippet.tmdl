@@ -1,0 +1,3 @@
+createOrReplace
+	table Calendar
+		column Date

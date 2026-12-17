@@ -1,0 +1,19 @@
+table Sales
+
+	measure 'Sales Amount' = SUMX('Sales', 'Sales'[Quantity] * 'Sales'[Net Price])
+
+	measure 'Web Sales' =
+			VAR web = CALCULATE([Sales Amount], 'Sales'[Channel] = "Web")
+			RETURN web
+
+	column StoreKey
+		dataType: int64
+
+	column Quantity
+		dataType: int64
+
+	column 'Net Price'
+		dataType: decimal
+
+	column Channel
+		dataType: string

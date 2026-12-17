@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "keystone-ontology"
+version = "0.1.0"
+description = "Plug-and-play ontology for analytics: discover metadata, infer a business ontology, compile it to every platform."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.7", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "rdflib>=7", "pyshacl>=0.26", "mcp>=1.2", "openpyxl>=3.1"]
+databricks = ["databricks-sql-connector>=3"]
+xlsx = ["openpyxl>=3.1"]
+sqlserver = ["python-tds>=1.12"]
+mcp = ["mcp>=1.2"]
+
+[project.scripts]
+keystone = "keystone.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

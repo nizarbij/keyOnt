@@ -1,0 +1,35 @@
+models:
+  - name: orders
+    semantic_model: {enabled: true}
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+        entity: {type: primary, name: order_id}
+      - name: location_id
+        entity: {type: foreign, name: location}
+      - name: order_total
+        dimension: {type: categorical, name: order_total_dim}
+      - name: customer_order_number
+        dimension: {type: categorical}
+    metrics:
+      - name: order_total
+        label: Order Total
+        type: simple
+        agg: sum
+      - name: large_orders
+        label: Large Orders
+        type: simple
+        agg: sum
+        expr: 1
+        filter: |
+          {{ Dimension('order_id__order_total_dim') }} >= 20
+      - name: new_customer_orders
+        label: New Customers
+        type: simple
+        agg: sum
+        expr: 1
+        filter: "{{ Dimension('order_id__customer_order_number') }} = 1"
+  - name: metricflow_time_spine
+    columns:
+      - name: date_day
+        data_tests: [unique]

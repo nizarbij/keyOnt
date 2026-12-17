@@ -1,0 +1,15 @@
+table Measures
+
+	measure 'Delinquency 30+' = DIVIDE(CALCULATE(SUM(fct_loan_monthly[balance]), fct_loan_monthly[days_past_due] >= 30), SUM(fct_loan_monthly[balance]))
+		formatString: 0.00%
+		lineageTag: 1b2c
+
+	measure 'Active Clients' =
+			CALCULATE(
+				DISTINCTCOUNT(dim_client[client_golden_id]),
+				dim_client[last_txn_date] >= TODAY() - 90
+			)
+		formatString: #,0
+
+	measure Clients = DISTINCTCOUNT(dim_client[client_golden_id])
+

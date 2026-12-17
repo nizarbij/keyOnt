@@ -1,0 +1,8 @@
+Customer:
+  definition: A person or business holding a product.
+  synonyms: [client, membre]
+  owner: Head of retail
+  table: dim_client
+Account:
+  definition: A contract under which the bank holds funds.
+  table: dim_account

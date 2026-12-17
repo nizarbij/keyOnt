@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: crm_customer
+    description: "Customer records from the CRM."
+    columns:
+      - name: crm_id
+      - name: client_golden_id
+      - name: email
+  - name: core_client_master
+    columns:
+      - name: client_golden_id
+      - name: sin_hash

@@ -1,0 +1,15 @@
+name: lending
+version: "1.0.0"
+profile: lending
+model-paths: ["models"]
+
+models:
+  lending:
+    silver:
+      +schema: silver
+      +materialized: view
+    gold:
+      +schema: gold
+      +materialized: table
+      +meta:
+        owner: Head of credit risk analytics

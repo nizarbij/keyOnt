@@ -1,0 +1,34 @@
+models:
+  - name: dim_routes
+    description: One row per route.
+    columns:
+      - name: key
+        description: "{{ doc('route_key') }}"
+        data_tests: [unique]
+      - name: route_id
+  - name: fct_trips
+    columns:
+      - name: trip_key
+      - name: route_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('stg_routes'), field: route_id}
+      - name: service_date
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: "DATE'2021-04-16'"
+                max_value: "DATE'2030-01-01'"
+  - name: fct_daily_service_summary
+    columns:
+      - name: service_date
+      - name: n_trips
+  - name: fct_ridership_by_mode
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [mode, period]
+    columns:
+      - name: mode
+      - name: period
+      - name: riders

@@ -1,0 +1,28 @@
+name: Revenue
+tables:
+  - name: orders
+    base_table: {database: shop, schema: core, table: orders}
+    primary_key: {columns: [order_id]}
+    dimensions:
+      - {name: status, expr: status, data_type: varchar, sample_values: [open, shipped]}
+    time_dimensions:
+      - {name: order_date, expr: order_date, data_type: date}
+    measures:
+      - {name: revenue, expr: amount, default_aggregation: sum, synonyms: [sales, turnover]}
+      - {name: margin_amount, expr: amount - cost}
+  - name: customers
+    base_table: {database: shop, schema: core, table: customers}
+    primary_key: {columns: [customer_id]}
+    dimensions:
+      - {name: region, expr: region}
+relationships:
+  - name: orders_to_customers
+    left_table: orders
+    right_table: customers
+    relationship_columns: [{left_column: customer_id, right_column: customer_id}]
+    relationship_type: many_to_one
+verified_queries:
+  - name: revenue by region
+    question: What is the revenue by region?
+    verified_by: analyst
+    sql: SELECT region, SUM(revenue) FROM __orders JOIN __customers USING (customer_id) GROUP BY region

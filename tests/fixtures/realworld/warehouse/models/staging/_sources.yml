@@ -1,0 +1,11 @@
+sources:
+  - name: airtable
+    database: "{{ env_var('GOOGLE_CLOUD_PROJECT', var('google_cloud_project')) }}"
+    schema: external_airtable
+    tables:
+      - name: routes
+        description: '{{ doc("airtable_routes") }}'
+  - name: unresolved
+    database: "{{ target.database }}"
+    tables:
+      - name: things

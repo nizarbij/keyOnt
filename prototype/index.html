@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keystone ontology prototype</title>
+<meta name="claude:search" content="A clickable prototype of Keystone, a plug-in that builds a business ontology from a data team's existing assets. Walk nine steps: business questions, team assets, plug-in connection, discovery, inference, a 3D fly-through of the ontology's metric, concept and table layers with a guided tour, review and certification, publishing to Databricks, Snowflake, OSI and OWL, and an agent answering questions. Styled like a product app with a cobalt header and step tabs; also called an ontology builder demo or semantic layer wizard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e7ebf7);--mut:light-dark(#4b5468,#9ba6c3);--zone:light-dark(#eef2ff,#121a36);--line:light-dark(#d3d9ef,#28335c);--co:light-dark(#1240e0,#6b8cff);--strip:light-dark(#1240e0,#0f2a9c);--card:light-dark(#ffffff,#0f1428);--ok:light-dark(#0a7a45,#41d392);--warn:light-dark(#a24f06,#f5a524);--bad:light-dark(#c01c28,#ff7a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+pre,.scroll{overflow-x:auto}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:var(--strip);color:#fff;padding:22px max(4vw,16px) 0}
+.top .row{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;max-width:1240px;margin:auto}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.top p{margin:6px 0 0;color:#dbe3ff;max-width:64ch}
+.top .meta{font-size:13px;color:#c9d4ff;text-align:right}
+.top .reset{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:10px;min-height:40px;padding:0 14px;margin-top:6px}
+.steps{display:flex;gap:2px;max-width:1240px;margin:18px auto 0;overflow-x:auto;scrollbar-width:thin}
+.steps button{flex:none;background:transparent;border:0;color:#c9d4ff;padding:10px 14px 12px;border-radius:10px 10px 0 0;min-height:44px;font-weight:500;display:flex;align-items:center;gap:8px}
+.steps button.done{color:#fff}
+.steps button[aria-current=step]{background:var(--bg);color:var(--ink)}
+.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);font-size:12px}
+.steps button.done b{background:#fff;color:var(--strip)}
+.steps button[aria-current=step] b{background:var(--co);color:#fff}
+</style>
+<header class="top">
+  <div class="row">
+    <div>
+      <h1>Keystone</h1>
+      <p>From business questions to a certified ontology, built from what the data team already has.</p>
+    </div>
+    <div class="meta">Prototype · sample bank, sample data<br><button class="reset" id="resetBtn" type="button">Restart demo</button></div>
+  </div>
+  <nav class="steps" id="steps" aria-label="Steps"></nav>
+</header>
+
+<style>
+.wrap{max-width:1240px;margin:auto;padding:28px max(4vw,16px) 48px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:end;margin-bottom:22px}
+.head h2{font-size:clamp(26px,3vw,36px)}
+.head p{margin:8px 0 0;color:var(--mut);max-width:72ch}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.two{display:grid;gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.panel h3,.zone h3{font-size:19px;margin-bottom:10px}
+.zone{background:var(--zone);border-radius:12px;padding:18px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.pri{background:var(--co);border-color:var(--co);color:#fff}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--zone);color:var(--mut);white-space:nowrap}
+.tag.ok{color:var(--ok)}.tag.warn{color:var(--warn)}.tag.bad{color:var(--bad)}.tag.co{color:var(--co)}
+.foot{display:flex;justify-content:space-between;gap:12px;margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+input[type=text],textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+label.f{font-size:14px;font-weight:600;display:block;margin:0 0 6px}
+.field{margin-bottom:14px}
+.sample{font-size:13px;color:var(--mut)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:600}
+.bar{height:8px;background:var(--zone);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--co)}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.stat{background:var(--zone);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:600 30px/1.1 "Space Grotesk",Inter,sans-serif}
+.stat span{font-size:13px;color:var(--mut)}
+.stat.hot b{color:var(--co)}
+ul.clean{list-style:none;margin:0;padding:0}ul.clean li{padding:8px 0;border-bottom:1px solid var(--line)}ul.clean li:last-child{border:0}
+pre.code{background:var(--zone);border-radius:10px;padding:14px;margin:0;line-height:1.5;max-height:460px}
+.tree{background:var(--zone);border-radius:10px;padding:12px 14px;margin:0;font-size:13px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px;text-align:left}
+.chip[aria-pressed=true]{border-color:var(--co);background:var(--zone);color:var(--co);font-weight:600}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:40px;padding:0 14px;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--co);border-color:var(--co);color:#fff}
+.pick{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.pick button{text-align:left;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:14px;min-height:72px}
+.pick button[aria-pressed=true]{border-color:var(--co);background:var(--zone)}
+.pick b{display:block}.pick span{font-size:13px;color:var(--mut)}
+.log{background:#0b0f1e;color:#cfd8ff;border-radius:12px;padding:14px;height:300px;overflow:auto;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.log .k{color:#7fe3b0}.log .w{color:#ffc46b}
+.ccard{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card)}
+.ccard h4{margin:0 0 2px;font:600 18px/1.2 "Space Grotesk",Inter,sans-serif}
+.ccard .fr{font-size:13px;color:var(--mut)}
+.merge{margin:10px 0 0;padding:0;list-style:none;font-size:13px}
+.merge li{padding:3px 0;font-family:ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.conf{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin-top:10px}.conf .bar{flex:1}
+.graphbox{background:var(--zone);border-radius:12px;padding:8px;align-self:start}
+.graphbox svg{display:block;width:100%;height:auto}
+.node{cursor:pointer}
+.ans{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--card);margin-bottom:14px}
+.ans .q{font-weight:600;margin-bottom:8px}
+.ans .big{font:600 26px/1.15 "Space Grotesk",Inter,sans-serif;margin:6px 0}
+.hrow{display:grid;grid-template-columns:110px minmax(0,1fr) 52px;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:var(--zone);border-radius:0 10px 10px 0;font-size:14px}
+.okline{border-left-color:var(--ok)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.addq{display:flex;gap:8px;margin-top:10px}
+.qlist li{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.x{border:0;background:transparent;color:var(--mut);min-width:36px;min-height:36px;border-radius:8px;font-size:18px}
+.x:hover{background:var(--zone)}
+.o3d{position:relative;height:min(70vh,620px);min-height:440px;border-radius:12px;overflow:hidden;background:#0a0d18;touch-action:none;cursor:grab}
+.o3d:focus-visible{outline:3px solid var(--co);outline-offset:3px}
+.o3d canvas{display:block;width:100%;height:100%}
+.o3dlabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;color:#eef1fb;font:600 13px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;text-align:center;text-shadow:0 1px 3px #000,0 0 8px #0a0d18;will-change:transform}
+.lbl small{display:block;font-weight:400;font-size:13px;color:#a9b4d6}
+.lbl.rel{font-weight:500;color:#aebbe6}.lbl.rel span{color:#7f8cb8}
+.lbl.metric{color:#ffc27a}.lbl.table{font-weight:500;color:#c3cbe4}
+.lbl.layer{font:600 15px/1 "Space Grotesk",Inter,sans-serif;color:#8aa2ff}
+.o3dbar{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px}
+.o3dbar button{background:rgba(15,20,40,.88);color:#e7ebf7;border:1px solid #2c3866;border-radius:10px;min-height:38px;padding:0 12px;font-size:14px;font-weight:500}
+.o3dbar button:hover{border-color:#6b8cff}
+.o3dbar button[aria-pressed=true]{border-color:#6b8cff;background:#1b2b70;color:#fff}
+.o3dbar .sep{flex:1}
+.o3dcap{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,13,24,.9);color:#e7ebf7;border:1px solid #2c3866;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.45}
+.o3dhelp{font-size:13px;color:var(--mut);margin:8px 0 0}
+</style>
+<main class="wrap" id="main" aria-live="polite"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = v => Math.round(v * 100) + '%';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const STEPS = ['Business needs','Team assets','Plug in','Discover','Infer','Ontology','Review','Publish','Use it'];
+
+const CONCEPTS = [
+  {id:'Customer',fr:'Client',x:140,y:200,conf:.94,tables:['lending.gold.dim_client','lending.silver.crm_customer','lending.silver.core_client_master'],def:'A person or business that holds at least one product with the bank.',src:'docs/data_dictionary.xlsx, sheet Clients, row 4',props:[['client_golden_id','string','Identity key'],['segment','enum','retail, private, business'],['region','string',''],['birth_date','date','PII'],['onboarding_date','date','']],kw:['customer','client']},
+  {id:'Account',fr:'Compte',x:400,y:200,conf:.97,tables:['lending.gold.dim_account'],def:'A contract under which the bank holds or lends funds for a customer.',src:'dbt/models/gold/schema.yml, model dim_account',props:[['account_id','string','Key'],['product_id','string',''],['primary_owner_id','string','Required'],['balance','decimal','CAD'],['status','enum','open, closed, frozen']],kw:['account','compte']},
+  {id:'Loan',fr:'Prêt',x:400,y:58,conf:.91,tables:['lending.gold.fct_loan_monthly','lending.gold.fct_loan_application'],def:'An account where the bank lends funds that are repaid with interest.',src:'Confluence, Lending glossary, term "Loan"',props:[['loan_id','string','Key'],['principal','decimal','CAD'],['days_past_due','int','≥ 0'],['applied_at','timestamp',''],['approved_at','timestamp','']],kw:['loan','mortgage','prêt','hypoth']},
+  {id:'Card',fr:'Carte',x:215,y:345,conf:.89,tables:['lending.gold.dim_card'],def:'A payment card issued on an account.',src:'docs/data_dictionary.xlsx, sheet Cards, row 2',props:[['card_id','string','Key'],['card_type','enum','credit, debit'],['status','enum','active, blocked']],kw:['card','carte']},
+  {id:'Transaction',fr:'Transaction',x:470,y:345,conf:.95,tables:['lending.gold.fct_transaction'],def:'A posted debit or credit on an account.',src:'dbt/models/gold/schema.yml, model fct_transaction',props:[['txn_id','string','Key'],['amount','decimal','CAD'],['posted_at','timestamp',''],['channel','enum','branch, web, mobile']],kw:['transaction']},
+  {id:'Branch',fr:'Succursale',x:640,y:300,conf:.98,tables:['lending.gold.dim_branch'],def:'A physical point of service where accounts are managed.',src:'Unity Catalog comment on lending.gold.dim_branch',props:[['branch_id','string','Key'],['name','string',''],['region','string','']],kw:['branch','succursale']},
+  {id:'Product',fr:'Produit',x:640,y:110,conf:.92,tables:['lending.gold.dim_product'],def:'A product the bank sells, such as a mortgage, HELOC or credit card.',src:'Power BI table Product, LendingKPIs model',props:[['product_id','string','Key'],['product_type','enum','mortgage, heloc, personal, auto, card'],['product_line','string','']],kw:['product','produit']}
+];
+
+const RELS = [
+  {id:'r1',from:'Customer',verb:'holds',to:'Account',card:'1..n',conf:.97,ev:'Foreign key + dbt relationships test'},
+  {id:'r2',from:'Account',verb:'is of',to:'Product',card:'n..1',conf:.93,ev:'Power BI relationship, 2,940 joins in query history'},
+  {id:'r3',from:'Loan',verb:'drawn on',to:'Account',card:'1..1',conf:.84,ev:'4,120 joins on account_id in query history'},
+  {id:'r4',from:'Customer',verb:'holds',to:'Card',card:'0..n',conf:.88,ev:'Power BI relationship'},
+  {id:'r5',from:'Card',verb:'linked to',to:'Account',card:'n..1',conf:.86,ev:'Join in dim_card.sql'},
+  {id:'r6',from:'Transaction',verb:'posted to',to:'Account',card:'n..1',conf:.96,ev:'dbt relationships test'},
+  {id:'r7',from:'Account',verb:'managed at',to:'Branch',card:'n..1',conf:.90,ev:'Foreign key in dim_account'},
+  {id:'r8',from:'Customer',verb:'applies for',to:'Loan',card:'0..n',conf:.80,ev:'Join in fct_loan_application.sql'}
+];
+
+const METRICS = [
+  {id:'delinquency_rate_30',label:'30+ day delinquency rate',fr:'Taux de retard 30 jours+',conf:.96,def:'Balance of loans 30 or more days past due, divided by total loan balance.',expr:'SUM(CASE WHEN days_past_due >= 30 THEN balance END) / SUM(balance)',src:'Measures.tmdl, measure [Delinquency 30+]; dbt metrics.yml',base:'fct_loan_monthly',dims:['region','product_type','quarter'],kw:['delinquen','past due','arrears','retard']},
+  {id:'active_customers',label:'Active customers',fr:'Clients actifs',conf:.61,base:'dim_client',dims:['segment','region'],kw:['active customer','active client','clients actifs'],
+   conflict:{a:{label:'Power BI measure [Active Clients]',def:'At least one posted transaction in the last 90 days',expr:'COUNT(DISTINCT CASE WHEN last_txn_date >= current_date() - 90 THEN client_golden_id END)',src:'Measures.tmdl, line 214'},
+             b:{label:'Data dictionary, KPI sheet',def:'Holds an open product and logged in within the last 12 months',expr:'COUNT(DISTINCT CASE WHEN open_products > 0 AND last_login_date >= add_months(current_date(), -12) THEN client_golden_id END)',src:'docs/data_dictionary.xlsx, sheet KPIs, row 12'}}},
+  {id:'net_interest_margin',label:'Net interest margin',fr:"Marge d'intérêt nette",conf:.88,def:'Interest income minus interest expense, divided by average earning assets.',expr:'(SUM(interest_income) - SUM(interest_expense)) / AVG(earning_assets)',src:'Measures.tmdl, measure [NIM]',base:'fct_loan_monthly',dims:['product_line','quarter'],kw:['net interest margin',' nim','marge']},
+  {id:'approval_time_days',label:'Loan approval time',fr:"Délai d'approbation",conf:.82,def:'Median days between a loan application and its approval.',expr:'PERCENTILE(datediff(approved_at, applied_at), 0.5)',src:'dbt/models/gold/fct_loan_application.sql',base:'fct_loan_application',dims:['branch','product_type'],kw:['approval time','approve','délai']},
+  {id:'customer_count',label:'Customer count',fr:'Nombre de clients',conf:.93,def:'Distinct customers by golden identifier.',expr:'COUNT(DISTINCT client_golden_id)',src:'Power BI measure [Clients]',base:'dim_client',dims:['segment','product_type'],kw:['how many customers','number of customers','hold both','combien de clients']}
+];
+
+const RULES = [
+  {id:'k1',text:'Each Customer has one unique, non-null client_golden_id',from:'schema.yml: unique, not_null on dim_client.client_golden_id',conf:.99},
+  {id:'k2',text:'Each Account has exactly one primary owner',from:'schema.yml: not_null on dim_account.primary_owner_id',conf:.95},
+  {id:'k3',text:'Loan.days_past_due is zero or more',from:'schema.yml: dbt_utils.accepted_range on days_past_due',conf:.97},
+  {id:'k4',text:'Product.product_type is one of mortgage, heloc, personal, auto, card',from:'schema.yml: accepted_values on dim_product.product_type',conf:.98},
+  {id:'k5',text:'Transaction.amount is never null',from:'schema.yml: not_null on fct_transaction.amount',conf:.99},
+  {id:'k6',text:'Customer.birth_date is classified PII and masked',from:'Unity Catalog tag pii=true on dim_client.birth_date',conf:.99}
+];
+
+const ANSWERS = {
+  delinquency_rate_30:{big:'1.42%',line:'of mortgage balance is 30+ days past due this quarter.',rows:[['Atlantic',1.9],['Prairies',1.6],['Ontario',1.3],['Québec',1.2],['BC',1.1]],unit:'%',sql:"SELECT branch_region AS region,\n       MEASURE(delinquency_rate_30) AS rate\nFROM lending.semantic.retail_lending_metrics\nWHERE product_type = 'mortgage'\n  AND quarter = '2026-Q4'\nGROUP BY region\nORDER BY rate DESC"},
+  active_customers:{big:'412,800',line:'active customers, by segment.',rows:[['Retail',371200],['Business',32000],['Private',9600]],unit:'',sql:"SELECT segment,\n       MEASURE(active_customers) AS customers\nFROM lending.semantic.retail_lending_metrics\nGROUP BY segment"},
+  net_interest_margin:{big:'2.31%',line:'net interest margin this quarter, by product line.',rows:[['Cards',8.9],['Personal loans',4.1],['HELOC',2.6],['Mortgages',1.84]],unit:'%',sql:"SELECT product_line,\n       MEASURE(net_interest_margin) AS nim\nFROM lending.semantic.retail_lending_metrics\nWHERE quarter = '2026-Q4'\nGROUP BY product_line"},
+  approval_time_days:{big:'3.4 days',line:'median approval time; slowest branches below.',rows:[['Gaspé',6.1],['Rimouski',5.4],['Sherbrooke',4.8],['Laval',2.2]],unit:' d',sql:"SELECT branch_name,\n       MEASURE(approval_time_days) AS median_days\nFROM lending.semantic.retail_lending_metrics\nGROUP BY branch_name\nORDER BY median_days DESC\nLIMIT 4"},
+  customer_count:{big:'38,450',line:'customers hold both a mortgage and a credit card.',rows:[],unit:'',sql:"SELECT COUNT(DISTINCT c.client_golden_id)\nFROM lending.gold.dim_client c\nWHERE EXISTS (SELECT 1 FROM lending.gold.dim_account a\n              JOIN lending.gold.dim_product p USING (product_id)\n              WHERE a.primary_owner_id = c.client_golden_id\n                AND p.product_type = 'mortgage')\n  AND EXISTS (SELECT 1 FROM lending.gold.dim_card k\n              WHERE k.client_golden_id = c.client_golden_id\n                AND k.card_type = 'credit')"}
+};
+
+const DEFAULT_Q = [
+  'What is the 30+ day delinquency rate on mortgages by region this quarter?',
+  'How many active customers do we have, by segment?',
+  'What is our net interest margin by product line?',
+  'Which branches have the longest loan approval time?',
+  'How many customers hold both a mortgage and a credit card?',
+  'What is the customer churn rate by segment?'
+];
+
+const PLATFORMS = {
+  dbx:{name:'Azure Databricks',sub:'Unity Catalog, Metric Views',scopes:['USE CATALOG and USE SCHEMA on lending','Read information_schema and table comments','Read system.query.history (last 30 days)','Read system.access.table_lineage','Write domains, Pages and Metric Views, only when you press Publish']},
+  sf:{name:'Snowflake',sub:'Horizon, semantic views',scopes:['USAGE on LENDING database and schemas','IMPORTED PRIVILEGES on SNOWFLAKE.ACCOUNT_USAGE','Read object tags and comments','Create semantic views, only when you press Publish']},
+  az:{name:'Azure Synapse / Fabric',sub:'Purview, Fabric IQ',scopes:['Purview Data Reader on the lending collection','Read Synapse serverless metadata','Read Fabric workspace items','Write Purview glossary terms, only when you press Publish']},
+  aws:{name:'AWS',sub:'Glue, DataZone, Redshift',scopes:['glue:GetDatabases, GetTables','datazone:Search on the lending domain','Read Redshift SYS_QUERY_HISTORY','Write DataZone glossary terms, only when you press Publish']}
+};
+const GITS = {ado:'Azure DevOps',gh:'GitHub',gl:'GitLab'};
+
+const LOG = [
+  ['Cloning horizon-lending-data (main, read-only)',''],
+  ['Found dbt project: 42 models, 58 tests, 1 metrics.yml','k'],
+  ['Parsed ADF pipelines: 9 pipelines, lineage bronze → silver → gold','k'],
+  ['Parsed Power BI project LendingKPIs: 11 tables, 27 measures, 14 relationships','k'],
+  ['Read docs/data_dictionary.xlsx: 3 sheets, 212 columns described','k'],
+  ['Unity Catalog: catalog lending, 3 schemas, 14 gold tables, 212 columns','k'],
+  ['Read table and column comments: 71% of gold columns documented',''],
+  ['Query history: 18,400 queries over 30 days; 2,310 distinct joins',''],
+  ['Confluence space LEND: 46 glossary terms',''],
+  ['Profiling key columns on sampled statistics (no rows copied)',''],
+  ['Building metadata graph: 1,284 nodes, 3,906 edges','k'],
+  ['Clustering tables into concepts: 7 candidates','k'],
+  ['Inferring relationships: 8 candidates with cardinality','k'],
+  ['Translating DAX and dbt metrics to SQL: 5 metrics','k'],
+  ['Conflict: "active customers" defined two ways (Power BI vs dictionary)','w'],
+  ['Turning 58 dbt tests into 6 constraints; 1 PII tag carried over','k'],
+  ['Drafting 7 Pages with source citations','k'],
+  ['Done. Draft ontology ready for review.','k']
+];
+
+const blank = () => ({step:0,needs:{domain:'Retail lending',team:'Credit risk analytics',owner:'Head of credit risk analytics',questions:DEFAULT_Q.slice()},platform:'dbx',git:'ado',installed:false,discovered:false,inferTab:'concepts',sel:'Customer',view:'3d',rv:{},choice:'',gaps:[],pubTab:'keystone',targets:{dbx:true,sf:true,osi:true,owl:true,git:true},published:false,asked:[]});
+let S = blank();
+let timer = null, logShown = 0;
+
+const all = () => [...CONCEPTS.map(c=>({...c,kind:'Concept',name:c.id})),...RELS.map(r=>({...r,kind:'Relationship',name:`${r.from} ${r.verb} ${r.to}`})),...METRICS.map(m=>({...m,kind:'Metric',name:m.label})),...RULES.map(r=>({...r,kind:'Constraint',name:r.text}))];
+const st = id => S.rv[id] || 'draft';
+
+function metricState(m){
+  if (m.conflict && !S.choice) return 'conflict';
+  return st(m.id);
+}
+function coverage(q){
+  const t = ' ' + q.toLowerCase();
+  const m = METRICS.find(x => x.kw.some(k => t.includes(k)));
+  const cs = CONCEPTS.filter(c => c.kw.some(k => t.includes(k))).map(c => c.id);
+  if (!m) return {status:'gap',metric:null,concepts:cs};
+  const s = metricState(m);
+  return {status: s==='certified'?'covered': s==='conflict'?'conflict': s==='rejected'?'gap':'draft', metric:m, concepts:cs};
+}
+const COVTAG = {covered:'<span class="tag ok">Covered, certified</span>',draft:'<span class="tag warn">Draft definition</span>',conflict:'<span class="tag bad">Conflict to resolve</span>',gap:'<span class="tag bad">Gap: no definition</span>'};
+
+/* ---------- step renderers ---------- */
+const V = [];
+
+V[0] = () => `
+<div class="head"><div><h2>Start from the questions the business asks</h2>
+<p>Keystone builds the ontology backwards from real questions. Each one becomes a golden question: a test the ontology must pass before any agent uses it.</p></div></div>
+<div class="two">
+  <div class="panel"><h3>Golden questions</h3>
+    <ul class="clean qlist">${S.needs.questions.map((q,i)=>`<li><span>${esc(q)}</span><button class="x" data-act="delq" data-i="${i}" aria-label="Remove question">×</button></li>`).join('')}</ul>
+    <form class="addq" id="addqForm"><input type="text" id="newQ" placeholder="Add a question the business asks" aria-label="New question"><button class="btn pri" type="submit">Add</button></form>
+  </div>
+  <div class="zone"><h3>Scope</h3>
+    <div class="field"><label class="f" for="needDomain">Business domain</label><input type="text" id="needDomain" value="${esc(S.needs.domain)}"></div>
+    <div class="field"><label class="f" for="needTeam">Requesting team</label><input type="text" id="needTeam" value="${esc(S.needs.team)}"></div>
+    <div class="field"><label class="f" for="needOwner">Domain owner (certifies definitions)</label><input type="text" id="needOwner" value="${esc(S.needs.owner)}"></div>
+    <div class="stats"><div class="stat hot"><b>${S.needs.questions.length}</b><span>golden questions</span></div><div class="stat"><b>90%</b><span>target answered from certified definitions</span></div></div>
+  </div>
+</div>
+<p class="sample">Sample content for a fictional bank, Caisse Horizon. Edit or add questions: the review step checks each one.</p>`;
+
+V[1] = () => `
+<div class="head"><div><h2>What the data team already has</h2>
+<p>Nothing here is new. Keystone reads the assets the team built for its pipelines and reports, and adds no work for them.</p></div></div>
+<div class="grid">
+  <div class="panel"><h3>Git repository</h3><p class="sample">horizon-lending-data · Azure DevOps</p>
+<pre class="tree scroll">dbt/
+  models/silver/crm_customer.sql
+  models/silver/core_client_master.sql
+  models/gold/dim_client.sql
+  models/gold/dim_account.sql
+  models/gold/dim_card.sql
+  models/gold/dim_branch.sql
+  models/gold/dim_product.sql
+  models/gold/fct_loan_monthly.sql
+  models/gold/fct_loan_application.sql
+  models/gold/fct_transaction.sql
+  models/gold/schema.yml   (58 tests)
+  models/gold/metrics.yml
+pipelines/adf/pl_ingest_core_banking.json
+powerbi/LendingKPIs.SemanticModel/
+  definition/tables/Measures.tmdl
+infra/main.bicep
+docs/data_dictionary.xlsx
+README.md</pre></div>
+  <div class="panel"><h3>Catalog and usage</h3>
+    <ul class="clean">
+      <li><b>Unity Catalog</b><br><span class="sample">catalog lending · bronze, silver, gold · 14 gold tables, 212 columns, 71% commented</span></li>
+      <li><b>Lineage</b><br><span class="sample">ADF and Databricks jobs, bronze to gold</span></li>
+      <li><b>Query history</b><br><span class="sample">18,400 queries in 30 days from analysts and Genie</span></li>
+      <li><b>Power BI model</b><br><span class="sample">LendingKPIs: 27 measures, 14 relationships</span></li>
+      <li><b>Glossary</b><br><span class="sample">Confluence space LEND, 46 terms · data dictionary, 3 sheets</span></li>
+    </ul></div>
+  <div class="zone"><h3>What hurts today</h3>
+    <ul class="clean">
+      <li>Customer lives in three tables across silver and gold, with no shared key documented.</li>
+      <li>"Active customer" means 90 days in Power BI and 12 months in the dictionary.</li>
+      <li>Relationships exist only inside dbt tests and Power BI files.</li>
+      <li>Agents query raw tables and guess at definitions, so answers differ from the dashboards.</li>
+    </ul></div>
+</div>`;
+
+V[2] = () => {
+  const p = PLATFORMS[S.platform];
+  return `
+<div class="head"><div><h2>Plug Keystone in: two read-only connections</h2>
+<p>Pick where the data lives and where the code lives. Keystone installs as a native app and asks only for metadata access. It writes nothing until you publish.</p></div></div>
+<div class="two">
+  <div>
+    <div class="panel"><h3>Data platform</h3><div class="pick">${Object.entries(PLATFORMS).map(([k,v])=>`<button type="button" data-act="plat" data-k="${k}" aria-pressed="${S.platform===k}"><b>${v.name}</b><span>${v.sub}</span></button>`).join('')}</div></div>
+    <div class="panel" style="margin-top:16px"><h3>Code repository</h3><div class="pick">${Object.entries(GITS).map(([k,v])=>`<button type="button" data-act="git" data-k="${k}" aria-pressed="${S.git===k}"><b>${v}</b><span>Read contents, open pull requests</span></button>`).join('')}</div></div>
+  </div>
+  <div class="zone"><h3>Permissions requested</h3>
+    <ul class="clean">${p.scopes.map(s=>`<li>${esc(s)}</li>`).join('')}<li>${GITS[S.git]}: read repository horizon-lending-data; open pull requests</li></ul>
+    <p class="sample">No data rows leave your tenant. Profiling uses sampled statistics computed in your workspace.</p>
+    <div class="row" style="margin-top:12px">${S.installed
+      ? `<span class="tag ok">Connected to ${p.name} and ${GITS[S.git]}</span><button class="btn sm" data-act="uninstall" type="button">Disconnect</button>`
+      : `<button class="btn pri" data-act="install" type="button">Install plug-in</button>`}</div>
+  </div>
+</div>`;
+};
+
+V[3] = () => {
+  if (!S.installed) return `<div class="head"><div><h2>Discovery</h2><p>Install the plug-in first so the agent can read the repository and the catalog.</p></div></div><button class="btn pri" data-act="go" data-s="2" type="button">Go to Plug in</button>`;
+  const n = S.discovered ? LOG.length : logShown;
+  const p = Math.round(n / LOG.length * 100);
+  const counts = [['63','files read'],['14','gold tables'],['212','columns'],['27','measures'],['58','dbt tests'],['18,400','queries'],['46','glossary terms']];
+  return `
+<div class="head"><div><h2>The agent reads everything the team built</h2>
+<p>It scans Git, the catalog, query history and documents, then builds one metadata graph that links every file, table, column, measure and query.</p></div>
+<button class="btn pri" data-act="run" type="button" ${timer||S.discovered?'disabled':''}>${S.discovered?'Discovery complete':timer?'Running…':'Run discovery'}</button></div>
+<div class="two">
+  <div><div class="log" id="log">${LOG.slice(0,n).map(([t,c])=>`<div class="${c}">› ${esc(t)}</div>`).join('') || '<div>Waiting to start.</div>'}</div>
+  <div class="bar" style="margin-top:10px" aria-label="Progress"><i style="width:${p}%"></i></div></div>
+  <div class="stats">${counts.map(([a,b],i)=>`<div class="stat${S.discovered&&i<1?' hot':''}"><b>${S.discovered||n>i+3?a:'·'}</b><span>${b}</span></div>`).join('')}</div>
+</div>`;
+};
+
+const confBar = c => `<div class="conf"><div class="bar"><i style="width:${pct(c)}"></i></div>${pct(c)} confidence</div>`;
+
+V[4] = () => {
+  if (!S.discovered) return needDiscovery();
+  const tabs = [['concepts','Concepts (7)'],['rels','Relationships (8)'],['metrics','Metrics (5)'],['rules','Constraints (6)']];
+  let body = '';
+  if (S.inferTab==='concepts') body = `<div class="grid">${CONCEPTS.map(c=>`<div class="ccard"><h4>${c.id}</h4><div class="fr">FR: ${c.fr}</div><div class="sample" style="margin-top:8px">Merged from</div><ul class="merge">${c.tables.map(t=>`<li>${t}</li>`).join('')}</ul>${confBar(c.conf)}</div>`).join('')}</div>`;
+  if (S.inferTab==='rels') body = `<div class="scroll"><table class="stack"><thead><tr><th>Relationship</th><th>Cardinality</th><th>Evidence</th><th>Confidence</th></tr></thead><tbody>${RELS.map(r=>`<tr><td><b>${r.from}</b> ${r.verb} <b>${r.to}</b></td><td>${r.card}</td><td>${r.ev}</td><td>${pct(r.conf)}</td></tr>`).join('')}</tbody></table></div>`;
+  if (S.inferTab==='metrics') body = `<div class="grid">${METRICS.map(m=>`<div class="ccard"><h4>${m.label}</h4><div class="fr">FR: ${esc(m.fr)}</div>${m.conflict?`<p class="note" style="margin:10px 0 0">Two definitions found: ${esc(m.conflict.a.def)} (Power BI) versus ${esc(m.conflict.b.def)} (dictionary). Resolved in Review.</p>`:`<p style="margin:10px 0 6px;font-size:14px">${esc(m.def)}</p><div class="sample">Source: ${esc(m.src)}</div>`}${confBar(m.conf)}</div>`).join('')}</div>`;
+  if (S.inferTab==='rules') body = `<div class="scroll"><table class="stack"><thead><tr><th>Constraint</th><th>Derived from</th><th>Confidence</th></tr></thead><tbody>${RULES.map(r=>`<tr><td>${esc(r.text)}</td><td>${esc(r.from)}</td><td>${pct(r.conf)}</td></tr>`).join('')}</tbody></table></div>`;
+  return `
+<div class="head"><div><h2>From metadata to meaning</h2>
+<p>The agent clusters tables into concepts, infers relationships from keys and joins, translates DAX and dbt measures into one SQL form, and turns tests into constraints. Every item keeps its evidence.</p></div></div>
+<div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${S.inferTab===k}" data-act="itab" data-k="${k}" type="button">${l}</button>`).join('')}</div>
+${body}`;
+};
+
+const needDiscovery = () => `<div class="head"><div><h2>Nothing discovered yet</h2><p>Run discovery to generate the draft ontology.</p></div></div><button class="btn pri" data-act="go" data-s="3" type="button">Go to Discover</button>`;
+
+function graphSVG(){
+  const pos = Object.fromEntries(CONCEPTS.map(c=>[c.id,c]));
+  const edges = RELS.filter(r=>st(r.id)!=='rejected').map(r=>{
+    const a=pos[r.from], b=pos[r.to]; const mx=(a.x+b.x)/2, my=(a.y+b.y)/2;
+    const cert = st(r.id)==='certified';
+    const lbl = `${r.verb} ${r.card}`;
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--mut)" stroke-width="1.4" ${cert?'':'stroke-dasharray="5 4"'}/><rect x="${mx-lbl.length*3.4-6}" y="${my-10}" width="${lbl.length*6.8+12}" height="20" rx="6" fill="var(--bg)"/><text x="${mx}" y="${my+4}" text-anchor="middle" font-size="12" fill="var(--mut)">${lbl}</text>`;
+  }).join('');
+  const nodes = CONCEPTS.filter(c=>st(c.id)!=='rejected').map(c=>{
+    const cert = st(c.id)==='certified', sel = S.sel===c.id;
+    return `<g class="node" data-act="sel" data-k="${c.id}" tabindex="0" role="button" aria-label="${c.id}"><rect x="${c.x-62}" y="${c.y-24}" width="124" height="48" rx="10" fill="${cert?'var(--co)':'var(--card)'}" stroke="${sel?'var(--ink)':'var(--co)'}" stroke-width="${sel?3:1.6}" ${cert?'':'stroke-dasharray="6 4"'}/><text x="${c.x}" y="${c.y-1}" text-anchor="middle" font-size="15" font-weight="600" fill="${cert?'#fff':'var(--ink)'}" font-family="Space Grotesk, Inter, sans-serif">${c.id}</text><text x="${c.x}" y="${c.y+15}" text-anchor="middle" font-size="11.5" fill="${cert?'#dbe3ff':'var(--mut)'}">${c.fr}</text></g>`;
+  }).join('');
+  return `<svg viewBox="0 0 760 400" role="img" aria-label="Ontology graph of concepts and relationships">${edges}${nodes}</svg>`;
+}
+
+const viewTabs = () => `<div class="tabs" role="tablist">${[['3d','3D explorer'],['2d','2D graph']].map(([k,l])=>`<button role="tab" aria-selected="${S.view===k}" data-act="view" data-k="${k}" type="button">${l}</button>`).join('')}</div>`;
+
+V[5] = () => {
+  if (!S.discovered) return needDiscovery();
+  if (S.view==='3d') return `
+<div class="head"><div><h2>Fly through the ontology</h2>
+<p>Three layers stacked: metrics on top, business concepts in the middle, the team's own tables underneath. Solid shapes are certified, translucent ones are drafts, red means a conflict. Orbit, fly, or take the guided tour.</p></div></div>
+${viewTabs()}
+<div class="two">
+  <div>
+    <div class="o3d" id="o3d" tabindex="0" role="application" aria-label="3D ontology explorer. Drag to orbit, scroll to zoom, W A S D to fly, N for the next tour stop, R to reset.">
+      <div class="o3dlabels"></div>
+      <div class="o3dbar">
+        <button type="button" data-g="prev" aria-label="Previous tour stop">‹ Prev</button><button type="button" data-g="tour">Guided tour</button><button type="button" data-g="next" aria-label="Next tour stop">Next ›</button><button type="button" data-g="reset">Reset view</button>
+        <span class="sep"></span>
+        <button type="button" data-g="m" aria-pressed="true">Metrics</button><button type="button" data-g="t" aria-pressed="true">Tables</button><button type="button" data-g="l" aria-pressed="true">Labels</button>
+      </div>
+      <div class="o3dcap" id="o3dCap">Loading the 3D view…</div>
+    </div>
+    <p class="o3dhelp">Drag to orbit · right-drag or Shift-drag to pan · scroll or pinch to zoom · W A S D to fly, Q and E to rise and sink · click any shape to fly to it · N and P step through the tour · R resets</p>
+  </div>
+  <div class="panel" id="o3dInfo"></div>
+</div>`;
+  const c = CONCEPTS.find(x=>x.id===S.sel) || CONCEPTS[0];
+  const rels = RELS.filter(r=>r.from===c.id||r.to===c.id);
+  const mets = METRICS.filter(m=>c.tables.some(t=>t.endsWith(m.base)));
+  return `
+<div class="head"><div><h2>The generated ontology</h2>
+<p>Seven concepts and eight relationships, drawn from the team's own assets. Solid boxes are certified; dashed ones are drafts. Select a concept to see what the agent wrote and where it found it.</p></div></div>
+${viewTabs()}
+<div class="two">
+  <div class="graphbox">${graphSVG()}</div>
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">${c.id} <span class="sample">· ${c.fr}</span></h3>${st(c.id)==='certified'?'<span class="tag ok">Certified</span>':'<span class="tag warn">Draft</span>'}</div>
+    <p style="margin:10px 0 4px">${esc(c.def)}</p><p class="sample" style="margin:0 0 12px">Drafted from ${esc(c.src)}</p>
+    <table><thead><tr><th>Property</th><th>Type</th><th>Note</th></tr></thead><tbody>${c.props.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]==='PII'?'<span class="tag bad">PII</span>':esc(p[2])}</td></tr>`).join('')}</tbody></table>
+    <p style="margin:14px 0 4px;font-weight:600">Bound to</p><ul class="merge">${c.tables.map(t=>`<li>${t}</li>`).join('')}</ul>
+    <p style="margin:14px 0 4px;font-weight:600">Relationships</p><ul class="merge" style="font-family:inherit">${rels.map(r=>`<li style="font-family:inherit">${r.from} ${r.verb} ${r.to} (${r.card})</li>`).join('')}</ul>
+    ${mets.length?`<p style="margin:14px 0 4px;font-weight:600">Metrics</p><div class="chips">${mets.map(m=>`<span class="tag co">${m.label}</span>`).join('')}</div>`:''}
+    ${confBar(c.conf)}
+  </div>
+</div>`;
+};
+
+V[6] = () => {
+  if (!S.discovered) return needDiscovery();
+  const items = all();
+  const n = k => items.filter(i=>st(i.id)===k).length;
+  const cov = S.needs.questions.map(q=>({q,...coverage(q)}));
+  const covered = cov.filter(c=>c.status==='covered').length;
+  const am = METRICS.find(m=>m.conflict);
+  return `
+<div class="head"><div><h2>Review and certify</h2>
+<p>The domain owner, ${esc(S.needs.owner)}, certifies what the agent drafted. High-confidence items take one click; conflicts need a decision. Coverage below shows which golden questions the ontology can already answer.</p></div>
+<button class="btn pri" data-act="bulk" type="button">Certify all at 90% or more</button></div>
+<div class="stats" style="margin-bottom:16px">
+  <div class="stat hot"><b>${n('certified')}</b><span>certified</span></div>
+  <div class="stat"><b>${n('draft')}</b><span>drafts</span></div>
+  <div class="stat"><b>${n('rejected')}</b><span>rejected</span></div>
+  <div class="stat${covered===cov.length?' hot':''}"><b>${covered}/${cov.length}</b><span>golden questions covered</span></div>
+</div>
+<div class="two">
+  <div class="panel"><h3>Coverage of the business questions</h3>
+    <table class="stack"><thead><tr><th>Question</th><th>Status</th><th>Uses</th></tr></thead><tbody>${cov.map(c=>`<tr><td>${esc(c.q)}</td><td>${COVTAG[c.status]}</td><td>${c.metric?c.metric.label:(c.concepts.join(', ')||'Nothing matched')}</td></tr>`).join('')}</tbody></table>
+  </div>
+  <div class="zone"><h3>Conflict: active customers</h3>
+    <p style="margin:0 0 10px;font-size:14px">Two sources disagree. Keystone never merges them silently; pick the definition the business should use.</p>
+    ${['a','b'].map(k=>`<button type="button" class="chip" style="display:block;width:100%;margin-bottom:8px;border-radius:12px;padding:12px" data-act="choose" data-k="${k}" aria-pressed="${S.choice===k}"><b>${esc(am.conflict[k].label)}</b><br><span style="font-size:14px">${esc(am.conflict[k].def)}</span><br><span class="sample">${esc(am.conflict[k].src)}</span></button>`).join('')}
+    ${S.choice?`<p class="note okline">Resolved: ${esc(am.conflict[S.choice].label)}. The other definition is kept as a documented alias.</p>`:''}
+    ${S.gaps.length?`<h3 style="margin-top:16px">Knowledge gaps from agents</h3><ul class="clean">${S.gaps.map(g=>`<li>${esc(g)}<br><span class="sample">Asked by an agent user; no governed definition. Routed to ${esc(S.needs.owner)}.</span></li>`).join('')}</ul>`:''}
+  </div>
+</div>
+<div class="panel" style="margin-top:16px"><h3>Review queue</h3><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Type</th><th>Confidence</th><th>Status</th><th>Action</th></tr></thead><tbody>
+${items.map(i=>{const s=i.conflict&&!S.choice?'conflict':st(i.id);return `<tr><td>${esc(i.name)}</td><td>${i.kind}</td><td>${pct(i.conf)}</td><td>${s==='certified'?'<span class="tag ok">Certified</span>':s==='rejected'?'<span class="tag bad">Rejected</span>':s==='conflict'?'<span class="tag bad">Needs decision</span>':'<span class="tag warn">Draft</span>'}</td><td><div class="row"><button class="btn sm" data-act="cert" data-k="${i.id}" type="button" ${s==='conflict'?'disabled':''}>Certify</button><button class="btn sm" data-act="rej" data-k="${i.id}" type="button">Reject</button></div></td></tr>`}).join('')}
+</tbody></table></div></div>`;
+};
+
+/* ---------- generators ---------- */
+const live = arr => arr.filter(x=>st(x.id)!=='rejected');
+const mexpr = m => m.conflict ? (S.choice ? m.conflict[S.choice].expr : null) : m.expr;
+const mdef = m => m.conflict ? (S.choice ? m.conflict[S.choice].def : 'UNRESOLVED') : m.def;
+const status = id => st(id)==='certified'?'certified':'draft';
+
+const GEN = {
+  keystone:['keystone/retail_lending.yaml',()=>`domain: retail_lending
+version: 0.1.0
+owner: "${S.needs.owner}"
+requested_by: "${S.needs.team}"
+
+concepts:
+${live(CONCEPTS).map(c=>`  ${c.id}:
+    label: { en: ${c.id}, fr: "${c.fr}" }
+    status: ${status(c.id)}
+    definition: "${c.def}"
+    bindings: [${c.tables.join(', ')}]
+    properties:
+${c.props.map(p=>`      ${p[0]}: { type: ${p[1]}${p[2]==='PII'?', classification: PII':''} }`).join('\n')}`).join('\n')}
+
+relationships:
+${live(RELS).map(r=>`  - { from: ${r.from}, verb: "${r.verb}", to: ${r.to}, cardinality: "${r.card}", status: ${status(r.id)} }`).join('\n')}
+
+metrics:
+${live(METRICS).map(m=>`  ${m.id}:
+    label: { en: "${m.label}", fr: "${m.fr}" }
+    status: ${m.conflict&&!S.choice?'blocked_by_conflict':status(m.id)}
+    expr: ${mexpr(m)||'null'}
+    grain: [${m.dims.join(', ')}]`).join('\n')}
+
+constraints:
+${live(RULES).map(r=>`  - { rule: "${r.text}", status: ${status(r.id)} }`).join('\n')}
+
+golden_questions:
+${S.needs.questions.map(q=>`  - "${q.replace(/"/g,"'")}"`).join('\n')}`],
+
+  dbx:['databricks/retail_lending_metrics.sql',()=>`-- Unity Catalog Metric View generated by Keystone (sketch)
+CREATE OR REPLACE VIEW lending.semantic.retail_lending_metrics
+WITH METRICS
+LANGUAGE YAML
+AS $$
+version: 0.1
+source: lending.gold.fct_loan_monthly
+joins:
+  - name: account
+    source: lending.gold.dim_account
+    on: source.account_id = account.account_id
+  - name: product
+    source: lending.gold.dim_product
+    on: account.product_id = product.product_id
+  - name: branch
+    source: lending.gold.dim_branch
+    on: account.branch_id = branch.branch_id
+dimensions:
+  - name: product_type
+    expr: product.product_type
+  - name: product_line
+    expr: product.product_line
+  - name: branch_region
+    expr: branch.region
+  - name: quarter
+    expr: date_format(snapshot_month, 'yyyy-QQ')
+measures:
+${live(METRICS).filter(m=>m.base==='fct_loan_monthly'&&mexpr(m)).map(m=>`  - name: ${m.id}
+    expr: ${mexpr(m)}
+    comment: "${mdef(m)} [${status(m.id)}]"`).join('\n')}
+$$;
+
+-- Domain and Page (Unity Catalog semantics)
+-- Domain: Retail lending, curator: ${S.needs.owner}
+-- Pages: ${live(CONCEPTS).map(c=>c.id).join(', ')}`],
+
+  page:['databricks/pages/customer.md',()=>{const c=CONCEPTS[0];return `# ${c.id} (${c.fr})
+
+${c.def}
+
+Status: ${status(c.id)} · Domain: ${S.needs.domain} · Curator: ${S.needs.owner}
+
+## Where it lives
+${c.tables.map(t=>`- ${t}`).join('\n')}
+Identity key: client_golden_id (unique, not null)
+
+## Properties
+${c.props.map(p=>`- **${p[0]}** (${p[1]})${p[2]?' — '+p[2]:''}`).join('\n')}
+
+## Related concepts
+${RELS.filter(r=>r.from===c.id||r.to===c.id).map(r=>`- ${r.from} ${r.verb} ${r.to} (${r.card})`).join('\n')}
+
+## Sources
+- ${c.src}
+- Merged by Keystone discovery from 3 tables`}],
+
+  sf:['snowflake/retail_lending_semantic_view.sql',()=>`-- Snowflake semantic view generated by Keystone (sketch)
+CREATE OR REPLACE SEMANTIC VIEW LENDING.SEMANTIC.RETAIL_LENDING
+  TABLES (
+    clients  AS LENDING.GOLD.DIM_CLIENT  PRIMARY KEY (CLIENT_GOLDEN_ID),
+    accounts AS LENDING.GOLD.DIM_ACCOUNT PRIMARY KEY (ACCOUNT_ID),
+    products AS LENDING.GOLD.DIM_PRODUCT PRIMARY KEY (PRODUCT_ID),
+    branches AS LENDING.GOLD.DIM_BRANCH  PRIMARY KEY (BRANCH_ID),
+    loans    AS LENDING.GOLD.FCT_LOAN_MONTHLY
+  )
+  RELATIONSHIPS (
+    accounts_to_clients  AS accounts (PRIMARY_OWNER_ID) REFERENCES clients,
+    accounts_to_products AS accounts (PRODUCT_ID) REFERENCES products,
+    accounts_to_branches AS accounts (BRANCH_ID) REFERENCES branches,
+    loans_to_accounts    AS loans (ACCOUNT_ID) REFERENCES accounts
+  )
+  DIMENSIONS (
+    products.product_type AS PRODUCT_TYPE,
+    branches.region       AS REGION,
+    clients.segment       AS SEGMENT
+  )
+  METRICS (
+${live(METRICS).filter(m=>mexpr(m)&&(m.base==='dim_client'||m.base==='fct_loan_monthly')).map(m=>`    ${m.base==='dim_client'?'clients':'loans'}.${m.id} AS ${mexpr(m)}
+      COMMENT = '${mdef(m).replace(/'/g,"''")}'`).join(',\n')}
+  );`],
+
+  osi:['osi/retail_lending.osi.yaml',()=>`# Open Semantic Interchange model generated by Keystone (sketch)
+semantic_model:
+  name: retail_lending
+  description: "${S.needs.domain} domain for ${S.needs.team}"
+  datasets:
+${live(CONCEPTS).map(c=>`    - name: ${c.id.toLowerCase()}
+      source: ${c.tables[0]}
+      primary_key: [${c.props[0][0]}]
+      description: "${c.def}"`).join('\n')}
+  relationships:
+${live(RELS).map(r=>`    - name: ${r.from.toLowerCase()}_${r.verb.replace(/ /g,'_')}_${r.to.toLowerCase()}
+      from: ${r.from.toLowerCase()}
+      to: ${r.to.toLowerCase()}`).join('\n')}
+  metrics:
+${live(METRICS).filter(m=>mexpr(m)).map(m=>`    - name: ${m.id}
+      expression: "${mexpr(m)}"
+      description: "${mdef(m)}"`).join('\n')}`],
+
+  owl:['ontology/retail_lending.ttl',()=>`@prefix ks:   <https://keystone.example/onto/lending#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+# Classes
+${live(CONCEPTS).map(c=>`ks:${c.id} a owl:Class ;
+  skos:prefLabel "${c.id}"@en, "${c.fr}"@fr ;
+  skos:definition "${c.def}"@en .`).join('\n\n')}
+
+# Object properties
+${live(RELS).map(r=>`ks:${r.from.toLowerCase()}_${r.verb.replace(/ /g,'_')}_${r.to.toLowerCase()} a owl:ObjectProperty ;
+  rdfs:domain ks:${r.from} ; rdfs:range ks:${r.to} .`).join('\n')}
+
+# Constraints (SHACL)
+ks:CustomerShape a sh:NodeShape ;
+  sh:targetClass ks:Customer ;
+  sh:property [ sh:path ks:clientGoldenId ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+
+ks:AccountShape a sh:NodeShape ;
+  sh:targetClass ks:Account ;
+  sh:property [ sh:path ks:primaryOwner ; sh:minCount 1 ; sh:maxCount 1 ; sh:class ks:Customer ] .`]
+};
+const PUBTABS = [['keystone','Keystone YAML'],['dbx','Databricks Metric View'],['page','Unity Catalog Page'],['sf','Snowflake semantic view'],['osi','OSI'],['owl','OWL + SHACL']];
+const TARGETS = [['dbx','Databricks Unity Catalog','domain, 7 Pages, Metric View'],['sf','Snowflake','semantic view'],['osi','OSI file','portable metrics model'],['owl','OWL and SHACL','graph and constraints'],['git','Git pull request','all files, for review']];
+
+V[7] = () => {
+  if (!S.discovered) return needDiscovery();
+  const [file, fn] = GEN[S.pubTab];
+  const cert = all().filter(i=>st(i.id)==='certified').length;
+  return `
+<div class="head"><div><h2>Publish to every engine</h2>
+<p>One model, compiled into each target's native format. Drafts publish as uncertified context; certified items are marked as the source of truth. ${cert} of ${all().length} items are certified.</p></div>
+<button class="btn pri" data-act="publish" type="button">${S.published?'Publish again':'Publish'}</button></div>
+<div class="two">
+  <div>
+    <div class="tabs" role="tablist">${PUBTABS.map(([k,l])=>`<button role="tab" aria-selected="${S.pubTab===k}" data-act="ptab" data-k="${k}" type="button">${l}</button>`).join('')}</div>
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><code>${file}</code><button class="btn sm" data-act="copy" type="button" id="copyBtn">Copy</button></div>
+    <pre class="code" id="codeOut">${esc(fn())}</pre>
+  </div>
+  <div class="zone"><h3>Targets</h3>
+    ${TARGETS.map(([k,l,d])=>`<label style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer"><input type="checkbox" id="t_${k}" data-act="target" data-k="${k}" ${S.targets[k]?'checked':''} style="width:20px;height:20px;margin-top:2px"><span><b>${l}</b><br><span class="sample">${d}</span></span></label>`).join('')}
+    ${S.published?`<div class="note okline" style="margin-top:14px">${TARGETS.filter(([k])=>S.targets[k]).map(([k,l])=>`${l}: published`).join('<br>')}<br><span class="sample">Simulated in this prototype.</span></div>`:''}
+    ${METRICS.some(m=>m.conflict)&&!S.choice?`<p class="note" style="margin-top:14px">Active customers is left out until its conflict is resolved in Review.</p>`:''}
+  </div>
+</div>`;
+};
+
+V[8] = () => {
+  if (!S.discovered) return needDiscovery();
+  const cov = S.needs.questions.map(q=>coverage(q));
+  const passed = cov.filter(c=>c.status==='covered').length;
+  const cited = S.asked.filter(a=>a.status==='covered'||a.status==='draft').length;
+  return `
+<div class="head"><div><h2>Agents answer from the ontology</h2>
+<p>Any agent connected through Keystone's MCP server resolves terms, uses the certified metric, compiles the query and cites its sources. Ask a golden question, or type your own.</p></div></div>
+<div class="two">
+  <div>
+    <div class="chips" style="margin-bottom:12px">${S.needs.questions.map((q,i)=>`<button class="chip" type="button" data-act="ask" data-i="${i}">${esc(q)}</button>`).join('')}</div>
+    <form class="addq" id="askForm" style="margin-bottom:18px"><input type="text" id="askText" placeholder="Ask in plain language, in English or French" aria-label="Question for the agent"><button class="btn pri" type="submit">Ask</button></form>
+    <div id="answers">${S.asked.length?S.asked.slice().reverse().map(answerCard).join(''):'<p class="sample">No questions asked yet.</p>'}</div>
+  </div>
+  <div class="zone"><h3>Ontology health</h3>
+    <div class="stats">
+      <div class="stat hot"><b>${passed}/${cov.length}</b><span>golden questions passing</span></div>
+      <div class="stat"><b>${S.asked.length}</b><span>agent questions</span></div>
+      <div class="stat"><b>${S.asked.length?pct(cited/S.asked.length):'–'}</b><span>answers citing a governed metric</span></div>
+      <div class="stat"><b>${S.gaps.length}</b><span>knowledge gaps logged</span></div>
+    </div>
+    <p class="sample" style="margin-top:12px">Gaps go back to the review queue, ranked by how often agents hit them. That loop keeps the ontology growing from real usage.</p>
+  </div>
+</div>`;
+};
+
+function answerCard(a){
+  const m = METRICS.find(x=>x.id===a.metric);
+  if (a.status==='gap') return `<div class="ans"><div class="q">${esc(a.q)}</div><p class="note" style="margin:0">No governed definition matches this question${a.concepts.length?` (found concept ${a.concepts.join(', ')}, but no metric)`:''}. Keystone does not guess. Logged as a knowledge gap for ${esc(S.needs.owner)}.</p></div>`;
+  if (a.status==='conflict') return `<div class="ans"><div class="q">${esc(a.q)}</div><p class="note" style="margin:0">"${m.label}" has two conflicting definitions. Keystone will not pick one; resolve it in Review, then ask again.</p></div>`;
+  const r = ANSWERS[m.id], max = Math.max(...r.rows.map(x=>x[1]),1);
+  return `<div class="ans"><div class="q">${esc(a.q)}</div>
+  <div class="row">${a.status==='covered'?'<span class="tag ok">Certified metric</span>':'<span class="tag warn">Uncertified draft: verify before use</span>'}<span class="tag co">${m.label} v0.1</span></div>
+  <div class="big">${r.big}</div><div>${r.line}</div>
+  ${r.rows.map(([k,v])=>`<div class="hrow"><span>${k}</span><div class="bar"><i style="width:${v/max*100}%"></i></div><span>${typeof v==='number'&&r.unit!==''?v+r.unit.trim():v.toLocaleString('en-CA')}</span></div>`).join('')}
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;min-height:32px">Query and sources</summary>
+  <pre class="code" style="margin-top:8px">${esc(r.sql)}</pre>
+  <p class="sample" style="margin:8px 0 0">Definition: ${esc(mdef(m))}<br>Source: ${esc(m.conflict?m.conflict[S.choice].src:m.src)}<br>Concepts: ${CONCEPTS.filter(c=>c.tables.some(t=>t.endsWith(m.base))).map(c=>c.id).join(', ')}</p></details>
+  <p class="sample" style="margin:8px 0 0">Sample figures.</p></div>`;
+}
+
+/* ---------- 3D explorer ---------- */
+let G3 = null;
+
+function info3(n){
+  if (!n){
+    const nc = live(CONCEPTS).length, nr = live(RELS).length, nm = live(METRICS).length, nt = live(CONCEPTS).reduce((s,c)=>s+c.tables.length,0);
+    return `<h3>Retail lending ontology</h3><div class="stats" style="margin:8px 0 12px"><div class="stat hot"><b>${nc}</b><span>concepts</span></div><div class="stat"><b>${nr}</b><span>relationships</span></div><div class="stat"><b>${nm}</b><span>metrics</span></div><div class="stat"><b>${nt}</b><span>bound tables</span></div></div>
+    <ul class="clean"><li><b>Top layer</b>: metrics, each floating above the concept it measures.</li><li><b>Middle layer</b>: business concepts linked by named relationships; the moving dots show direction.</li><li><b>Bottom layer</b>: the team's tables. Gold tables are amber, silver tables grey.</li></ul>`;
+  }
+  if (n.kind==='concept'){
+    const c = n.data, s = st(c.id);
+    const rels = live(RELS).filter(r=>r.from===c.id||r.to===c.id);
+    const mets = live(METRICS).filter(m=>c.tables.some(t=>t.endsWith(m.base)));
+    return `<div class="row" style="justify-content:space-between"><h3 style="margin:0">${c.id} <span class="sample">· ${c.fr}</span></h3>${s==='certified'?'<span class="tag ok">Certified</span>':'<span class="tag warn">Draft</span>'}</div>
+    <p style="margin:10px 0 4px">${esc(c.def)}</p><p class="sample" style="margin:0 0 10px">Drafted from ${esc(c.src)}</p>
+    <table><thead><tr><th>Property</th><th>Type</th><th>Note</th></tr></thead><tbody>${c.props.map(p=>`<tr><td>${p[0]}</td><td>${p[1]}</td><td>${p[2]==='PII'?'<span class="tag bad">PII</span>':esc(p[2])}</td></tr>`).join('')}</tbody></table>
+    <p style="margin:12px 0 4px;font-weight:600">Relationships</p><ul class="clean">${rels.map(r=>`<li>${r.from} ${r.verb} ${r.to} <span class="sample">(${r.card})</span></li>`).join('')}</ul>
+    ${mets.length?`<p style="margin:12px 0 6px;font-weight:600">Metrics above it</p><div class="chips">${mets.map(m=>`<span class="tag co">${m.label}</span>`).join('')}</div>`:''}${confBar(c.conf)}`;
+  }
+  if (n.kind==='metric'){
+    const m = n.data, s = metricState(m);
+    const base = CONCEPTS.find(c=>c.tables.some(t=>t.endsWith(m.base)));
+    const tag = s==='certified'?'<span class="tag ok">Certified</span>':s==='conflict'?'<span class="tag bad">Conflict</span>':'<span class="tag warn">Draft</span>';
+    const body = s==='conflict'
+      ? `<p class="note" style="margin:10px 0">Two sources disagree. Agents will not use this metric until ${esc(S.needs.owner)} picks one in Review.</p>${['a','b'].map(k=>`<p style="margin:8px 0 2px;font-weight:600">${esc(m.conflict[k].label)}</p><p style="margin:0;font-size:14px">${esc(m.conflict[k].def)}</p>`).join('')}`
+      : `<p style="margin:10px 0 6px">${esc(mdef(m))}</p><pre class="code">${esc(mexpr(m))}</pre><p class="sample" style="margin:8px 0 0">Source: ${esc(m.conflict?m.conflict[S.choice].src:m.src)}</p>`;
+    return `<div class="row" style="justify-content:space-between"><h3 style="margin:0">${m.label}</h3>${tag}</div><p class="sample" style="margin:4px 0 0">FR: ${esc(m.fr)} · measures ${base?base.id:m.base} · grain ${m.dims.join(', ')}</p>${body}${confBar(m.conf)}`;
+  }
+  const t = n.data;
+  return `<div class="row" style="justify-content:space-between"><h3 style="margin:0;overflow-wrap:anywhere">${esc(t.name.split('.').pop())}</h3><span class="tag ${t.gold?'co':''}">${t.gold?'Gold':'Silver'} layer</span></div>
+  <p style="margin:10px 0 4px"><code>${esc(t.name)}</code></p><p style="margin:6px 0">Bound to the concept <b>${t.concept}</b>.</p>
+  <p class="sample">Read from Unity Catalog metadata and the dbt project. No rows were copied.</p>`;
+}
+
+function mount3d(el, infoEl){
+  const T = window.THREE, cap = el.querySelector('.o3dcap'), lblBox = el.querySelector('.o3dlabels');
+  infoEl.innerHTML = info3(null);
+  if (!T){ cap.textContent = 'The 3D library did not load. Use the 2D graph tab instead.'; return null; }
+  let renderer;
+  try { renderer = new T.WebGLRenderer({antialias:true}); } catch(err){ cap.textContent = 'WebGL is not available in this browser. Use the 2D graph tab instead.'; return null; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+  renderer.setClearColor(0x0a0d18, 1);
+  el.prepend(renderer.domElement);
+  const cv = renderer.domElement;
+
+  const scene = new T.Scene(); scene.fog = new T.Fog(0x0a0d18, 36, 80);
+  const camera = new T.PerspectiveCamera(50, 1, 0.1, 200);
+  scene.add(new T.HemisphereLight(0xe4e9ff, 0x141a33, 1.0));
+  const sun = new T.DirectionalLight(0xffffff, 0.75); sun.position.set(8,14,10); scene.add(sun);
+
+  const groups = {m:new T.Group(), c:new T.Group(), t:new T.Group()};
+  Object.values(groups).forEach(g=>scene.add(g));
+  const nodes = [], labels = [], pick = [], movers = [];
+  const LY = {m:5.6, c:0, t:-5.6};
+  const vis = {m:true, t:true, l:true};
+  const V3 = (x,y,z) => new T.Vector3(x,y,z);
+
+  function addLabel(html, pos, cls, layer){ const d = document.createElement('div'); d.className = 'lbl ' + (cls||''); d.innerHTML = html; lblBox.appendChild(d); const L = {el:d, pos, layer, rel:/rel/.test(cls||'')}; labels.push(L); return L; }
+  function dashed(a, b, color, op){ const l = new T.Line(new T.BufferGeometry().setFromPoints([a,b]), new T.LineDashedMaterial({color, dashSize:.25, gapSize:.18, transparent:true, opacity:op})); l.computeLineDistances(); return l; }
+
+  // layer planes
+  [['m','Metrics'],['c','Business concepts'],['t','Physical tables']].forEach(([k,name])=>{
+    const y = LY[k];
+    const pl = new T.Mesh(new T.PlaneGeometry(26,15.5), new T.MeshBasicMaterial({color:k==='c'?0x1240e0:0x2a3a7a, transparent:true, opacity:k==='c'?0.12:0.07, side:T.DoubleSide, depthWrite:false}));
+    pl.rotation.x = -Math.PI/2; pl.position.y = y - 0.02; groups[k].add(pl);
+    const edge = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(26,15.5)), new T.LineBasicMaterial({color:0x3a4c96}));
+    edge.rotation.x = -Math.PI/2; edge.position.y = y; groups[k].add(edge);
+    addLabel(esc(name), V3(-9.4, y + 0.1, 7.75), 'layer', k);
+  });
+  const grid = new T.GridHelper(26, 26, 0x26346c, 0x19224a); grid.position.y = -0.03; grid.scale.z = 15.5/26; groups.c.add(grid);
+
+  // concepts
+  const cmap = {};
+  live(CONCEPTS).forEach(c=>{
+    const pos = V3((c.x-400)/30, 0, (c.y-200)/30), cert = st(c.id)==='certified';
+    const mesh = new T.Mesh(new T.SphereGeometry(0.78, 40, 28), new T.MeshStandardMaterial({color:cert?0x3d63ff:0x6b8cff, emissive:cert?0x0b1d7a:0x0a1440, roughness:.35, metalness:.15, transparent:!cert, opacity:cert?1:.55}));
+    mesh.position.copy(pos); groups.c.add(mesh);
+    if (!cert){ const w = new T.Mesh(new T.IcosahedronGeometry(1.0, 1), new T.MeshBasicMaterial({color:0x9fb2ff, wireframe:true, transparent:true, opacity:.45})); w.position.copy(pos); groups.c.add(w); movers.push({spin:w}); }
+    const n = {id:'c:'+c.id, kind:'concept', data:c, pos, mesh, layer:'c'}; mesh.userData.n = n; nodes.push(n); pick.push(mesh); cmap[c.id] = n;
+    addLabel(`${esc(c.id)}<small>${esc(c.fr)}</small>`, pos.clone().add(V3(0,1.35,0)), 'node', 'c');
+  });
+
+  // relationships: arched tubes, a moving dot shows direction
+  live(RELS).forEach(r=>{
+    const a = cmap[r.from], b = cmap[r.to]; if (!a || !b) return;
+    const mid = a.pos.clone().add(b.pos).multiplyScalar(.5).add(V3(0,1.2,0));
+    const curve = new T.QuadraticBezierCurve3(a.pos.clone(), mid, b.pos.clone());
+    const cert = st(r.id)==='certified';
+    groups.c.add(new T.Mesh(new T.TubeGeometry(curve, 40, 0.045, 8, false), new T.MeshBasicMaterial({color:cert?0xa8b8ff:0x56649a, transparent:true, opacity:cert?.95:.6})));
+    addLabel(`${esc(r.verb)} <span>${r.card}</span>`, curve.getPoint(.5).add(V3(0,.3,0)), 'rel', 'c');
+    if (!reduce){ const dot = new T.Mesh(new T.SphereGeometry(0.1, 12, 8), new T.MeshBasicMaterial({color:0xffffff})); groups.c.add(dot); movers.push({dot, curve, t:Math.random(), sp:.1 + Math.random()*.08}); }
+  });
+
+  // metrics above their concept
+  const byC = {};
+  live(METRICS).forEach(m=>{ const c = CONCEPTS.find(x=>x.tables.some(t=>t.endsWith(m.base))); if (c && cmap[c.id]) (byC[c.id] = byC[c.id] || []).push(m); });
+  Object.entries(byC).forEach(([cid, ms])=>{
+    const base = cmap[cid].pos;
+    ms.forEach((m,i)=>{
+      const ang = i/ms.length*Math.PI*2 + .5, rad = ms.length>1 ? 3.1 : 0;
+      const pos = V3(base.x + Math.cos(ang)*rad, LY.m + (i%2)*1.1, base.z + Math.sin(ang)*rad);
+      const s = metricState(m), col = s==='conflict' ? 0xff5a5a : 0xff8a1a;
+      const mesh = new T.Mesh(new T.OctahedronGeometry(0.5), new T.MeshStandardMaterial({color:col, emissive:s==='conflict'?0x6a0a0a:0x5a2a00, roughness:.3, metalness:.2, flatShading:true, transparent:s==='draft', opacity:s==='draft'?.6:1}));
+      mesh.position.copy(pos); groups.m.add(mesh);
+      groups.m.add(dashed(pos, base.clone().add(V3(0,.8,0)), col, .7));
+      const n = {id:'m:'+m.id, kind:'metric', data:m, pos, mesh, layer:'m'}; mesh.userData.n = n; nodes.push(n); pick.push(mesh); movers.push({spin:mesh});
+      addLabel(`${esc(m.label)}${s==='conflict'?'<small>conflict</small>':s==='draft'?'<small>draft</small>':''}`, pos.clone().add(V3(0,.9,0)), 'metric', 'm');
+    });
+  });
+
+  // physical tables below their concept
+  live(CONCEPTS).forEach(c=>{
+    const base = cmap[c.id].pos;
+    c.tables.forEach((t,i)=>{
+      const pos = V3(base.x + (i-(c.tables.length-1)/2)*2.1, LY.t, base.z), gold = t.includes('.gold.');
+      const mesh = new T.Mesh(new T.BoxGeometry(1.2, .32, .75), new T.MeshStandardMaterial({color:gold?0xc9a85a:0x8a96b8, roughness:.6}));
+      mesh.position.copy(pos); groups.t.add(mesh);
+      groups.t.add(dashed(base.clone().add(V3(0,-.8,0)), pos.clone().add(V3(0,.16,0)), 0x7d89b3, .6));
+      const n = {id:'t:'+t, kind:'table', data:{name:t, concept:c.id, gold}, pos, mesh, layer:'t'}; mesh.userData.n = n; nodes.push(n); pick.push(mesh);
+      addLabel(esc(t.split('.').pop()), pos.clone().add(V3(0,-.6,0)), 'table', 't');
+    });
+  });
+
+  // camera rig
+  const home = {target:V3(0,-0.4,0), r:33, th:.55, ph:1.17};
+  const cam = {target:home.target.clone(), r:home.r, th:home.th, ph:home.ph};
+  let anim = null, idle = performance.now(), sel = null, ti = -1;
+  const clampR = r => Math.min(50, Math.max(2.5, r));
+  function place(){ const t = cam.target; camera.position.set(t.x + cam.r*Math.sin(cam.ph)*Math.sin(cam.th), t.y + cam.r*Math.cos(cam.ph), t.z + cam.r*Math.sin(cam.ph)*Math.cos(cam.th)); camera.lookAt(t); }
+  function fly(to){ anim = {from:{target:cam.target.clone(), r:cam.r, th:cam.th, ph:cam.ph}, to:{target:to.target.clone(), r:to.r, th:to.th ?? cam.th, ph:to.ph ?? cam.ph}, t0:performance.now(), dur:reduce?0:1000}; }
+  function pan(dx, dy){ const k = cam.r*0.0016; camera.updateMatrix(); cam.target.addScaledVector(V3(0,0,0).setFromMatrixColumn(camera.matrix,0), -dx*k).addScaledVector(V3(0,0,0).setFromMatrixColumn(camera.matrix,1), dy*k); }
+
+  function caption(n){
+    if (n.kind==='concept') return `${n.data.id}: ${n.data.def}`;
+    if (n.kind==='metric') return `${n.data.label}: ${metricState(n.data)==='conflict'?'two definitions disagree; resolve it in Review.':mdef(n.data)}`;
+    return `${n.data.name}: physical table bound to ${n.data.concept}.`;
+  }
+  function select(n, text){
+    sel = n;
+    nodes.forEach(x=>x.mesh.scale.setScalar(x===n ? 1.3 : 1));
+    if (n){
+      if (n.layer!=='c' && !vis[n.layer]) toggle(n.layer);
+      fly({target:n.pos, r:n.kind==='concept'?8.5:7, ph:n.kind==='table'?1.2:n.kind==='metric'?0.9:1.0});
+      if (n.kind==='concept') S.sel = n.data.id;
+    } else fly(home);
+    infoEl.innerHTML = info3(n);
+    cap.textContent = text || (n ? caption(n) : 'Overview. Drag to orbit, scroll to zoom, click any shape, or press Guided tour.');
+  }
+
+  const tour = [
+    {n:null, text:'Three layers, one model: metrics on top, business concepts in the middle, the team\'s own tables underneath.'},
+    {n:'c:Customer', text:'Customer: discovery merged three tables from gold and silver into one concept, keyed by client_golden_id.'},
+    {n:'t:lending.silver.crm_customer', text:'Every concept is bound to real tables. This CRM table is silver, so it stays a secondary source for Customer.'},
+    {n:'c:Account', text:'Account is the hub: customers hold it, loans are drawn on it, transactions post to it, branches manage it.'},
+    {n:'c:Loan', text:'Loan carries the risk metrics: delinquency, net interest margin and approval time.'},
+    {n:'m:delinquency_rate_30', text:'A metric floats above the concept it measures. One definition, compiled to Databricks, Snowflake and OSI.'},
+    {n:'m:active_customers', text:null},
+    {n:'c:Product', text:'Product classifies accounts. Its allowed values come straight from a dbt accepted_values test.'}
+  ];
+  function go(i){
+    ti = (i + tour.length) % tour.length;
+    const s = tour[ti], n = s.n ? nodes.find(x=>x.id===s.n) : null;
+    const text = s.n==='m:active_customers'
+      ? (S.choice ? 'Active customers: the conflict was resolved in Review. The other definition is kept as a documented alias.' : 'Active customers glows red: Power BI and the data dictionary disagree, so agents will not use it until the owner decides in Review.')
+      : s.text;
+    select(n, `${ti+1}/${tour.length} · ${text}`);
+  }
+  function reset(){ ti = -1; select(null); }
+  function toggle(k){ vis[k] = !vis[k]; if (groups[k]) groups[k].visible = vis[k]; const b = el.querySelector(`[data-g="${k}"]`); if (b) b.setAttribute('aria-pressed', String(vis[k])); }
+
+  el.querySelector('.o3dbar').addEventListener('click', e=>{
+    const b = e.target.closest('[data-g]'); if (!b) return; idle = performance.now();
+    const g = b.dataset.g;
+    if (g==='tour') go(0); else if (g==='next') go(ti+1); else if (g==='prev') go(ti-1); else if (g==='reset') reset(); else toggle(g);
+  });
+
+  // picking
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  function hitAt(e){ const r = cv.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(pick.filter(m=>m.parent.visible)); return h.length ? h[0].object.userData.n : null; }
+  let hoverN = null, lastHover = 0;
+  function hover(e){ const now = performance.now(); if (now-lastHover < 40) return; lastHover = now; const n = hitAt(e); if (n===hoverN) return; if (hoverN && hoverN!==sel) hoverN.mesh.scale.setScalar(1); hoverN = n; if (n && n!==sel) n.mesh.scale.setScalar(1.15); cv.style.cursor = n ? 'pointer' : 'grab'; }
+
+  // pointer: orbit, pan, pinch, click
+  const ptrs = new Map(); let moved = 0, pinch = 0;
+  cv.addEventListener('pointerdown', e=>{ cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY, b:e.button}); moved = 0; anim = null; idle = performance.now(); el.focus({preventScroll:true}); });
+  cv.addEventListener('pointermove', e=>{
+    const p = ptrs.get(e.pointerId);
+    if (!p){ hover(e); return; }
+    const dx = e.clientX-p.x, dy = e.clientY-p.y; moved += Math.abs(dx)+Math.abs(dy); p.x = e.clientX; p.y = e.clientY; idle = performance.now();
+    if (ptrs.size===2){ const [a,b] = [...ptrs.values()]; const d = Math.hypot(a.x-b.x, a.y-b.y); if (pinch) cam.r = clampR(cam.r*pinch/d); pinch = d; pan(dx/2, dy/2); return; }
+    if (p.b===2 || e.shiftKey) pan(dx, dy); else { cam.th -= dx*0.006; cam.ph = Math.min(2.95, Math.max(0.12, cam.ph - dy*0.006)); }
+  });
+  cv.addEventListener('pointerup', e=>{ const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); pinch = 0; if (p && moved < 6 && ptrs.size===0){ const n = hitAt(e); if (n) select(n); } });
+  cv.addEventListener('pointercancel', e=>{ ptrs.delete(e.pointerId); pinch = 0; });
+  cv.addEventListener('contextmenu', e=>e.preventDefault());
+  cv.addEventListener('wheel', e=>{ e.preventDefault(); cam.r = clampR(cam.r*Math.exp(e.deltaY*0.0012)); anim = null; idle = performance.now(); }, {passive:false});
+
+  // keyboard: orbit, zoom, fly
+  el.addEventListener('keydown', e=>{
+    if (e.target!==el) return;
+    const k = e.key.toLowerCase(); let used = true; idle = performance.now();
+    const fwd = V3(0,0,0); camera.getWorldDirection(fwd); const right = V3(0,0,0).crossVectors(fwd, camera.up).normalize(); const step = Math.max(.4, cam.r*.06);
+    if (!['n','p','r','escape'].includes(k)) anim = null;
+    if (k==='arrowleft') cam.th += .08; else if (k==='arrowright') cam.th -= .08;
+    else if (k==='arrowup') cam.ph = Math.max(.12, cam.ph-.06); else if (k==='arrowdown') cam.ph = Math.min(2.95, cam.ph+.06);
+    else if (k==='+'||k==='=') cam.r = clampR(cam.r*.88); else if (k==='-'||k==='_') cam.r = clampR(cam.r*1.14);
+    else if (k==='w') cam.target.addScaledVector(fwd, step); else if (k==='s') cam.target.addScaledVector(fwd, -step);
+    else if (k==='a') cam.target.addScaledVector(right, -step); else if (k==='d') cam.target.addScaledVector(right, step);
+    else if (k==='q') cam.target.y += step*.6; else if (k==='e') cam.target.y -= step*.6;
+    else if (k==='n') go(ti+1); else if (k==='p') go(ti-1); else if (k==='r'||k==='escape') reset();
+    else used = false;
+    if (used) e.preventDefault();
+  });
+
+  // loop
+  const vp = V3(0,0,0); let raf = 0, lastT = performance.now();
+  function frame(now){
+    raf = requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now-lastT)/1000); lastT = now;
+    if (anim){
+      const u = anim.dur ? Math.min(1, (now-anim.t0)/anim.dur) : 1, s = u<.5 ? 4*u*u*u : 1 - ((-2*u+2)**3)/2;
+      cam.target.lerpVectors(anim.from.target, anim.to.target, s);
+      cam.r = anim.from.r + (anim.to.r-anim.from.r)*s;
+      const dth = Math.atan2(Math.sin(anim.to.th-anim.from.th), Math.cos(anim.to.th-anim.from.th));
+      cam.th = anim.from.th + dth*s; cam.ph = anim.from.ph + (anim.to.ph-anim.from.ph)*s;
+      if (u>=1) anim = null; idle = now;
+    } else if (!reduce && now-idle > 6000) cam.th += dt*0.05;
+    movers.forEach(m=>{ if (m.dot){ m.t = (m.t + dt*m.sp) % 1; m.dot.position.copy(m.curve.getPoint(m.t)); } else if (m.spin && !reduce) m.spin.rotation.y += dt*.5; });
+    place(); renderer.render(scene, camera);
+    const w = el.clientWidth, h = el.clientHeight;
+    labels.forEach(L=>{
+      const layerOn = L.layer==='m' ? vis.m : L.layer==='t' ? vis.t : true;
+      if (!vis.l || !layerOn){ L.el.style.display = 'none'; return; }
+      vp.copy(L.pos).project(camera);
+      const d = camera.position.distanceTo(L.pos);
+      if (vp.z > 1 || vp.z < -1 || (L.rel && d > 26)){ L.el.style.display = 'none'; return; }
+      L.el.style.display = ''; L.el.style.opacity = d > 40 ? .35 : d > 30 ? .75 : 1;
+      L.el.style.transform = `translate(${((vp.x+1)/2*w).toFixed(1)}px,${((1-vp.y)/2*h).toFixed(1)}px) translate(-50%,-50%)`;
+    });
+  }
+  function size(){ const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+  const ro3 = new ResizeObserver(size); ro3.observe(el); size();
+  place();
+  cap.textContent = 'Overview. Drag to orbit, scroll to zoom, click any shape, or press Guided tour.';
+  raf = requestAnimationFrame(frame);
+
+  return {dispose(){ cancelAnimationFrame(raf); ro3.disconnect(); renderer.dispose(); if (renderer.forceContextLoss) renderer.forceContextLoss(); }};
+}
+
+/* ---------- render + events ---------- */
+function render(){
+  if (G3){ G3.dispose(); G3 = null; }
+  $('#steps').innerHTML = STEPS.map((s,i)=>`<button type="button" data-act="go" data-s="${i}" ${i===S.step?'aria-current="step"':''} class="${i<S.step?'done':''}"><b>${i+1}</b>${s}</button>`).join('');
+  $('#main').innerHTML = V[S.step]() + `<div class="foot"><button class="btn" data-act="go" data-s="${S.step-1}" type="button" ${S.step===0?'disabled':''}>Back</button><button class="btn pri" data-act="go" data-s="${S.step+1}" type="button" ${S.step===STEPS.length-1?'disabled':''}>Next: ${STEPS[S.step+1]||'done'}</button></div>`;
+  const cur = document.querySelector('.steps [aria-current]'); if (cur) cur.scrollIntoView({block:'nearest',inline:'nearest'});
+  const lg = $('#log'); if (lg) lg.scrollTop = lg.scrollHeight;
+  const o = $('#o3d'); if (o) G3 = mount3d(o, $('#o3dInfo'));
+}
+
+function runDiscovery(){
+  logShown = 0;
+  if (reduce){ S.discovered = true; render(); return; }
+  timer = setInterval(()=>{
+    logShown++;
+    if (logShown >= LOG.length){ clearInterval(timer); timer=null; S.discovered=true; }
+    if (S.step===3) render();
+  }, 260);
+  render();
+}
+
+function ask(q){
+  const c = coverage(q);
+  const entry = {q, status:c.status, metric:c.metric?c.metric.id:null, concepts:c.concepts};
+  if (c.status==='gap' && !S.gaps.includes(q)) S.gaps.push(q);
+  S.asked.push(entry);
+  render();
+}
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, k = b.dataset.k;
+  if (a==='target') { S.targets[k] = b.checked; return; }
+  if (a==='go'){ const s=+b.dataset.s; if (s>=0&&s<STEPS.length){ S.step=s; render(); window.scrollTo({top:0}); } return; }
+  if (a==='delq'){ S.needs.questions.splice(+b.dataset.i,1); }
+  if (a==='plat'){ S.platform=k; S.installed=false; }
+  if (a==='git'){ S.git=k; S.installed=false; }
+  if (a==='install') S.installed=true;
+  if (a==='uninstall'){ S.installed=false; }
+  if (a==='run'){ runDiscovery(); return; }
+  if (a==='itab') S.inferTab=k;
+  if (a==='view') S.view=k;
+  if (a==='sel') S.sel=k;
+  if (a==='cert') S.rv[k]='certified';
+  if (a==='rej') S.rv[k]='rejected';
+  if (a==='bulk') all().forEach(i=>{ if (i.conf>=.9 && st(i.id)==='draft') S.rv[i.id]='certified'; });
+  if (a==='choose'){ S.choice=k; S.rv.active_customers='certified'; }
+  if (a==='ptab') S.pubTab=k;
+  if (a==='publish') S.published=true;
+  if (a==='ask'){ ask(S.needs.questions[+b.dataset.i]); return; }
+  if (a==='copy'){ const t=$('#codeOut').textContent; navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy'},1500)}).catch(()=>{b.textContent='Copy blocked'}); return; }
+  render();
+});
+document.addEventListener('keydown', e=>{
+  const g = e.target.closest && e.target.closest('g.node');
+  if (g && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); S.sel=g.dataset.k; render(); }
+});
+document.addEventListener('submit', e=>{
+  e.preventDefault();
+  if (e.target.id==='addqForm'){ const v=$('#newQ').value.trim(); if (v){ S.needs.questions.push(v); render(); $('#newQ')?.focus(); } }
+  if (e.target.id==='askForm'){ const v=$('#askText').value.trim(); if (v) ask(v); }
+});
+document.addEventListener('change', e=>{
+  const id = e.target.id;
+  if (id==='needDomain') S.needs.domain=e.target.value;
+  if (id==='needTeam') S.needs.team=e.target.value;
+  if (id==='needOwner') S.needs.owner=e.target.value;
+});
+$('#resetBtn').addEventListener('click', ()=>{ if (timer){clearInterval(timer);timer=null;} S=blank(); render(); });
+
+const start = d => { if (d && d.needs) S = Object.assign(blank(), d); render(); };
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

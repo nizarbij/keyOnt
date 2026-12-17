@@ -1,0 +1,9 @@
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        table: prod
+        description: Target environment
+      region:
+        table: x
+        description: Region

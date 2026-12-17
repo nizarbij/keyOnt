@@ -1,0 +1,2 @@
+{"query_text": "SELECT * FROM lending.gold.dim_account a JOIN lending.gold.dim_client c ON a.client_id = c.client_id", "executions": 40}
+{"query_text": "SELECT count(*) FROM lending.gold.dim_client", "executions": 7}

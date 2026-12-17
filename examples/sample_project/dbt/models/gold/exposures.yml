@@ -1,0 +1,15 @@
+version: 2
+
+exposures:
+  - name: lending_kpis
+    label: Lending KPIs dashboard
+    type: dashboard
+    maturity: high
+    url: https://app.powerbi.example/reports/lending-kpis
+    owner:
+      name: Head of credit risk analytics
+      email: credit-risk@horizon.example
+    depends_on:
+      - ref('dim_client')
+      - ref('dim_account')
+      - ref('fct_loan_monthly')

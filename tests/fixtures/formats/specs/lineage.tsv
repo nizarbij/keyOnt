@@ -1,0 +1,3 @@
+source_table	source_column	target_table	target_column	transformation
+lending.bronze.core_accounts	acct_no	lending.gold.dim_account	account_id	trim + upper
+lending.bronze.core_accounts	bal	lending.gold.dim_account	balance	cast to decimal

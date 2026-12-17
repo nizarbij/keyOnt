@@ -1,0 +1,47 @@
+models:
+  - name: order_items
+    columns:
+      - name: order_item_id
+        data_tests: [unique, not_null]
+        entity: {type: primary, name: order_item}
+      - name: order_id
+        entity: {type: foreign, name: order_id}
+      - name: product_price
+      - name: is_food_item
+    metrics:
+      - name: revenue
+        type: simple
+        agg: sum
+        expr: product_price
+      - name: food_revenue
+        type: simple
+        agg: sum
+        expr: "case when is_food_item then product_price else 0 end"
+      - name: median_revenue
+        type: simple
+        agg: median
+        expr: product_price
+
+metrics:
+  - name: food_revenue_pct
+    label: Food Revenue %
+    type: ratio
+    numerator: food_revenue
+    denominator: revenue
+  - name: revenue_growth_mom
+    type: derived
+    expr: (current_revenue - revenue_prev_month) * 100 / revenue_prev_month
+    input_metrics:
+      - name: revenue
+        alias: current_revenue
+      - name: revenue
+        offset_window: 1 month
+        alias: revenue_prev_month
+  - name: revenue_doubled
+    type: derived
+    expr: revenue * 2
+    input_metrics:
+      - name: revenue
+  - name: cumulative_revenue
+    type: cumulative
+    input_metric: revenue

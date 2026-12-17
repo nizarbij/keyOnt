@@ -1,0 +1,763 @@
+{
+ "tables": [
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_products",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_branches",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_loans",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": "Raw loan extract from core banking."
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "crm_customers",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "crm_customer",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "core_client_master",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": "Golden customer dimension, one row per customer."
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_product",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_branch",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": null
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "table_type": "MANAGED",
+   "table_owner": "lending-data-eng",
+   "comment": "Month-end loan snapshot."
+  }
+ ],
+ "columns": [
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "column_name": "client_golden_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "column_name": "sin",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "column_name": "birth_date",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "column_name": "segment",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 4
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "column_name": "region",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 5
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_clients",
+   "column_name": "onboarding_date",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 6
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "column_name": "account_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "column_name": "owner_client_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "column_name": "product_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "column_name": "branch_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 4
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "column_name": "balance",
+   "data_type": "DECIMAL(18,2)",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 5
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_accounts",
+   "column_name": "status",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 6
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_products",
+   "column_name": "product_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_products",
+   "column_name": "product_type",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_branches",
+   "column_name": "branch_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_branches",
+   "column_name": "region",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_loans",
+   "column_name": "loan_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_loans",
+   "column_name": "account_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_loans",
+   "column_name": "outstanding_principal",
+   "data_type": "DECIMAL(18,2)",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_loans",
+   "column_name": "days_past_due",
+   "data_type": "INT",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 4
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "core_loans",
+   "column_name": "as_of_date",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 5
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "crm_customers",
+   "column_name": "id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "crm_customers",
+   "column_name": "client_golden_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "bronze",
+   "table_name": "crm_customers",
+   "column_name": "email",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "crm_customer",
+   "column_name": "crm_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "crm_customer",
+   "column_name": "client_golden_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "crm_customer",
+   "column_name": "email",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "core_client_master",
+   "column_name": "client_golden_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "silver",
+   "table_name": "core_client_master",
+   "column_name": "sin_hash",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "client_golden_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "segment",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "region",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "birth_date",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 4
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "onboarding_date",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 5
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "last_txn_date",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": "Date of the last posted transaction.",
+   "ordinal_position": 6
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "open_products",
+   "data_type": "INT",
+   "is_nullable": "YES",
+   "comment": "Number of products currently open.",
+   "ordinal_position": 7
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "column_name": "account_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "column_name": "primary_owner_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "column_name": "product_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "column_name": "branch_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 4
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "column_name": "balance",
+   "data_type": "DECIMAL(18,2)",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 5
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_account",
+   "column_name": "status",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 6
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_product",
+   "column_name": "product_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_product",
+   "column_name": "product_type",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_branch",
+   "column_name": "branch_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_branch",
+   "column_name": "region",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "column_name": "loan_id",
+   "data_type": "STRING",
+   "is_nullable": "NO",
+   "comment": null,
+   "ordinal_position": 1
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "column_name": "account_id",
+   "data_type": "STRING",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 2
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "column_name": "balance",
+   "data_type": "DECIMAL(18,2)",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 3
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "column_name": "days_past_due",
+   "data_type": "INT",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 4
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "column_name": "snapshot_month",
+   "data_type": "DATE",
+   "is_nullable": "YES",
+   "comment": null,
+   "ordinal_position": 5
+  }
+ ],
+ "table_tags": [
+  {
+   "catalog_name": "lending",
+   "schema_name": "gold",
+   "table_name": "dim_client",
+   "tag_name": "domain",
+   "tag_value": "retail_lending"
+  }
+ ],
+ "column_tags": [
+  {
+   "catalog_name": "lending",
+   "schema_name": "gold",
+   "table_name": "dim_client",
+   "column_name": "birth_date",
+   "tag_name": "class.pii",
+   "tag_value": ""
+  },
+  {
+   "catalog_name": "lending",
+   "schema_name": "silver",
+   "table_name": "core_client_master",
+   "column_name": "sin_hash",
+   "tag_name": "pii",
+   "tag_value": "true"
+  }
+ ],
+ "keys": [
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "dim_client",
+   "column_name": "client_golden_id",
+   "constraint_type": "PRIMARY KEY"
+  },
+  {
+   "table_catalog": "lending",
+   "table_schema": "gold",
+   "table_name": "fct_loan_monthly",
+   "column_name": "account_id",
+   "constraint_type": "FOREIGN KEY",
+   "ref_catalog": "lending",
+   "ref_schema": "gold",
+   "ref_table": "dim_account",
+   "ref_column": "account_id"
+  }
+ ],
+ "table_lineage": [
+  {
+   "source_table_full_name": "lending.bronze.crm_customers",
+   "target_table_full_name": "lending.silver.crm_customer",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_clients",
+   "target_table_full_name": "lending.silver.core_client_master",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.silver.core_client_master",
+   "target_table_full_name": "lending.gold.dim_client",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.silver.crm_customer",
+   "target_table_full_name": "lending.gold.dim_client",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_clients",
+   "target_table_full_name": "lending.gold.dim_client",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_accounts",
+   "target_table_full_name": "lending.gold.dim_account",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_products",
+   "target_table_full_name": "lending.gold.dim_product",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_branches",
+   "target_table_full_name": "lending.gold.dim_branch",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_loans",
+   "target_table_full_name": "lending.gold.fct_loan_monthly",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.gold.dim_account",
+   "target_table_full_name": "lending.gold.fct_loan_monthly",
+   "events": 30
+  }
+ ],
+ "column_lineage": [
+  {
+   "source_table_full_name": "lending.bronze.core_clients",
+   "source_column_name": "sin",
+   "target_table_full_name": "lending.silver.core_client_master",
+   "target_column_name": "sin_hash",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_clients",
+   "source_column_name": "birth_date",
+   "target_table_full_name": "lending.gold.dim_client",
+   "target_column_name": "birth_date",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.crm_customers",
+   "source_column_name": "email",
+   "target_table_full_name": "lending.silver.crm_customer",
+   "target_column_name": "email",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_accounts",
+   "source_column_name": "owner_client_id",
+   "target_table_full_name": "lending.gold.dim_account",
+   "target_column_name": "primary_owner_id",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_loans",
+   "source_column_name": "outstanding_principal",
+   "target_table_full_name": "lending.gold.fct_loan_monthly",
+   "target_column_name": "balance",
+   "events": 30
+  },
+  {
+   "source_table_full_name": "lending.bronze.core_loans",
+   "source_column_name": "days_past_due",
+   "target_table_full_name": "lending.gold.fct_loan_monthly",
+   "target_column_name": "days_past_due",
+   "events": 30
+  }
+ ]
+}

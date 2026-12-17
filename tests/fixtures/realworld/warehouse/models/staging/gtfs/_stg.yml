@@ -1,0 +1,8 @@
+models:
+  - name: stg_routes
+    columns:
+      - name: route_id
+        data_tests: [unique]
+  - just_a_string_not_a_model
+  - name: broken
+    columns: 7

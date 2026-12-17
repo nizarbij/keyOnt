@@ -1,0 +1,9 @@
+table;column;data_type;required
+lending.gold.dim_client;client_id;string;yes
+lending.gold.dim_client;segment;string;no
+lending.gold.dim_client;birth_date;date;no
+lending.gold.dim_account;account_id;string;yes
+lending.gold.dim_account;client_id;string;yes
+lending.gold.dim_account;balance;decimal(18,2);no
+lending.bronze.core_accounts;acct_no;string;yes
+lending.bronze.core_accounts;bal;decimal(18,2);no

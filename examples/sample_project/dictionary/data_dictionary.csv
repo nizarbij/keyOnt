@@ -1,0 +1,10 @@
+term,kind,table,column,label_en,label_fr,definition,synonyms,classification,unit,owner
+Customer,concept,dim_client,,Customer,Client,A person or business that holds at least one product with the bank.,client;member;membre,,,Head of credit risk analytics
+Account,concept,dim_account,,Account,Compte,A contract under which the bank holds or lends funds for a customer.,compte,,,
+Loan,concept,fct_loan_monthly,,Loan,Prêt,An account where the bank lends funds that are repaid with interest.,credit;crédit;prêt,,,
+Product,concept,dim_product,,Product,Produit,"A banking product the bank sells, such as a mortgage or a credit card.",,,,
+Account balance,attribute,dim_account,balance,Balance,Solde,Current balance of the account.,,,CAD,
+Loan balance,attribute,fct_loan_monthly,balance,Outstanding balance,Solde impayé,Outstanding principal at month end.,,,CAD,
+Birth date,attribute,dim_client,birth_date,Birth date,Date de naissance,Date of birth of an individual customer.,,PII,,
+Days past due,attribute,fct_loan_monthly,days_past_due,Days past due,Jours de retard,Days the oldest unpaid instalment is overdue.,,,days,
+Active customer,metric,,,Active customer,Client actif,A customer with at least one open product and a login in the last 12 months.,,,,Head of credit risk analytics

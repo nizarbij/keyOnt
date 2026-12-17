@@ -1,0 +1,75 @@
+version: 2
+
+models:
+  - name: dim_client
+    description: "One row per customer, keyed by the golden client identifier."
+    columns:
+      - name: client_golden_id
+        description: "Golden identifier shared by core banking, CRM and cards."
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [retail, private, business]
+      - name: region
+      - name: birth_date
+        meta: {pii: true}
+      - name: onboarding_date
+
+  - name: dim_account
+    description: "One row per account."
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: primary_owner_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_client')
+                field: client_golden_id
+      - name: product_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: branch_id
+      - name: balance
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [open, closed, frozen]
+
+  - name: dim_product
+    description: "Products the bank sells."
+    columns:
+      - name: product_id
+        data_tests: [unique, not_null]
+      - name: product_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [mortgage, heloc, personal, auto, card]
+
+  - name: dim_branch
+    columns:
+      - name: branch_id
+        data_tests: [unique, not_null]
+      - name: region
+
+  - name: fct_loan_monthly
+    description: "Monthly snapshot of every loan."
+    columns:
+      - name: loan_id
+        data_tests: [not_null]
+      - name: account_id
+        tests:
+          - relationships:
+              to: ref('dim_account')
+              field: account_id
+      - name: balance
+      - name: days_past_due
+      - name: snapshot_month

@@ -1,0 +1,6 @@
+name: shop
+model-paths: ["models"]
+models:
+  shop:
+    marts:
+      +schema: marts

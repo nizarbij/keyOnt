@@ -1,0 +1,6 @@
+statement_text,count
+"SELECT c.segment, COUNT(*) FROM lending.gold.dim_client c JOIN lending.gold.dim_account a ON a.primary_owner_id = c.client_golden_id GROUP BY c.segment",412
+"SELECT p.product_type, SUM(l.balance) FROM lending.gold.fct_loan_monthly l JOIN lending.gold.dim_account a ON l.account_id = a.account_id JOIN lending.gold.dim_product p ON a.product_id = p.product_id GROUP BY p.product_type",268
+"SELECT b.region, COUNT(*) FROM lending.gold.dim_account a JOIN lending.gold.dim_branch b ON a.branch_id = b.branch_id GROUP BY b.region",57
+"SELECT COUNT(*) FROM lending.silver.crm_customer k JOIN lending.gold.dim_client c ON k.client_golden_id = c.client_golden_id",33
+"SELECT segment, COUNT(*) FROM lending.gold.dim_client WHERE segment = 'retail' GROUP BY segment",950

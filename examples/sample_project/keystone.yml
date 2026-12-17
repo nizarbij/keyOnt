@@ -1,0 +1,18 @@
+# Keystone plug-in configuration for this project (sample data, fictional bank).
+domain: retail_lending
+owner: Head of credit risk analytics
+description: Retail lending at Caisse Horizon (fictional).
+catalog: lending            # default Unity Catalog catalog for dbt models
+platform: databricks
+synonyms: {member: customer}
+golden_questions:
+  - ask: What is the 30+ day delinquency rate on mortgages by region this quarter?
+    expect_metric: delinquency_30_plus
+    expect_filters: {product_type: mortgage}
+    expect_dimensions: [region]
+  - ask: How many active customers do we have, by segment?
+    expect_metric: active_customers
+    expect_dimensions: [segment]
+  - ask: How many customers do we have?
+    expect_metric: customers
+  - ask: What is the customer churn rate by segment?

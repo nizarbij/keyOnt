@@ -1,0 +1,3 @@
+relationship a1
+	fromColumn: Sales.StoreKey
+	toColumn: Store.StoreKey

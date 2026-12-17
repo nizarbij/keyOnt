@@ -1,0 +1,23 @@
+version: 1.1
+comment: Orders metrics
+source: main.tpch.orders
+joins:
+  - name: customer
+    source: main.tpch.customer
+    'on': source.o_custkey = customer.c_custkey
+    rely:
+      at_most_one_match: true
+fields:
+  - {name: OrderDate, display_name: Order Date, expr: o_orderdate}
+  - {name: Year, expr: "DATE_TRUNC('year', OrderDate)"}
+  - {name: Segment, display_name: Market Segment, expr: customer.c_mktsegment}
+measures:
+  - {name: TotalPrice, display_name: Total Price, expr: SUM(o_totalprice)}
+  - {name: Orders, expr: COUNT(o_orderkey)}
+  - {name: AvgPrice, expr: AGG(TotalPrice) / AGG(Orders)}
+  - {name: Years, expr: COUNT(DISTINCT Year)}
+  - {name: SegmentCount, expr: COUNT(DISTINCT Segment)}
+  - name: TotalPrice7Day
+    expr: AGG(TotalPrice)
+    window:
+      - {order: OrderDate, semiadditive: last, range: trailing 7 day}

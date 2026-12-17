@@ -1,0 +1,81 @@
+{
+  "name": "Sales",
+  "compatibilityLevel": 1550,
+  "model": {
+    "tables": [
+      {
+        "name": "Product",
+        "columns": [
+          {
+            "name": "ProductKey",
+            "dataType": "int64",
+            "sourceColumn": "ProductKey",
+            "isKey": true
+          },
+          {
+            "name": "Category",
+            "dataType": "string",
+            "sourceColumn": "Category"
+          }
+        ]
+      },
+      {
+        "name": "Sales",
+        "columns": [
+          {
+            "name": "ProductKey",
+            "dataType": "int64",
+            "sourceColumn": "ProductKey"
+          },
+          {
+            "name": "Amount",
+            "dataType": "decimal",
+            "sourceColumn": "Amount"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Sales",
+            "expression": [
+              "SUM ( Sales[Amount] )"
+            ],
+            "formatString": "#,0"
+          },
+          {
+            "name": "Sales Title",
+            "expression": "\"Sales for \" & FORMAT(TODAY(), \"yyyy\")"
+          },
+          {
+            "name": "Bar Colour",
+            "expression": "IF([Total Sales] > 0, \"#2E7D32\", \"#C62828\")"
+          },
+          {
+            "name": "Sales LY",
+            "expression": "CALCULATE([Total Sales], SAMEPERIODLASTYEAR('Date'[Date]))"
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "r1",
+        "fromTable": "Sales",
+        "fromColumn": "ProductKey",
+        "toTable": "Product",
+        "toColumn": "ProductKey"
+      }
+    ],
+    "roles": [
+      {
+        "name": "Bikes only",
+        "modelPermission": "read",
+        "tablePermissions": [
+          {
+            "name": "Product",
+            "filterExpression": "[Category] == \"Bikes\""
+          }
+        ]
+      }
+    ]
+  }
+}

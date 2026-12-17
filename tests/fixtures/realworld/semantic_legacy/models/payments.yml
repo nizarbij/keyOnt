@@ -1,0 +1,26 @@
+semantic_models:
+  - name: payments
+    model: ref('fct_payments')
+    entities:
+      - {name: payment, type: primary, expr: payment_id}
+    dimensions:
+      - {name: method, type: categorical, expr: payment_method}
+    measures:
+      - {name: amount_total, agg: sum, expr: amount}
+      - {name: payment_count, agg: count, expr: payment_id}
+      - {name: card_flag, agg: sum_boolean, expr: is_card}
+
+metrics:
+  - name: total_amount
+    type: simple
+    type_params: {measure: amount_total}
+  - name: card_payments
+    type: simple
+    type_params: {measure: card_flag}
+  - name: avg_payment
+    type: ratio
+    type_params: {numerator: amount_total, denominator: payment_count}
+  - name: gift_amount
+    type: simple
+    type_params:
+      measure: {name: amount_total, filter: "{{ Dimension('payment__method') }} = 'gift'"}

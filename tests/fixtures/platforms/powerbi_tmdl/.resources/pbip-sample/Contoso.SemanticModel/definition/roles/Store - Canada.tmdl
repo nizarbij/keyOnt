@@ -1,0 +1,4 @@
+role 'Store - Canada'
+	modelPermission: read
+
+	tablePermission Store = [Country] == "Canada"

@@ -1,0 +1,36 @@
+table 'Sales Lines'
+
+	/// Net sales after returns.
+	measure 'Net Sales' = SUM('Sales Lines'[amount]) - SUM('Sales Lines'[returns])
+		formatString: #,0
+
+	measure 'Bob''s Margin' =
+			DIVIDE(
+				[Net Sales],
+
+				SUM('Sales Lines'[cost])
+			)
+		displayFolder: Margins
+
+	measure Fenced = ```
+			CALCULATE(
+				SUM('Sales Lines'[amount]),
+				'Sales Lines'[channel] = "web"
+			)
+			```
+		formatString: 0.0
+
+	column amount
+		dataType: decimal
+		sourceColumn: amt
+
+	column channel
+		dataType: string
+
+	partition 'Sales Lines' = m
+		mode: import
+		source =
+				let
+					Source = Sql.Database("x", "y")
+				in
+					Source
