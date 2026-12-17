@@ -63,6 +63,11 @@ def build_server(ontology_path: str | Path):
         return serving.describe(current(), concept)
 
     @server.tool()
+    def search_knowledge(text: str, limit: int = 8) -> list[dict[str, Any]]:
+        """Definitions, notes and passages of the team's documents that mention these words, with sources."""
+        return serving.search(current(), text, limit)
+
+    @server.tool()
     def traverse(concept: str, max_depth: int = 3) -> list[dict[str, Any]]:
         """Concepts reachable from `concept` through many-to-one relationships, with join keys."""
         return serving.traverse(current(), concept, max_depth)

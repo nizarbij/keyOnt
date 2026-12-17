@@ -1,0 +1,91 @@
+# Guide d'utilisation de Keystone
+
+> Keystone construit l'ontologie de votre entreprise à partir de ce que vos équipes ont déjà : code SQL et dbt, modèles Power BI, exports de catalogues, dictionnaires Excel et CSV, fichiers JSON et YAML, et documents métier. Il ne lit **que des métadonnées** : il ne copie ni ne lit jamais les lignes de données.
+
+L'ontologie, c'est le sens partagé de vos données : les **concepts** métier (Client, Prêt, Succursale), leurs **relations**, les **métriques** gouvernées (taux de retard 30 jours+), les **tables** qui les portent, et les **définitions**, en français et en anglais. Des personnes la révisent et la certifient ; les agents (GitHub Copilot, Claude, Genie) l'utilisent pour répondre aux questions sans deviner.
+
+## 1. Démarrer
+
+1. Dans un terminal, depuis le dossier `keyOnt` : `.venv\Scripts\keystone app --open`
+2. L'application s'ouvre sur `http://127.0.0.1:8765`. Les projets sont enregistrés dans `keyOnt\keystone-workspace`.
+3. En bas à gauche : choisissez **FR** ou **EN**. En haut à droite : saisissez votre nom dans **Réviseur**. Chaque décision est enregistrée sous ce nom dans **Activité**.
+
+Il n'y a pas encore d'authentification : utilisez l'application sur votre poste, ou derrière l'authentification de votre entreprise.
+
+## 2. Construire un domaine, étape par étape
+
+Un projet correspond à un domaine métier (prêts aux particuliers, paiements, RH…). Le menu de gauche suit les étapes ; une coche indique celles déjà faites.
+
+| Étape | Ce que vous faites |
+| --- | --- |
+| 1 Besoins métier | Nommez le domaine, son responsable (la personne qui certifie les définitions) et les questions que pose le métier. Chaque question devient une **question de référence** : un test que l'ontologie doit réussir. |
+| 2 Connexion | Indiquez où sont les fichiers de l'équipe : un **dépôt Git** (URL, branche facultative, jeton en lecture seule pour un dépôt privé, utilisé une fois et jamais conservé), un **dossier local**, ou des **fichiers téléversés** (archives zip, exports, classeurs). |
+| 3 Découverte | Cliquez sur **Lancer la découverte**. Keystone lit chaque fichier et montre ce qu'il a reconnu, par type. |
+| 4 Inférence | Le brouillon d'ontologie : volumes, avancement de la certification, questions de référence, synthèse de gouvernance. |
+| 5 Ontologie | L'arborescence du domaine à gauche, le graphe interactif au centre, la page du concept sélectionné à droite. Cliquez sur un concept pour l'ouvrir, double-cliquez pour centrer le graphe dessus, survolez-le pour voir ses liens. |
+| 6 Modifier le modèle | Changez n'importe quelle valeur : élément par élément, ou le fichier entier (YAML). Voir la section 4. |
+| 7 Révision | La file des éléments à vérifier, les plus importants d'abord. **Certifier**, **Rejeter**, trancher entre des définitions en conflit côte à côte, ou certifier en lot tout ce qui dépasse un seuil de confiance. |
+| 8 Publication | Téléchargez le résultat : vues de métriques Databricks, modèle sémantique OSI, OWL/SHACL, lignage (OpenLineage, Mermaid). |
+
+## 3. Au quotidien
+
+- **Accueil** : chaque domaine de l'entreprise sous forme de cercle, dimensionné selon les questions auxquelles il a répondu ces 30 derniers jours. Les domaines en brouillon ne sont pas encore publiés. À droite, la **couverture** : combien de questions avaient besoin de l'ontologie et combien l'ont utilisée, jour par jour, et les **principaux contributeurs** (les responsables dont les définitions répondent aux questions).
+- **Domaine** : le domaine au centre, entouré de ses concepts, métriques, vues de métriques, extraits de connaissance, agents, éléments certifiés et autres actifs. Cliquez sur une branche pour voir la liste. À droite : la description (cliquez sur **Modifier** pour l'écrire), les questions qui ont *consulté* ce domaine et celles qui l'ont *cité*, et la file de révision.
+- **Questions** : posez une question comme le ferait un agent, en français ou en anglais. La réponse indique son statut (ci-dessous), le SQL et ses sources.
+- **Santé** : les concepts et métriques que les agents consultent, et ceux qu'ils citent vraiment.
+- **Recommandations** : ce qu'il faut corriger ensuite, classé selon le nombre de questions concernées.
+- **Gouvernance** : indicateurs de couverture (responsables, définitions, données personnelles, tests) et constats.
+- **Lignage** : d'où viennent une table, une colonne ou une mesure, et ce qui en dépend.
+- **Sources de connaissance** : chaque actif trouvé par la découverte, par type et par fichier, les documents lus et le journal de découverte. **Actualiser** relance la découverte.
+- **Activité** : qui a fait quoi, et quand.
+
+## 4. Tout modifier
+
+- Sur la page d'un concept, **Modifier** ouvre un formulaire court : noms et définitions en français et en anglais, synonymes, responsable, sous-domaine.
+- **Tous les champs** (sur la page d'un concept ou d'une métrique), ou l'étape **Modifier le modèle**, ouvre l'élément en YAML. Toutes les sections y sont : en-tête, concepts et leurs propriétés, relations, métriques, contraintes, règles, événements, actions, questions de référence, notes, lacunes de connaissance. **+** crée un élément ; **Fichier entier (YAML)** modifie tout d'un coup.
+- Tab indente, **Ctrl+S** enregistre.
+- Chaque enregistrement est vérifié sur tout le modèle : une relation vers un concept qui n'existe pas est refusée, avec la raison.
+- **Renommer** un concept ou une métrique met à jour toutes ses références.
+- **Supprimer** un élément dont d'autres dépendent les liste d'abord, et demande avant de les supprimer aussi.
+- Modifier un élément **certifié** le repasse en brouillon : il faut le certifier à nouveau.
+- **Votre travail est conservé quand la découverte est relancée** : modifications, éléments créés et supprimés, décisions de révision, questions de référence et lacunes. Les extraits tirés des documents sont actualisés à partir des documents.
+
+## 5. Statuts des réponses
+
+| Statut | Signification |
+| --- | --- |
+| certifié | Réponse fondée sur une métrique certifiée : utilisable telle quelle. |
+| brouillon | Réponse fondée sur une métrique pas encore certifiée : à vérifier d'abord. |
+| dérivé | Un simple dénombrement d'un concept (« combien de succursales »), à partir de sa clé d'identité. Ce n'est pas une métrique gouvernée : certifiez-en une si le mot doit avoir un sens plus précis (actif, ouvert…). |
+| conflit | Plusieurs définitions existent ; le responsable doit en choisir une dans **Révision**. |
+| non compilé | La métrique est définie en DAX ou dans un autre langage que Keystone n'a pas encore traduit en SQL. |
+| lacune | Rien de gouverné ne répond à la question. Keystone ne devine pas : la question est consignée pour le responsable du domaine. |
+
+Keystone répond avec la **définition et le SQL**, pas avec le chiffre : il ne lit jamais vos données. Exécutez le SQL dans votre entrepôt (Databricks, Snowflake, SQL Server…), ou laissez un agent qui a accès à la base l'exécuter.
+
+## 6. Poser des questions depuis GitHub Copilot dans VS Code
+
+Copilot comprend la question ; Keystone lui donne le sens gouverné.
+
+1. Ouvrez dans VS Code le dossier qui contient `keyOnt`. Le fichier `.vscode/mcp.json` déclare le serveur **keystone**.
+2. Ouvrez `.vscode/mcp.json` et cliquez sur **Start** au-dessus de `"keystone"`, ou faites **Ctrl+Maj+P** et lancez **MCP: List Servers** › **keystone** › **Start Server**.
+3. Faites confiance au serveur quand VS Code le demande. Indiquez ensuite l'ontologie à utiliser, relative à `keyOnt` : Entrée pour la démo (`examples/retail_lending.yaml`), ou le fichier d'un projet, par exemple `keystone-workspace/retail-lending/draft.yaml`.
+4. Ouvrez Copilot Chat (**Ctrl+Alt+I**), choisissez le mode **Agent**, et vérifiez dans le menu des outils que **keystone** est coché.
+5. Posez votre question, en français ou en anglais : *« Avec Keystone, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
+
+Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`. Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
+
+## 7. Ce que Keystone lit
+
+- **dbt** : modèles, sources, tests, documentation, couche sémantique (métriques, entités).
+- **Code SQL** : DDL Synapse / SQL Server (T-SQL), Snowflake et Databricks, y compris commentaires, politiques de masquage et de sécurité au niveau des lignes, et le lignage des `CREATE TABLE … AS SELECT`. Les exports de catalogue en direct ajoutent le lignage des vues et des procédures stockées.
+- **Power BI** : TMDL et model.bim (tables, relations, mesures, rôles de sécurité).
+- **Catalogues** : exports ou API REST Unity Catalog, exports de catalogue SQL Server / Synapse (`keystone sql-export`), modèles et vues sémantiques Snowflake, vues de métriques Databricks.
+- **Fichiers métier** : Excel, CSV, JSON, JSON Lines et YAML : glossaires et dictionnaires de données, inventaires de colonnes, tableaux de lignage, journaux de requêtes. Les en-têtes de colonnes peuvent être en français ou en anglais.
+- **Documents** : fichiers Markdown, texte et Word. Les passages qui nomment un concept ou une métrique deviennent ses **extraits de connaissance**, avec fichier et ligne.
+
+## 8. Bon à savoir
+
+- L'ontologie d'un projet est le fichier `keystone-workspace/<projet>/draft.yaml` : lisible, et prêt à être versionné dans Git.
+- `keystone golden <fichier>` exécute les questions de référence et échoue si l'une d'elles ne passe pas : à utiliser en intégration continue avant de publier.
+- Keystone refuse plutôt que de deviner : une question à laquelle aucune définition gouvernée ne répond devient une lacune de connaissance, jamais un chiffre inventé.

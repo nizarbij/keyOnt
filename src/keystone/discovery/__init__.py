@@ -23,6 +23,7 @@ from .powerbi import read_powerbi
 from .query_history import read_query_rows
 from .snowflake import read_snowflake
 from .tabular import TABULAR, MissingDependency, RecordSet, classify, records
+from .documents import DOCUMENTS, is_document, read_documents
 from .unity_catalog import looks_like_export, read_export_file
 
 __all__ = ["Discovery", "ProjectConfig", "discover"]
@@ -97,6 +98,13 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
 
     _business_files(root, cat, config, exclude, log)
 
+    docs = [(p, p.relative_to(root).as_posix()) for p in _files(root, DOCUMENTS, exclude)
+            if is_document(p) and _visible(p.relative_to(root)) and p.stat().st_size <= 5_000_000
+            and not (p.suffix.lower() == ".txt" and _tabular_text(p))]
+    d, n = _safe(log, "documents", lambda: read_documents(docs, cat), (0, 0))
+    if d:
+        log(f"Documents: {d} files, {n} passages kept as knowledge snippets")
+
     for name in config.pii_columns:
         for asset in cat.of_kind(AssetKind.column):
             if asset.name == name.lower() and "PII" not in asset.classification:
@@ -107,6 +115,18 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
     log(f"Metadata graph: {len(cat.assets)} assets ({len(tables)} tables, {len(cols)} columns), "
         f"{len(cat.edges)} edges")
     return out
+
+
+def _visible(rel: Path) -> bool:
+    """Hidden folders hold tooling (.github workflows, .vscode), and report folders hold layouts."""
+    return not any(p.endswith(_SKIP_DIRS) or p.startswith(".") for p in rel.parts[:-1])
+
+
+def _tabular_text(path: Path) -> bool:
+    """A .txt that is really a delimited export (read as tabular data, not as a document)."""
+    with path.open(encoding="utf-8", errors="replace") as f:
+        first = f.readline()
+    return "\t" in first or first.count(";") >= 2 or first.count(",") >= 3
 
 
 def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tuple[str, ...],

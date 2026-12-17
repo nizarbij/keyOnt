@@ -1,0 +1,91 @@
+# How to use Keystone
+
+> Keystone builds your company's ontology from what your teams already have: SQL and dbt code, Power BI models, catalog exports, Excel and CSV dictionaries, JSON and YAML files, and business documents. It reads **metadata only**: it never copies or reads data rows.
+
+The ontology is the shared meaning of your data: business **concepts** (Customer, Loan, Branch), their **relationships**, governed **metrics** (Delinquency 30+), the **tables** behind them, and the **definitions**, in English and French. People review and certify it; agents (GitHub Copilot, Claude, Genie) use it to answer questions without guessing.
+
+## 1. Start
+
+1. In a terminal, from the `keyOnt` folder: `.venv\Scripts\keystone app --open`
+2. The app opens at `http://127.0.0.1:8765`. Projects are saved in `keyOnt\keystone-workspace`.
+3. Bottom left: choose **EN** or **FR**. Top right: type your name in **Reviewer**. Every decision is recorded under it in **Activity**.
+
+There is no login yet: run the app on your machine, or behind your company's authentication.
+
+## 2. Build a domain, step by step
+
+One project is one business domain (retail lending, payments, HR…). The left menu follows the steps; a check mark shows the steps already done.
+
+| Step | What you do |
+| --- | --- |
+| 1 Business needs | Name the domain, its owner (the person who certifies definitions) and the questions the business asks. Each question becomes a **golden question**: a test the ontology must pass. |
+| 2 Plug in | Choose where the team's files are: a **Git repository** (URL, optional branch, read-only token for private repositories, used once and never stored), a **local folder**, or **uploaded files** (zip archives, exports, workbooks). |
+| 3 Discover | Click **Run discovery**. Keystone reads every file and shows what it recognised, by type. |
+| 4 Infer | The draft ontology: counts, certification progress, golden questions, governance summary. |
+| 5 Ontology | The domain tree on the left, the interactive graph in the middle, the page of the selected concept on the right. Click a concept to open it, double-click to centre on it, hover to see its links. |
+| 6 Edit model | Change any value: one item at a time, or the whole file (YAML). See section 4. |
+| 7 Review | The queue of items to check, most important first. **Certify**, **Reject**, resolve conflicting definitions side by side, or certify in bulk everything above a confidence level. |
+| 8 Publish | Download what was built: Databricks metric views, OSI semantic model, OWL/SHACL, lineage (OpenLineage, Mermaid). |
+
+## 3. Every day
+
+- **Home**: every domain of the company as a circle, sized by the questions it answered in the last 30 days. Draft domains are not published yet. On the right, **Coverage**: how many questions needed the ontology and how many used it, day by day, and the **top contributors** (owners whose definitions answer questions).
+- **Domain**: the domain at the centre, with its concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets around it. Click a spoke to see the list. On the right: the description (click **Edit** to write it), questions that *retrieved* this domain versus those that *cited* it, and the review queue.
+- **Ask**: ask a question as an agent would, in English or French. The answer shows its status (below), the SQL, and its sources.
+- **Health**: which concepts and metrics agents look up, and which they actually cite.
+- **Insights**: what to fix next, ranked by the number of questions it would help.
+- **Governance**: coverage figures (owners, definitions, personal data, tests) and findings.
+- **Lineage**: where a table, column or measure comes from, and what depends on it.
+- **Knowledge sources**: every asset discovery found, by kind and file, the documents read, and the discovery log. **Refresh** runs discovery again.
+- **Activity**: who did what, and when.
+
+## 4. Edit anything
+
+- On a concept page, **Edit** opens a short form: names and definitions in English and French, synonyms, owner, subdomain.
+- **All fields** (on a concept or metric page), or the **Edit model** step, opens the item in YAML. Every section is there: header, concepts and their properties, relationships, metrics, constraints, rules, events, actions, golden questions, notes, knowledge gaps. **+** creates an item; **Whole file (YAML)** edits everything at once.
+- Tab indents, **Ctrl+S** saves.
+- Each save is checked against the whole model: a relationship to a concept that does not exist is refused, with the reason.
+- **Renaming** a concept or a metric updates every reference to it.
+- **Deleting** an item others depend on lists them first, and asks before deleting them too.
+- Changing a **certified** item sends it back to draft: it must be certified again.
+- **Your work is kept when discovery runs again**: edits, created and deleted items, review decisions, golden questions and knowledge gaps. Snippets taken from documents are refreshed from the documents.
+
+## 5. Answer statuses
+
+| Status | Meaning |
+| --- | --- |
+| certified | Answered with a certified metric: safe to use. |
+| draft | Answered with a metric not certified yet: check it first. |
+| derived | A plain count of one concept ("how many branches"), from its identity key. Not a governed metric: certify one if the word should mean something narrower (active, open…). |
+| conflict | Several definitions exist; the owner must choose one in **Review**. |
+| not compiled | The metric is defined in DAX or another language Keystone has not translated to SQL yet. |
+| gap | Nothing governed answers the question. Keystone does not guess: the question is logged for the domain owner. |
+
+Keystone answers with the **definition and the SQL**, not the number: it never reads your data. Run the SQL in your warehouse (Databricks, Snowflake, SQL Server…), or let an agent with database access run it.
+
+## 6. Ask from GitHub Copilot in VS Code
+
+Copilot understands the question; Keystone gives it the governed meaning.
+
+1. Open the folder that contains `keyOnt` in VS Code. The file `.vscode/mcp.json` declares the **keystone** server.
+2. Open `.vscode/mcp.json` and click **Start** above `"keystone"`, or press **Ctrl+Shift+P** and run **MCP: List Servers** › **keystone** › **Start Server**.
+3. Trust the server when asked. Then give the ontology to use, relative to `keyOnt`: press Enter for the demo (`examples/retail_lending.yaml`) or type a project's file, for example `keystone-workspace/retail-lending/draft.yaml`.
+4. Open Copilot Chat (**Ctrl+Alt+I**), choose **Agent** mode, and in the tools menu make sure **keystone** is ticked.
+5. Ask, in English or French: *"Using Keystone, what is the 30-day delinquency rate by product?"*. Allow the tool the first time.
+
+Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`. Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
+
+## 7. What Keystone reads
+
+- **dbt**: models, sources, tests, documentation, semantic layer (metrics, entities).
+- **SQL code**: DDL for Synapse / SQL Server (T-SQL), Snowflake and Databricks, including comments, masking and row-level security policies, and lineage from `CREATE TABLE … AS SELECT`. Live catalog exports add view and stored-procedure lineage.
+- **Power BI**: TMDL and model.bim (tables, relationships, measures, security roles).
+- **Catalogs**: Unity Catalog exports or REST API, SQL Server / Synapse catalog exports (`keystone sql-export`), Snowflake semantic models and views, Databricks metric views.
+- **Business files**: Excel, CSV, JSON, JSON Lines and YAML: glossaries and data dictionaries, column inventories, lineage sheets, query logs. Column headers can be in English or French.
+- **Documents**: Markdown, text and Word files. Passages that name a concept or a metric become its **knowledge snippets**, with file and line.
+
+## 8. Good to know
+
+- The ontology of a project is the file `keystone-workspace/<project>/draft.yaml`: readable, and ready to keep in Git.
+- `keystone golden <file>` runs the golden questions and fails unless all pass: use it in CI before publishing.
+- Keystone refuses rather than guesses: a question it cannot answer from governed definitions is a knowledge gap, never an invented number.

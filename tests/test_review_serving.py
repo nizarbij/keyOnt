@@ -26,7 +26,8 @@ def test_resolve_conflict_documents_the_loser(draft):
     review.resolve_conflict(draft, "active_customers", 0, by="owner", description="Txn in 90 days.")
     m = draft.metrics["active_customers"]
     assert m.status == Status.certified and "90" in m.expr and m.alternatives == []
-    assert draft.notes[0].about == "metric:active_customers" and "last_login_date" in draft.notes[0].text
+    note = next(n for n in draft.notes if n.about == "metric:active_customers")
+    assert "last_login_date" in note.text
     loader.loads(loader.dumps(draft))
 
 

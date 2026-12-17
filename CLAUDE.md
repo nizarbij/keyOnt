@@ -66,14 +66,16 @@ src/keystone/
                   ddl (Synapse/T-SQL, Snowflake, Databricks DDL, masking and RLS policies),
                   unity_catalog_rest (live UC), sql_server (live Synapse / Azure SQL / SQL Server),
                   tabular + dictionary + query_history (CSV, Excel, JSON, JSON Lines, YAML)
-  inference/      Catalog -> draft Ontology (concepts, relationships, metrics, constraints, dax_to_sql)
+                  documents (Markdown, text, Word passages -> knowledge snippets)
+  inference/      Catalog -> draft Ontology (concepts, relationships, metrics, constraints, dax_to_sql,
+                  snippets: document passages naming an item become its notes)
   review/         queue, certification blockers, bulk certify, conflict resolution
   compilers/      databricks, osi, owl (OWL+SKOS+SHACL), lineage (OpenLineage, graph, Mermaid)
   mcp/server.py   MCP server exposing serving.py to agents (optional dependency)
   editing.py      edit any item or the whole file (validated as a whole); rename follows references;
                   diff + carry_over keep people's edits and decisions on rediscovery
   i18n.py         language detection for bilingual definitions (en / fr)
-  usage.py        usage log of answers (web app and MCP): health and insights
+  usage.py        usage log of answers (web app and MCP): health, insights, 30-day coverage, contributors
   app/            web app: workspace.py (journey: needs, plug in, discover; audit trail), server.py (FastAPI),
                   static/ (no build step; i18n.js EN/FR; vendor/ Cytoscape.js + fcose, Lucide icon sprite,
                   licences alongside; rebuild icons with scripts/build_icons.py)

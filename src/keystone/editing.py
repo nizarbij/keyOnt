@@ -27,8 +27,9 @@ LISTS: dict[str, Callable[[dict[str, Any]], str]] = {
 }
 HEADER = ("domain", "version", "owner", "description", "stewards")
 SECTIONS = ("header", *MAPS, *LISTS)
-# Knowledge people add and discovery never produces: always kept on rediscovery.
-_KEPT = ("notes", "gaps", "golden_questions")
+# Always kept on rediscovery. Notes are not: those from documents are refreshed, and notes people
+# wrote are kept because every save records them as edited.
+_KEPT = ("gaps", "golden_questions")
 _REVIEW_STATE = ("status", "confidence", "evidence")
 
 
@@ -311,7 +312,8 @@ def carry_over(new: Ontology, old: Ontology, edited: set[str], deleted: set[str]
     """Rediscovery: start from what discovery found now, keep what people decided.
 
     Kept from the previous draft: items people edited or created, every item with a review decision
-    (anything not draft), and notes, gaps and golden questions. Items people deleted stay deleted.
+    (anything not draft), gaps and golden questions. Items people deleted stay deleted; notes taken from
+    documents are refreshed from the documents.
     """
     raw = _raw(new)
     before = items(old)

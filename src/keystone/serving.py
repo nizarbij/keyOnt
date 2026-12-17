@@ -193,7 +193,33 @@ def describe(ont: Ontology, concept: str) -> dict[str, Any]:
                        for n, p in c.properties.items()},
         "relationships": [r.id for r in ont.relationships if concept in (r.from_, r.to)],
         "metrics": [m for m, x in ont.metrics.items() if x.base == concept],
+        "notes": [{"text": n.text, "source": n.source} for n in ont.notes if n.about == f"concept:{concept}"],
     }
+
+
+def search(ont: Ontology, text: str, limit: int = 8) -> list[dict[str, Any]]:
+    """Knowledge that mentions these words: definitions, then notes and document snippets, best first."""
+    syn = _synonyms(ont)
+    q = set(_words(text, syn))
+    if not q:
+        return []
+    found = []
+    for name, c in ont.concepts.items():
+        for lang, d in ({**c.definitions} or ({"en": c.definition} if c.definition else {})).items():
+            found.append((f"concept:{name}", "definition", d, None, lang))
+    for mid, m in ont.metrics.items():
+        if m.description:
+            found.append((f"metric:{mid}", "definition", m.description, None, None))
+    found += [(n.about, "note", n.text, n.source, None) for n in ont.notes]
+    scored = []
+    for about, kind, body, source, lang in found:
+        words = set(_words(f"{about.split(':', 1)[1]} {body}", syn))
+        hits = len(q & words)
+        if hits:
+            scored.append((-hits, kind != "definition", about, kind, body, source, lang))
+    scored.sort(key=lambda x: x[:3])
+    return [{"about": a, "kind": k, "text": b, "source": s, **({"lang": lg} if lg else {})}
+            for _, _, a, k, b, s, lg in scored[:limit]]
 
 
 def traverse(ont: Ontology, concept: str, max_depth: int = 3) -> list[dict[str, Any]]:

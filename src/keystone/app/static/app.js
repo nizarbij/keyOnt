@@ -34,8 +34,10 @@ function applyStaticText() {
   const stage = state.stage || {};
   const step = ([view, ic], i) => `<button type="button" data-view="${view}" ${view === state.view ? 'aria-current="page"' : ""}>
     <span class="stepno ${stage[STAGE_OF[view]] ? "done" : ""}">${stage[STAGE_OF[view]] ? icon("check") : i + 1}</span><span>${esc(t(`nav_${view}`))}</span></button>`;
-  $("#nav").innerHTML = `<div class="navgroup">${esc(t("build"))}</div>${BUILD.map(step).join("")}
-    <div class="navgroup">${esc(t("use"))}</div>${USE.map(([view, ic]) => `<button type="button" data-view="${view}" ${view === state.view ? 'aria-current="page"' : ""}>${icon(ic)}<span>${esc(t(`nav_${view}`))}</span></button>`).join("")}`;
+  const plain = ([view, ic]) => `<button type="button" data-view="${view}" ${view === state.view ? 'aria-current="page"' : ""}>${icon(ic)}<span>${esc(t(`nav_${view}`))}</span></button>`;
+  $("#nav").innerHTML = `${plain(["home", "layout-dashboard"])}<div class="navgroup">${esc(t("build"))}</div>${BUILD.map(step).join("")}
+    <div class="navgroup">${esc(t("use"))}</div>${USE.map(plain).join("")}
+    <div class="navgroup">${esc(t("help"))}</div>${plain(["guide", "circle-help"])}`;
 }
 
 // --- plumbing ------------------------------------------------------------------------------------
@@ -80,8 +82,8 @@ const statusColor = () => {
 // The journey of the prototype: from the business need to a published, certified ontology.
 const BUILD = [["needs", "target"], ["plugin", "plug"], ["discover", "search"], ["infer", "sparkles"],
   ["ontology", "network"], ["editor", "file-code"], ["review", "list-checks"], ["publish", "send"]];
-const USE = [["ask", "message-circle"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
-  ["lineage", "git-branch"], ["activity", "history"]];
+const USE = [["domain", "network"], ["ask", "message-circle"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
+  ["lineage", "git-branch"], ["sources", "database"], ["activity", "history"]];
 const STAGE_OF = { needs: "needs", plugin: "plugin", discover: "discover", infer: "infer", ontology: "infer", editor: "infer", review: "review", publish: "publish" };
 
 async function loadProjects(select) {
@@ -113,7 +115,7 @@ function go(view, opts = {}) {
 
 async function render() {
   $("#view").onclick = null;  // views attach their own handlers; never let one leak into the next
-  if (!state.project) return renderEmpty();
+  if (!state.project && !NO_PROJECT.has(state.view)) return renderEmpty();
   $("#view").innerHTML = `<p class="muted spinner">${esc(t("loading"))}</p>`;
   try {
     await VIEWS[state.view]();
@@ -512,6 +514,7 @@ function renderConceptPage() {
     <table><tr><th>${esc(t("name"))}</th><th>${esc(t("type"))}</th><th>${esc(t("notes"))}</th></tr>${Object.entries(c.properties || {}).map(([k, p]) => `<tr><td><code>${esc(k)}</code>${p.label ? `<div class="small muted">${esc(L(p.label))}</div>` : ""}</td><td>${esc(p.type || "string")}${p.values ? `<div class="small muted">${esc(p.values.join(", "))}</div>` : ""}</td><td>${p.classification ? tag(p.classification, p.classification) : ""} ${p.unit ? tag(p.unit) : ""} <span class="small">${esc(p.description || "")}</span></td></tr>`).join("")}</table>
     <h4>${esc(t("relatedAssets"))}</h4>
     <ul class="list small">${(c.bindings || []).map((b) => { b = typeof b === "string" ? { table: b } : b; return `<li class="row"><span class="grow"><code>${esc(b.table)}</code> ${b.layer ? tag(b.layer) : ""} ${b.grain ? `<span class="muted">${esc(t("oneRowPer"))} ${esc(b.grain.join(", "))}</span>` : ""}</span><button class="btn sm ghost" data-lineage="table:${esc(b.table)}">${icon("git-branch")}</button></li>`; }).join("")}</ul>
+    ${(c.notes || []).length ? `<h4>${esc(t("snippets"))}</h4><ul class="list small">${c.notes.map((n) => `<li><div>${esc(n.text)}</div>${n.source ? `<code class="muted">${esc(n.source)}</code>` : ""}</li>`).join("")}</ul>` : ""}
     ${c.constraints.length ? `<h4>${esc(t("constraints"))}</h4><ul class="list small">${c.constraints.map((k) => `<li>${esc(k.rule)} ${badge(k.status)}</li>`).join("")}</ul>` : ""}
     <h4>${esc(t("sources"))}</h4>
     <ul class="list small">${(c.evidence || []).map((e) => `<li><code>${esc(e.source)}${e.line ? ":" + e.line : ""}</code> <span class="muted">${esc(e.detail || "")}</span></li>`).join("")}</ul>`;
@@ -991,7 +994,314 @@ async function deleteItem(section, id) {
   } catch (e) { $("#ed-error").textContent = e.message; }
 }
 
-const VIEWS = { needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
+// --- charts: lines over 30 days, with a crosshair and a tooltip --------------------------------------
+
+// Series colours follow the entity everywhere: asked s1, needed / retrieved s2, used / cited s3.
+function lineChart(el, rows, series) {
+  const w = Math.max(280, el.clientWidth || 480), h = 190, pad = { l: 32, r: 12, t: 10, b: 24 };
+  const max = Math.max(1, ...rows.flatMap((r) => series.map((s) => r[s.key])));
+  const nice = max <= 4 ? max : Math.ceil(max / 4) * 4;
+  const x = (i) => pad.l + (i * (w - pad.l - pad.r)) / Math.max(1, rows.length - 1);
+  const y = (v) => pad.t + (h - pad.t - pad.b) * (1 - v / nice);
+  const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(state.lang, { month: "short", day: "numeric" });
+  const ticks = [0, nice / 2, nice].filter((v, i, a) => a.indexOf(v) === i);
+  const labels = [0, Math.floor((rows.length - 1) / 2), rows.length - 1];
+  el.innerHTML = `<svg class="chart" width="${w}" height="${h}" role="img" aria-label="${esc(series.map((s) => s.label).join(", "))}">
+    ${ticks.map((v) => `<line class="grid" x1="${pad.l}" x2="${w - pad.r}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${pad.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join("")}
+    ${labels.map((i) => `<text class="axis" x="${x(i)}" y="${h - 6}" text-anchor="${i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle"}">${esc(fmt(rows[i].day))}</text>`).join("")}
+    ${series.map((s) => `<path class="line" style="stroke:var(--${s.color})" d="${rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(r[s.key]).toFixed(1)}`).join("")}"/>`).join("")}
+    <line class="cross" y1="${pad.t}" y2="${h - pad.b}" visibility="hidden"/>
+    ${series.map((s) => `<circle class="dot" r="4" style="fill:var(--${s.color})" visibility="hidden"/>`).join("")}
+    <rect x="${pad.l}" y="0" width="${w - pad.l - pad.r}" height="${h}" fill="transparent"/>
+  </svg>
+  <div class="legend small">${series.map((s) => `<span><i class="swatch" style="background:var(--${s.color})"></i>${esc(s.label)}</span>`).join("")}</div>
+  <div class="tip" hidden></div>
+  <details class="small"><summary>${esc(t("showTable"))}</summary><table><tr><th>${esc(t("day"))}</th>${series.map((s) => `<th>${esc(s.label)}</th>`).join("")}</tr>
+    ${rows.filter((r) => series.some((s) => r[s.key])).map((r) => `<tr><td>${esc(fmt(r.day))}</td>${series.map((s) => `<td>${r[s.key]}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${series.length + 1}" class="muted">${esc(t("none"))}</td></tr>`}</table></details>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), cross = svg.querySelector(".cross"), dots = svg.querySelectorAll(".dot");
+  svg.onmousemove = (ev) => {
+    const box = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(rows.length - 1, Math.round(((ev.clientX - box.left - pad.l) / (w - pad.l - pad.r)) * (rows.length - 1))));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible");
+    dots.forEach((d, k) => { d.setAttribute("cx", x(i)); d.setAttribute("cy", y(rows[i][series[k].key])); d.setAttribute("visibility", "visible"); });
+    tip.hidden = false;
+    tip.innerHTML = `<b>${esc(fmt(rows[i].day))}</b>${series.map((s) => `<div class="row"><i class="swatch" style="background:var(--${s.color})"></i><span class="grow">${esc(s.label)}</span><b>${rows[i][s.key]}</b></div>`).join("")}`;
+    tip.style.left = `${Math.min(x(i) + 12, w - 190)}px`;
+    tip.style.top = "8px";
+  };
+  svg.onmouseleave = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dots.forEach((d) => d.setAttribute("visibility", "hidden")); };
+}
+
+const share = (part, whole) => (whole ? Math.round((1000 * part) / whole) / 10 : 0);
+
+// --- home: the company's domains -------------------------------------------------------------------
+
+// Circles packed around the centre, biggest first: each sits at the first free spot on a spiral.
+function pack(items) {
+  const placed = [];
+  for (const it of [...items].sort((a, b) => b.r - a.r)) {
+    for (let k = 0; ; k += 1) {
+      const a = k * 0.35, d = k === 0 ? 0 : 6 + 4.2 * a;
+      const cx = d * Math.cos(a), cy = d * Math.sin(a) * 0.8;
+      if (placed.every((p) => Math.hypot(p.cx - cx, p.cy - cy) >= p.r + it.r + 8)) { placed.push({ ...it, cx, cy }); break; }
+    }
+  }
+  return placed;
+}
+
+async function homeView() {
+  const data = await api("/api/home");
+  const ds = data.domains;
+  const top = Math.max(1, ...ds.map((d) => d.questions));
+  const bubbles = pack(ds.map((d) => ({ ...d, r: 46 + 50 * Math.sqrt(d.questions / top) })));
+  const minX = Math.min(...bubbles.map((b) => b.cx - b.r), 0) - 10, maxX = Math.max(...bubbles.map((b) => b.cx + b.r), 0) + 10;
+  const minY = Math.min(...bubbles.map((b) => b.cy - b.r), 0) - 10, maxY = Math.max(...bubbles.map((b) => b.cy + b.r), 0) + 10;
+  const cov = data.coverage;
+  $("#view").innerHTML = head(t("homeTitle"), t("homeHelp"), `<button class="btn primary" id="home-new">${icon("plus")}${esc(t("newProject"))}</button>`) + `
+    <div class="hubgrid">
+      <div class="panel bubbles">
+        ${ds.length ? `<svg viewBox="${minX} ${minY} ${maxX - minX} ${maxY - minY}" role="list" aria-label="${esc(t("domainsN", { n: ds.length }))}">
+          ${bubbles.map((b) => {
+            // Text sized to the circle, and names shortened to fit inside it.
+            const fs = Math.max(10, Math.min(14, b.r / 5.2)), fit = (s, size) => { const n = Math.floor((1.7 * b.r) / (0.58 * size)); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+            return `<g class="bubble ${b.published ? "" : "draft"}" data-p="${esc(b.name)}" role="listitem" tabindex="0"
+              aria-label="${esc(`${b.domain}: ${t("perMonth", { n: b.questions })}`)}">
+            <circle cx="${b.cx}" cy="${b.cy}" r="${b.r}"/>
+            <text x="${b.cx}" y="${b.cy - 2}" class="name" style="font-size:${fs}px">${esc(fit(b.domain, fs))}</text>
+            <text x="${b.cx}" y="${b.cy + fs + 2}" class="sub" style="font-size:${fs * 0.8}px">${esc(fit(b.discovered ? t("perMonth", { n: b.questions }) : t("notDiscoveredShort"), fs * 0.8))}</text>
+            ${b.published ? "" : `<text x="${b.cx}" y="${b.cy + 2.3 * fs + 4}" class="tag" style="font-size:${fs * 0.72}px">${esc(t("draftDomain"))}</text>`}</g>`;
+          }).join("")}
+        </svg><div class="tip" id="bubble-tip" hidden></div>` : `<p class="muted">${esc(t("noProjectHelp"))}</p>`}
+      </div>
+      <div class="panel">
+        <h3>${icon("activity")} ${esc(t("coverage"))}</h3>
+        <p class="small">${esc(t("coverageLine", { p: share(cov.needed, cov.asked), n: cov.needed, u: share(cov.used, cov.asked), m: cov.used }))}</p>
+        <div id="home-chart" class="chartbox"></div>
+        <h4>${esc(t("topContributors"))}</h4>
+        ${contributorList(data.contributors)}
+      </div>
+    </div>`;
+  if (cov.asked) lineChart($("#home-chart"), cov.series, [
+    { key: "asked", label: t("s_asked"), color: "s1" }, { key: "needed", label: t("s_needed"), color: "s2" }, { key: "used", label: t("s_used"), color: "s3" }]);
+  else $("#home-chart").innerHTML = `<p class="muted small">${esc(t("noUsage"))}</p>`;
+  $("#home-new").onclick = openConnect;
+  const tip = $("#bubble-tip");
+  const open = (g) => { state.project = g.dataset.p; localStorage.setItem("ks.project", state.project); loadProjects(state.project).then(() => go("domain")); };
+  document.querySelectorAll(".bubble").forEach((g) => {
+    const d = ds.find((x) => x.name === g.dataset.p);
+    g.onclick = () => open(g);
+    g.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(g); } };
+    g.onmouseenter = (ev) => {
+      if (!tip) return;
+      tip.hidden = false;
+      const c = d.counts || {};
+      tip.innerHTML = `<b>${esc(d.domain)}</b><div class="small muted">${esc(t("perMonth", { n: d.questions }))}</div>
+        <div class="row"><i class="swatch" style="background:var(--s2)"></i><span class="grow">${esc(t("s_retrieved"))}</span><b>${d.retrieved}</b></div>
+        <div class="row"><i class="swatch" style="background:var(--s3)"></i><span class="grow">${esc(t("s_cited"))}</span><b>${d.cited}</b></div>
+        ${c.items ? `<div class="small muted">${pct(c.certified, c.items)}% ${esc(t("st_certified"))} · ${c.concepts} ${esc(t("concepts"))} · ${c.metrics} ${esc(t("metrics"))}</div>` : ""}`;
+      const box = g.closest(".bubbles").getBoundingClientRect(), r = g.getBoundingClientRect();
+      tip.style.left = `${Math.min(r.right - box.left + 8, box.width - 230)}px`;
+      tip.style.top = `${Math.max(8, r.top - box.top)}px`;
+    };
+    g.onmouseleave = () => { if (tip) tip.hidden = true; };
+  });
+}
+
+function contributorList(rows) {
+  return rows.length ? `<ul class="list small">${rows.map(([name, n]) => `<li class="row"><span class="avatar">${esc(name.slice(0, 1).toUpperCase())}</span>
+    <div><b>${esc(name)}</b><div class="muted">${esc(t("ownsContent", { n }))}</div></div></li>`).join("")}</ul>` : `<p class="muted small">${esc(t("noUsage"))}</p>`;
+}
+
+// --- domain: the hub of one domain -----------------------------------------------------------------
+
+const SPOKES = [["concepts", "folder-tree"], ["metrics", "sigma"], ["metric_views", "table"], ["snippets", "book-open"],
+  ["agents", "message-circle"], ["certified", "badge-check"], ["assets", "database"]];
+
+async function domainView() {
+  const hub = await api(P("/hub"));
+  state.hub = hub;
+  const H = 70 + (SPOKES.length - 1) * 46, cy = H / 2;  // spokes from y=35 to H-35, centred on the domain
+  $("#view").innerHTML = `<div class="hubgrid">
+      <div class="panel hub">
+        <div class="small muted crumbs"><a href="#home" data-home>${esc(t("nav_home"))}</a> › <b>${esc(hub.domain)}</b>${state.spoke ? ` › ${esc(t(`spoke_${state.spoke}`))}` : ""}</div>
+        <div class="stage">
+          <svg viewBox="0 0 560 ${H}" class="hubsvg" aria-hidden="true">
+            <circle cx="150" cy="${cy}" r="118" class="core"/>
+            <text x="150" y="${cy - 4}" class="name">${esc(hub.domain.length > 24 ? hub.domain.slice(0, 23) + "…" : hub.domain)}</text>
+            <text x="150" y="${cy + 16}" class="sub">${esc(t("perMonth", { n: hub.coverage.asked }))}</text>
+            ${SPOKES.map((_, i) => { const yy = 35 + i * 46; return `<path class="spoke" d="M268,${cy} C318,${cy} 318,${yy} 352,${yy}"/>`; }).join("")}
+          </svg>
+          <div class="spokes">${SPOKES.map(([k, ic], i) => `<button class="spokebtn ${state.spoke === k ? "sel" : ""}" data-spoke="${k}"
+            aria-pressed="${state.spoke === k}" style="top:${((35 + i * 46) / H) * 100}%">${icon(ic)}<b>${hub.spokes[k]}</b> ${esc(t(`spoke_${k}`))}</button>`).join("")}</div>
+        </div>
+      </div>
+      <div class="panel" id="hub-side"></div>
+    </div>`;
+  $("#view").onclick = (ev) => {
+    if (ev.target.closest("[data-home]")) { ev.preventDefault(); go("home"); return; }
+    const b = ev.target.closest("[data-spoke]");
+    if (b) { state.spoke = state.spoke === b.dataset.spoke ? null : b.dataset.spoke; domainView(); }
+  };
+  if (state.spoke) return spokeList(state.spoke);
+  domainSide();
+}
+
+function domainSide() {
+  const hub = state.hub, cov = hub.coverage;
+  $("#hub-side").innerHTML = `
+    <div class="row"><h2 class="grow" style="margin:0">${esc(hub.domain)}</h2><button class="btn sm" id="d-edit">${icon("pencil")}${esc(t("edit"))}</button></div>
+    <div id="d-desc">${hub.description ? `<p>${esc(hub.description)}</p>` : `<div class="empty small"><b>${esc(t("noDescription"))}</b><p class="muted">${esc(t("descriptionHelp"))}</p>
+      <button class="btn sm" id="d-add">${esc(t("addDescription"))}</button></div>`}</div>
+    <p class="small">${esc(t("retrievedCited", { r: cov.needed, pct: share(cov.used, cov.needed), c: cov.used }))}</p>
+    <div id="d-chart" class="chartbox"></div>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="detail">${esc(t("detail"))}</button>
+      <button role="tab" aria-selected="false" data-tab="queue">${esc(t("reviewQueue"))} <span class="cnt">${hub.queue.length}</span></button></div>
+    <div id="d-tab"></div>`;
+  if (cov.asked) lineChart($("#d-chart"), cov.series, [{ key: "needed", label: t("s_retrieved"), color: "s2" }, { key: "used", label: t("s_cited"), color: "s3" }]);
+  else $("#d-chart").innerHTML = `<p class="muted small">${esc(t("noUsage"))}</p>`;
+  const tab = (name) => {
+    document.querySelectorAll(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === name));
+    $("#d-tab").innerHTML = name === "detail"
+      ? `<h4>${esc(t("topContributors"))}</h4>${contributorList(hub.contributors.owners)}
+         <h4>${esc(t("mostCited"))}</h4><ul class="list small">${hub.contributors.items.map(([item, k]) => `<li class="row between clickable" data-item="${esc(item)}"><span>${esc(item)}</span><b>${k}</b></li>`).join("") || `<li class="muted">${esc(t("none"))}</li>`}</ul>`
+      : `<ul class="list small">${hub.queue.map((i) => `<li class="row between clickable" data-item="${esc(i.kind)}:${esc(i.id)}"><span>${badge(i.status)} ${esc(i.id)}</span><span class="muted">${esc(i.kind)}</span></li>`).join("") || `<li class="muted">${esc(t("none"))}</li>`}</ul>
+         <button class="btn sm" id="d-review">${icon("list-checks")}${esc(t("openReview"))}</button>`;
+    if ($("#d-review")) $("#d-review").onclick = () => go("review");
+  };
+  tab("detail");
+  $("#hub-side").onclick = async (ev) => {
+    const tb = ev.target.closest("[data-tab]");
+    if (tb) return tab(tb.dataset.tab);
+    const it = ev.target.closest("[data-item]");
+    if (it) return openItem(it.dataset.item);
+    if (ev.target.closest("#d-edit,#d-add")) {
+      $("#d-desc").innerHTML = `<form class="form" id="d-form"><textarea name="d" rows="4">${esc(hub.description || "")}</textarea>
+        <div class="row end"><button class="btn" type="button" id="d-cancel">${esc(t("cancel"))}</button><button class="btn primary">${icon("save")}${esc(t("save"))}</button></div></form>`;
+      $("#d-cancel").onclick = domainSide;
+      $("#d-form").onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          const r = await patch(P("/description"), { description: new FormData(e.target).get("d"), by: reviewer() });
+          hub.description = r.description; toast(t("saved")); domainSide();
+        } catch (err) { toast(err.message, true); }
+      };
+    }
+  };
+}
+
+function openItem(item) {
+  const [kind, id] = [item.slice(0, item.indexOf(":")), item.slice(item.indexOf(":") + 1)];
+  if (kind === "concept") go("ontology", { selected: id, metric: null });
+  else if (kind === "metric") go("ontology", { metric: id });
+  else go("review");
+}
+
+async function spokeList(spoke) {
+  const rows = await api(P(`/hub/${spoke}`));
+  const side = $("#hub-side");
+  const draw = (q) => {
+    const shown = rows.filter((r) => !q || JSON.stringify(r).toLowerCase().includes(q));
+    side.querySelector("#sp-list").innerHTML = shown.slice(0, 300).map((r) => {
+      const title = r.label ? L(r.label, r.id) : r.kind === "snippet" ? r.about : r.id;
+      const target = r.kind === "concept" || r.kind === "metric" ? `${r.kind}:${r.id}` : r.kind === "snippet" ? r.about
+        : r.kind === "metric_view" ? `concept:${r.base}` : "";
+      return `<li class="${target || r.kind === "table" ? "clickable" : ""}" ${target ? `data-item="${esc(target)}"` : ""} ${r.kind === "table" ? `data-lineage="${esc(r.id)}"` : ""}>
+        <div class="row">${r.kind === "snippet" ? icon("book-open") : r.kind === "agent" ? icon("message-circle") : ""}<b>${esc(title)}</b>
+          ${r.status ? badge(r.status) : ""}${r.kind && !["concept", "metric", "snippet", "agent", "metric_view"].includes(r.kind) ? tag(t(`kind_${r.kind}`)) : ""}</div>
+        ${r.kind === "agent" ? `<div class="muted">${esc(t("questionsN", { n: r.questions }))} · ${esc(t("citedN", { n: r.cited }))} · ${esc((r.last || "").replace("T", " ").slice(0, 16))}</div>` : ""}
+        ${r.description ? `<div class="muted ${r.kind === "snippet" ? "" : "clamp"}">${esc(r.description)}</div>` : ""}
+        ${r.source ? `<code class="small">${esc(r.source)}</code>` : ""}
+        ${r.metrics ? `<div class="chips">${r.metrics.map((m) => `<span class="chip">${esc(m)}</span>`).join("")}</div>` : ""}</li>`;
+    }).join("") || `<li class="muted">${esc(t("none"))}</li>`;
+  };
+  side.innerHTML = `<button class="btn sm ghost" id="sp-back">← ${esc(t("backToDomain"))}</button>
+    <div class="row" style="margin-top:6px"><h3 class="grow" style="margin:0">${esc(t(`spoke_${spoke}`))}</h3><span class="muted small">${rows.length}</span></div>
+    <input id="sp-q" placeholder="${esc(t("search"))}" style="width:100%;margin:8px 0">
+    <ul class="list small scroll" id="sp-list"></ul>`;
+  draw("");
+  $("#sp-q").oninput = (e) => draw(e.target.value.toLowerCase());
+  $("#sp-back").onclick = () => { state.spoke = null; domainView(); };
+  side.onclick = (ev) => {
+    const it = ev.target.closest("[data-item]");
+    if (it) return openItem(it.dataset.item);
+    const ln = ev.target.closest("[data-lineage]");
+    if (ln) go("lineage", { lineageAsset: ln.dataset.lineage });
+  };
+}
+
+// --- knowledge sources (admin) ---------------------------------------------------------------------
+
+async function sourcesView() {
+  const s = await api(P("/sources"));
+  const files = Object.entries(s.files || {}).sort((a, b) => b[1] - a[1]);
+  const total = s.kinds.reduce((a, k) => a + k.assets, 0);
+  $("#view").innerHTML = head(t("nav_sources"), t("sourcesHelp"), `<button class="btn primary" id="src-refresh">${icon("refresh-cw")}${esc(t("refresh"))}</button>`) + `
+    <div class="cards">
+      ${card("database", total, t("assets"))}
+      ${card("file-code", files.reduce((a, [, n]) => a + n, 0), t("files"))}
+      ${card("book-open", (s.kinds.find((k) => k.kind === "document") || {}).assets || 0, t("snippets"))}
+      ${card("history", (s.discovered_at || "").replace("T", " ").slice(0, 16) || "—", t("lastDiscovery"))}
+    </div>
+    <div class="grid2">
+      <div class="panel"><h3>${icon("database")} ${esc(t("assetKinds"))}</h3>
+        <p class="small muted">${esc(t("connectedTo", { source: s.source || "—" }))}</p>
+        <table><tr><th>${esc(t("type"))}</th><th>${esc(t("assets"))}</th><th>${esc(t("files"))}</th></tr>
+        ${s.kinds.map((k) => `<tr><td>${esc(t(`kind_${k.kind}`))}</td><td><b>${k.assets}</b></td><td class="muted">${k.files}</td></tr>`).join("")}</table></div>
+      <div>
+        <div class="panel"><h3>${icon("file-spreadsheet")} ${esc(t("filesFound"))}</h3>
+          <div class="chips">${files.map(([k, n]) => `<span class="chip">${esc(k)} <b>${n}</b></span>`).join("") || `<span class="muted small">${esc(t("none"))}</span>`}</div></div>
+        <div class="panel"><h3>${icon("book-open")} ${esc(t("documents"))}</h3>
+          <ul class="list small">${s.documents.map((d) => `<li><code>${esc(d)}</code></li>`).join("") || `<li class="muted">${esc(t("noDocuments"))}</li>`}</ul></div>
+      </div>
+    </div>
+    <div class="panel"><h3>${icon("history")} ${esc(t("discoveryLog"))}</h3><pre class="small">${esc(s.log.join("\n"))}</pre></div>`;
+  $("#src-refresh").onclick = async (ev) => {
+    ev.target.closest("button").disabled = true;
+    toast(t("refreshing"));
+    try { await post(P("/rediscover"), {}); toast(t("saved")); await loadProjects(state.project); render(); }
+    catch (e) { toast(e.message, true); ev.target.closest("button").disabled = false; }
+  };
+}
+
+// --- how to use (EN / FR) --------------------------------------------------------------------------
+
+// Just enough Markdown for the guide: headings, lists, code blocks, tables, bold, inline code, links.
+function markdown(md) {
+  const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out = [];
+  let list = null, code = null, table = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } if (table) { out.push("</table>"); table = null; } };
+  for (const line of md.split(/\r?\n/)) {
+    if (line.startsWith("```")) { if (code) { out.push(`<pre>${esc(code.join("\n"))}</pre>`); code = null; } else { close(); code = []; } continue; }
+    if (code) { code.push(line); continue; }
+    const h = line.match(/^(#{1,4})\s+(.*)$/);
+    const li = line.match(/^\s*(?:([-*])|(\d+)\.)\s+(.*)$/);
+    if (h) { close(); const n = Math.min(4, h[1].length + 1); out.push(`<h${n} id="${esc(h[2].toLowerCase().replace(/[^a-z0-9à-ÿ]+/g, "-"))}">${inline(h[2])}</h${n}>`); }
+    else if (line.startsWith("|")) {
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+      if (!table) { close(); out.push("<table>"); table = "th"; } else table = "td";
+      out.push(`<tr>${cells.map((c) => `<${table}>${inline(c)}</${table}>`).join("")}</tr>`);
+    } else if (li) {
+      const tagName = li[1] ? "ul" : "ol";
+      if (list !== tagName) { close(); out.push(`<${tagName}>`); list = tagName; }
+      out.push(`<li>${inline(li[3])}</li>`);
+    } else if (!line.trim()) close();
+    else if (line.startsWith(">")) { close(); out.push(`<blockquote>${inline(line.replace(/^>\s?/, ""))}</blockquote>`); }
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close();
+  return out.join("\n");
+}
+
+async function guideView() {
+  const g = await api(`/api/guide?lang=${state.lang}`);
+  $("#view").innerHTML = `<article class="panel guide">${markdown(g.markdown)}</article>`;
+}
+
+const NO_PROJECT = new Set(["home", "guide"]);
+const VIEWS = { home: homeView, domain: domainView, sources: sourcesView, guide: guideView, needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
                 ask: askView, publish: publishView, activity: activityView };
 
 // --- connect -------------------------------------------------------------------------------------
@@ -1038,5 +1348,6 @@ $("#reviewer").onchange = () => localStorage.setItem("ks.reviewer", $("#reviewer
   applyStaticText();
   await loadProjects();
   const firstOpen = BUILD.map(([v]) => v).find((v) => !state.stage[STAGE_OF[v]]) || "infer";
-  go(VIEWS[hash] ? hash : (state.stage.discover ? "infer" : firstOpen));
+  const many = (await api("/api/projects")).length > 1;
+  go(VIEWS[hash] ? hash : many ? "home" : state.stage.discover ? "domain" : firstOpen);
 })();

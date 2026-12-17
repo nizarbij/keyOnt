@@ -42,6 +42,8 @@ pip install -e ".[app]"
 keystone app --open                 # http://127.0.0.1:8765, projects kept in ./keystone-workspace
 ```
 
+Step-by-step guide, in the app (**How to use**) and here: [English](src/keystone/app/guide/en.md) · [Français](src/keystone/app/guide/fr.md).
+
 The app follows the build journey of the prototype, then serves what was built:
 
 | Step | What it is for |
@@ -54,6 +56,9 @@ The app follows the build journey of the prototype, then serves what was built:
 | Edit model | every value of the ontology in YAML: header, concepts and properties, relationships, metrics, constraints, rules, events, actions, golden questions, notes, gaps, or the whole file; create, rename (references follow) and delete (refused while other items depend on it, unless you delete those too). Each save is validated against the whole model and recorded in Activity; editing a certified item sends it back to draft |
 | 6 Review | the queue: certify, reject, resolve conflicting definitions side by side, bulk certify |
 | 7 Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
+| Home | every project as a business domain, sized by questions in the last 30 days; company coverage (questions that needed the ontology vs used it) and top contributors |
+| Domain | the domain hub: concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets; description; retrieved vs cited over 30 days; review queue |
+| Knowledge sources | assets by kind and file, documents read, discovery log, Refresh |
 | Ask, Health, Insights | answer a question as an agent would; which items agents retrieve and cite; what to fix next |
 | Governance, Lineage, Activity | coverage and findings; upstream lineage and downstream impact; the audit trail with reviewer names |
 

@@ -37,6 +37,7 @@ class AssetKind(str, Enum):
     term = "term"
     policy = "policy"
     question = "question"  # a verified business question (Snowflake verified query, saved query)
+    document = "document"  # a passage of a business document (Markdown, text, Word): knowledge snippet
 
 
 class EdgeKind(str, Enum):

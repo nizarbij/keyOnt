@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from collections import Counter
 from dataclasses import asdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -107,3 +107,79 @@ def insights(ont: Ontology, events: list[dict[str, Any]], unmodelled: list[tuple
     order = {"resolve_conflict": 0, "knowledge_gap": 1, "certify": 2, "write_definition": 3,
              "translate_metric": 4, "add_asset": 5, "translate": 6}
     return sorted(out, key=lambda i: (-i["impact"], order[i["type"]]))
+
+
+# --- coverage over time, as in the ontology manager: did questions need the ontology, did they use it? ---
+
+CITED = ("certified", "draft", "derived")
+
+
+def recent(events: list[dict[str, Any]], days: int = 30, now: datetime | None = None) -> list[dict[str, Any]]:
+    since = (now or datetime.now(timezone.utc)) - timedelta(days=days)
+    return [e for e in events if _at(e) and _at(e) >= since]  # type: ignore[operator]
+
+
+def _at(e: dict[str, Any]) -> datetime | None:
+    try:
+        at = datetime.fromisoformat(e["at"])
+        return at if at.tzinfo else at.replace(tzinfo=timezone.utc)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def needed(e: dict[str, Any]) -> bool:
+    """The question touched the ontology: it named a concept or a metric of it (or was logged as a gap)."""
+    return bool(e.get("concepts") or e.get("metric"))
+
+
+def used(e: dict[str, Any]) -> bool:
+    """The answer cited a definition of the ontology: a metric, or a count derived from a concept."""
+    return e.get("status") in CITED and bool(e.get("metric") or e.get("status") == "derived")
+
+
+def daily(events: list[dict[str, Any]], days: int = 30, now: datetime | None = None) -> list[dict[str, Any]]:
+    """One row per day: questions asked, those that needed the ontology, those that used it."""
+    today = (now or datetime.now(timezone.utc)).date()
+    rows = {today - timedelta(days=i): Counter() for i in range(days - 1, -1, -1)}
+    for e in events:
+        at = _at(e)
+        if at and at.date() in rows:
+            c = rows[at.date()]
+            c["asked"] += 1
+            c["needed"] += needed(e)
+            c["used"] += used(e)
+    return [{"day": d.isoformat(), "asked": c["asked"], "needed": c["needed"], "used": c["used"]}
+            for d, c in rows.items()]
+
+
+def coverage(events: list[dict[str, Any]], days: int = 30, now: datetime | None = None) -> dict[str, Any]:
+    window = recent(events, days, now)
+    return {"days": days, "asked": len(window), "needed": sum(map(needed, window)), "used": sum(map(used, window)),
+            "series": daily(window, days, now)}
+
+
+def cited_items(ont: Ontology, e: dict[str, Any]) -> list[str]:
+    """The ontology items an answer cited: its metric (and the metric's base concept), or the counted concept."""
+    if not used(e):
+        return []
+    if e.get("metric") in ont.metrics:
+        return [f"metric:{e['metric']}", f"concept:{ont.metrics[e['metric']].base}"]
+    return [f"concept:{c}" for c in (e.get("concepts") or [])[:1] if c in ont.concepts]
+
+
+def contributors(ont: Ontology, events: list[dict[str, Any]], top: int = 5) -> dict[str, Any]:
+    """Owners whose content answered questions, and the most cited items."""
+    owners, items = Counter(), Counter()
+    for e in events:
+        cited = cited_items(ont, e)
+        items.update(cited[:1])
+        for owner in {_owner(ont, i) for i in cited}:
+            if owner:
+                owners[owner] += 1
+    return {"owners": owners.most_common(top), "items": items.most_common(top)}
+
+
+def _owner(ont: Ontology, item: str) -> str | None:
+    kind, _, name = item.partition(":")
+    obj = ont.metrics.get(name) if kind == "metric" else ont.concepts.get(name)
+    return (obj.owner if obj else None) or ont.owner

@@ -9,6 +9,7 @@ import io
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
+from collections import Counter
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -20,10 +21,11 @@ from .. import compilers, editing, governance, review, serving, usage
 from ..catalog import AssetKind, EdgeKind
 from ..compilers import databricks, lineage
 from ..models import Status
-from ..semantic import dimensions
+from ..semantic import dimensions, metric_view_name
 from .workspace import NotDiscovered, Project, Workspace
 
 STATIC = Path(__file__).parent / "static"
+GUIDES = Path(__file__).parent / "guide"
 
 
 class NewProject(BaseModel):
@@ -103,6 +105,16 @@ class ItemEdit(BaseModel):
     new_id: str | None = None
     yaml: str
     by: str | None = None
+
+
+class Description(BaseModel):
+    description: str
+    by: str | None = None
+
+
+# Assets a domain draws on besides its concepts and metrics (the hub's "other assets").
+OTHER_ASSETS = (AssetKind.table, AssetKind.dashboard, AssetKind.semantic_model, AssetKind.measure, AssetKind.term,
+                AssetKind.policy, AssetKind.question)
 
 
 class SourceEdit(BaseModel):
@@ -240,6 +252,7 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
             "constraints": [{"id": k.id, "rule": k.rule, "status": k.status.value}
                             for k in ont.constraints if k.concept == concept],
             "dimensions": [d.name for d in dimensions(ont, concept)],
+            "notes": [n.model_dump(exclude_none=True) for n in ont.notes if n.about == f"concept:{concept}"],
             "page": databricks.page(ont, concept),
         }
 
@@ -484,6 +497,108 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         p.save(ont, {"action": "edit source", "item": f"{len(changed)} changed, {len(removed)} removed",
                      "by": body.by or "anonymous"})
         return {"changed": sorted(changed), "removed": sorted(removed), "counts": p.meta().get("counts")}
+
+    # --- company home, domain hub, knowledge sources -------------------------------------------
+
+    @app.get("/api/home")
+    def home() -> dict[str, Any]:
+        """Every project as a business domain, sized by use; company-wide coverage and contributors."""
+        domains, everything, owners = [], [], Counter()
+        for summary in ws.projects():
+            p = project(summary["name"])
+            row = {"name": p.name, "discovered": p.discovered, "published": summary["stage"].get("publish", False),
+                   "counts": summary["counts"], "domain": p.name, "questions": 0, "retrieved": 0, "cited": 0}
+            if p.discovered:
+                ont = p.ontology()
+                events = usage.recent(usage.load(p.draft))
+                everything += events
+                owners.update(dict(usage.contributors(ont, events, top=50)["owners"]))
+                row.update(domain=ont.domain, description=ont.description, owner=ont.owner, questions=len(events),
+                           retrieved=sum(map(usage.needed, events)), cited=sum(map(usage.used, events)))
+            domains.append(row)
+        return {"domains": domains, "coverage": usage.coverage(everything), "contributors": owners.most_common(5)}
+
+    @app.get("/api/projects/{name}/hub")
+    def hub(name: str) -> dict[str, Any]:
+        p = project(name)
+        ont, cat = p.ontology(), p.catalog()
+        events = usage.load(p.draft)
+        spokes = {k: len(v) for k, v in _spokes(p, ont, cat, events).items()}
+        return {"domain": ont.domain, "description": ont.description, "owner": ont.owner, "spokes": spokes,
+                "coverage": usage.coverage(events), "contributors": usage.contributors(ont, usage.recent(events)),
+                "queue": [{"kind": i.kind, "id": i.id, "status": i.status.value, "impact": i.impact}
+                          for i in review.queue(ont)[:8]]}
+
+    @app.get("/api/projects/{name}/hub/{spoke}")
+    def hub_list(name: str, spoke: str) -> list[dict[str, Any]]:
+        p = project(name)
+        lists = _spokes(p, p.ontology(), p.catalog(), usage.load(p.draft))
+        if spoke not in lists:
+            raise KeyError(f"no list '{spoke}'; one of {', '.join(lists)}")
+        return lists[spoke]
+
+    @app.patch("/api/projects/{name}/description")
+    def set_description(name: str, body: Description) -> dict[str, Any]:
+        p = project(name)
+        ont = p.ontology()
+        ont.description = body.description.strip() or None
+        p.save(ont, {"action": "edit description", "item": "header/", "by": body.by or "anonymous"})
+        return {"description": ont.description}
+
+    @app.get("/api/projects/{name}/sources")
+    def sources(name: str) -> dict[str, Any]:
+        """What feeds the ontology: assets by kind and where they come from, files, the last discovery."""
+        p = project(name)
+        cat, meta = p.catalog(), p.meta()
+        kinds = []
+        for kind in AssetKind:
+            assets = cat.of_kind(kind)
+            if assets:
+                files = {s.rsplit(":", 1)[0] if s[-1:].isdigit() else s for a in assets for s in a.sources}
+                kinds.append({"kind": kind.value, "assets": len(assets), "files": len(files)})
+        return {"source": meta.get("source"), "discovered_at": meta.get("discovered_at"),
+                "files": meta.get("files") or {}, "kinds": kinds, "log": meta.get("log") or [],
+                "documents": sorted({a.properties.get("file") for a in cat.of_kind(AssetKind.document)} - {None})}
+
+    def _spokes(p: Project, ont: Any, cat: Any, events: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+        """The lists around a domain, as in the ontology manager's hub."""
+        def concept_row(n: str, c: Any) -> dict[str, Any]:
+            return {"kind": "concept", "id": n, "label": c.label, "status": c.status.value,
+                    "description": c.definition, "subdomain": c.subdomain}
+
+        def metric_row(k: str, m: Any) -> dict[str, Any]:
+            return {"kind": "metric", "id": k, "label": m.label, "status": m.status.value,
+                    "description": m.description or m.expr, "base": m.base}
+
+        bases: dict[str, list[str]] = {}
+        for k, m in ont.metrics.items():
+            if m.language == "sql" and m.status not in (Status.rejected, Status.conflict):
+                bases.setdefault(m.base, []).append(k)
+        clients: dict[str, dict[str, Any]] = {}
+        for e in events:
+            c = clients.setdefault(e.get("client") or "unknown", {"kind": "agent", "id": e.get("client") or "unknown",
+                                                                  "questions": 0, "cited": 0})
+            c["questions"] += 1
+            c["cited"] += usage.used(e)
+            c["last"] = e.get("at")
+        return {
+            "concepts": [concept_row(n, c) for n, c in ont.concepts.items()],
+            "metrics": [metric_row(k, m) for k, m in ont.metrics.items()],
+            "metric_views": [{"kind": "metric_view", "id": metric_view_name(ont, b), "base": b, "metrics": ms,
+                              "description": f"{len(ms)} metric(s) on {b}"} for b, ms in bases.items()],
+            "snippets": [{"kind": "snippet", "id": f"{n.about} {i}", "about": n.about, "description": n.text,
+                          "source": n.source} for i, n in enumerate(ont.notes)],
+            "agents": sorted(clients.values(), key=lambda c: -c["questions"]),
+            "certified": [*(concept_row(n, c) for n, c in ont.concepts.items() if c.status == Status.certified),
+                          *(metric_row(k, m) for k, m in ont.metrics.items() if m.status == Status.certified)],
+            "assets": [{"kind": a.kind.value, "id": a.id, "label": None, "description": a.description,
+                        "layer": a.layer} for kind in OTHER_ASSETS for a in cat.of_kind(kind)],
+        }
+
+    @app.get("/api/guide")
+    def guide(lang: str = "en") -> dict[str, Any]:
+        path = GUIDES / f"{'fr' if lang == 'fr' else 'en'}.md"
+        return {"lang": lang, "markdown": path.read_text(encoding="utf-8")}
 
     @app.get("/api/projects/{name}/golden")
     def golden(name: str) -> list[dict[str, Any]]:
