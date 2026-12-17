@@ -96,3 +96,20 @@ def test_qualified_dimension_resolves_ambiguity(draft):
     assert "GROUP BY branch_region" in a.sql
     b = serving.answer(draft, "What is the 30+ day delinquency rate by customer segment?")
     assert "GROUP BY segment" in b.sql
+
+
+def test_count_of_a_concept_is_derived_not_refused():
+    ont = loader.load(REFERENCE)
+    a = serving.answer(ont, "How many branches by region?", log_gap=False)
+    assert a.status == "derived" and a.metric is None and "not a governed metric" in a.message
+    assert "COUNT(DISTINCT branch_id)" in a.sql and "GROUP BY region" in a.sql
+    assert serving.answer(ont, "combien de succursales", log_gap=False).status == "derived"
+    # a word the ontology does not define changes the meaning: still a gap, never a guess
+    assert serving.answer(ont, "how many profitable branches", log_gap=False).status == "gap"
+    assert serving.answer(ont, "branches", log_gap=False).status == "gap"  # not a count question
+
+
+def test_exact_concept_wins_over_partial_names():
+    ont = loader.load(REFERENCE)
+    ont.concepts["BranchOpeningHours"] = ont.concepts["Branch"].model_copy(update={"label": None, "synonyms": []})
+    assert serving.resolve_term(ont, "how many branches").concepts == ["Branch"]

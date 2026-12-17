@@ -123,7 +123,7 @@ button.chip:hover { border-color: var(--accent); color: var(--accent); }
 
 .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--soft); color: var(--muted); white-space: nowrap; }
 .badge.certified, .badge.pass, .badge.low { background: var(--ok-bg); color: var(--ok); }
-.badge.draft, .badge.medium, .badge.uncompiled { background: var(--warn-bg); color: var(--warn); }
+.badge.draft, .badge.medium, .badge.uncompiled, .badge.derived { background: var(--warn-bg); color: var(--warn); }
 .badge.conflict, .badge.rejected, .badge.deprecated, .badge.high, .badge.gap, .badge.wrong, .badge.PII, .badge.MASKED { background: var(--bad-bg); color: var(--bad); }
 .bar { height: 7px; background: var(--soft); border-radius: 99px; overflow: hidden; min-width: 60px; }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; }

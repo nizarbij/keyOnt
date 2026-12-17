@@ -25,7 +25,9 @@ Full product proposal: `docs/proposal.md`. Clickable demo of the end-to-end flow
 - **Every inferred item keeps its evidence** (source file and line, test, catalog object or
   query count) and a confidence score between 0 and 1.
 - **Refuse rather than guess.** Agents get a knowledge gap or an explicit ambiguity, never an
-  invented metric or a silently chosen dimension.
+  invented metric or a silently chosen dimension. One labelled exception: a plain count of one
+  concept ("how many agencies") is answered as `derived` (distinct identity key on its primary
+  binding), because the reviewed identity already defines it; any other word keeps it a gap.
 - **Tested meaning.** Golden questions (business questions with expected metric and
   filters) run in CI on every change (`keystone golden` exits 1 unless all pass).
 - **Read-only by default.** Discovery never copies data rows; only metadata. Writes to a

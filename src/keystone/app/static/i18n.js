@@ -81,7 +81,7 @@ const I18N = {
     ins_translate_metric: "Translate {item} to SQL so agents can answer with it", ins_knowledge_gap: "Define a metric for: “{item}”",
     ins_add_asset: "Model {item} as a concept or bind it to one",
     st_certified: "certified", st_draft: "draft", st_conflict: "conflict", st_rejected: "rejected", st_deprecated: "deprecated",
-    st_gap: "gap", st_uncompiled: "not compiled", st_pass: "pass", st_wrong: "wrong",
+    st_gap: "gap", st_derived: "derived", st_uncompiled: "not compiled", st_pass: "pass", st_wrong: "wrong",
     kind_concept: "concept", kind_metric: "metric", kind_relationship: "relationship", kind_constraint: "constraint",
   },
   fr: {
@@ -163,7 +163,7 @@ const I18N = {
     ins_translate_metric: "Traduire {item} en SQL pour que les agents puissent l’utiliser", ins_knowledge_gap: "Définir une mesure pour : « {item} »",
     ins_add_asset: "Modéliser {item} comme concept ou le rattacher à un concept",
     st_certified: "certifié", st_draft: "brouillon", st_conflict: "conflit", st_rejected: "rejeté", st_deprecated: "déprécié",
-    st_gap: "lacune", st_uncompiled: "non compilé", st_pass: "réussi", st_wrong: "erroné",
+    st_gap: "lacune", st_derived: "dérivé", st_uncompiled: "non compilé", st_pass: "réussi", st_wrong: "erroné",
     kind_concept: "concept", kind_metric: "mesure", kind_relationship: "relation", kind_constraint: "contrainte",
   },
 };
