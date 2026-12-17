@@ -138,4 +138,5 @@ golden_questions:
   - ask: How many active customers do we have, by segment?
     expect_metric: active_customers
     expect_dimensions: [segment]
-  - ask: What is the customer churn rate by segment?        # no metric: must be refused, not guessed
+  - ask: What is the customer churn rate by segment?
+    expect_gap: true          # no metric: must be refused, not guessed

@@ -64,7 +64,8 @@ def test_review_workflow_with_audit(client):
     assert all(g["outcome"] == "pass" for g in golden)
     audit = client.get(f"{base}/audit").json()
     assert [a["action"] for a in audit[:3]] == ["bulk certify", "certify", "resolve conflict"]
-    assert audit[0]["by"] == "ana" and audit[-1]["action"] == "discover"
+    assert audit[0]["by"] == "ana"
+    assert [a["action"] for a in audit[-3:]] == ["discover", "plug in", "create project"]   # the journey, newest first
 
 
 def test_ask_logs_gaps(client):
@@ -120,3 +121,44 @@ def test_paths_locked_down_off_localhost(tmp_path):
     c = TestClient(create_app(tmp_path / "ws2", allow_roots=[FIXTURES]))
     assert c.post("/api/projects", json={"name": "x", "path": str(SAMPLE)}).status_code == 403
     assert c.post("/api/projects", json={"name": "y", "path": str(FIXTURES / "formats")}).status_code == 200
+
+
+def test_journey_needs_plugin_discover(tmp_path):
+    """Needs first, then plug in, then discover: the order of the prototype."""
+    c = TestClient(create_app(tmp_path / "ws"))
+    needs = {"domain": "Retail lending", "team": "Credit risk", "owner": "Head of credit risk",
+             "questions": [{"ask": "What is the 30+ day delinquency rate by branch region?"}]}
+    assert c.post("/api/projects", json={"name": "bank", "needs": needs}).json()["stage"]["needs"] is True
+    assert c.get("/api/projects/bank/ontology").status_code == 409                      # not discovered yet
+    assert c.post("/api/projects/bank/discover").status_code == 400                     # nothing plugged in
+    r = c.post("/api/projects/bank/plugin/path", json={"path": str(SAMPLE), "by": "ana"}).json()
+    assert r["stage"]["plugin"] and not r["stage"]["discover"]
+    state = c.get("/api/projects/bank/state").json()
+    assert state["files"]["SQL"] >= 7 and state["files"]["CSV"] >= 2 and "YAML" in state["files"]
+    r = c.post("/api/projects/bank/discover").json()
+    assert r["stage"]["discover"] and r["counts"]["concepts"] == 5
+    ont = c.get("/api/projects/bank/ontology").json()
+    assert ont["domain"] == "retail_lending" and ont["owner"] == "Head of credit risk"
+    golden = {g["ask"] for g in c.get("/api/projects/bank/golden").json()}
+    assert "What is the 30+ day delinquency rate by branch region?" in golden            # from the needs
+    assert "How many customers do we have?" in golden                                   # from keystone.yml, kept
+    c.put("/api/projects/bank/needs", json={**needs, "questions": [], "by": "ana"})
+    golden = {g["ask"] for g in c.get("/api/projects/bank/golden").json()}
+    assert "What is the 30+ day delinquency rate by branch region?" not in golden        # removed with the need
+    assert "How many customers do we have?" in golden                                   # keystone.yml untouched
+
+
+def test_git_plugin_validates_and_clones(tmp_path):
+    import shutil
+    import subprocess
+    c = TestClient(create_app(tmp_path / "ws"))
+    c.post("/api/projects", json={"name": "repo"})
+    for bad in ("file:///etc", "C:/secrets", "--upload-pack=evil", "https://x.example/r.git; rm -rf /"):
+        assert c.post("/api/projects/repo/plugin/git", json={"url": bad}).status_code == 400
+    if not shutil.which("git"):
+        pytest.skip("git not installed")
+    # A real clone, from a local bare repository served over the file protocol is refused by design,
+    # so check that the error is reported cleanly for an unreachable https remote instead.
+    r = c.post("/api/projects/repo/plugin/git", json={"url": "https://invalid.invalid/none.git", "token": "s3cret"})
+    assert r.status_code == 400 and "git clone failed" in r.json()["detail"] and "s3cret" not in r.json()["detail"]
+    subprocess.run(["git", "--version"], check=True, capture_output=True)

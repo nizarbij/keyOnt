@@ -1,0 +1,30 @@
+# Glossaire métier en français (données fictives). L'anglais est dans data_dictionary.csv.
+Client:
+  table: dim_client
+  definition: Personne ou entreprise qui détient au moins un produit auprès de la banque.
+  label_fr: Client
+  synonyms: [membre, sociétaire]
+Compte:
+  table: dim_account
+  definition: Contrat par lequel la banque détient ou prête des fonds pour un client.
+  label_fr: Compte
+Prêt:
+  table: fct_loan_monthly
+  definition: Compte où la banque prête des fonds remboursés avec intérêts.
+  label_fr: Prêt
+Produit:
+  table: dim_product
+  definition: Produit bancaire vendu par la banque, comme un prêt hypothécaire ou une carte de crédit.
+  label_fr: Produit
+Branch:
+  table: dim_branch
+  label_fr: Succursale
+  synonyms: [succursale, agence]
+# Mesures : le nom anglais relie le terme à la mesure Power BI ; le libellé et les synonymes sont en français.
+Delinquency 30+:
+  kind: metric
+  label_fr: Taux de retard 30 jours+
+  synonyms: [taux de retard, arriérés, délinquance 30 jours]
+Clients:
+  kind: metric
+  label_fr: Nombre de clients

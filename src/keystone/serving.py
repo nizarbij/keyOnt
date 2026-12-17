@@ -128,7 +128,13 @@ def resolve_term(ont: Ontology, text: str) -> Resolution:
             continue
         w = syn.get(raw[i + 1], raw[i + 1])
         qualifier = concept_words.get(w) or concept_words.get(raw[i + 1])
-        if qualifier and i + 2 < len(raw) and raw[i + 2] in ont.concepts[qualifier].properties:
+        # French order: "par région de succursale" = by <property> of <concept>.
+        french = (i + 3 < len(raw) and raw[i + 2] in ("de", "du", "des", "d")
+                  and (concept_words.get(syn.get(raw[i + 3], raw[i + 3])) or concept_words.get(raw[i + 3])))
+        if french and raw[i + 1] in ont.concepts[french].properties:
+            res.dimensions.append(f"{french}.{raw[i + 1]}")
+            explained.update({raw[i + 1], raw[i + 3]})
+        elif qualifier and i + 2 < len(raw) and raw[i + 2] in ont.concepts[qualifier].properties:
             res.dimensions.append(f"{qualifier}.{raw[i + 2]}")
             explained.add(raw[i + 2])
         elif qualifier and raw[i + 1] not in all_dims:
@@ -325,10 +331,12 @@ def run_golden(ont: Ontology) -> list[GoldenResult]:
         found = {d.split(".")[-1] for d in a.dimensions} | set(a.dimensions)
         dims_missing = [d for d in q.expect_dimensions
                         if d not in found and not any(d in amb for amb in a.ambiguities)]
-        if q.expect_metric is None:
+        if q.expect_gap:
             outcome = "pass" if a.status == "gap" else "wrong"
             detail = "expected a knowledge gap" if outcome == "wrong" else "correctly refused"
-        elif a.metric != q.expect_metric:
+        elif q.expect_metric is None and a.metric is None:
+            outcome, detail = "gap", a.message        # any governed metric would do: none matched
+        elif q.expect_metric is not None and a.metric != q.expect_metric:
             outcome, detail = ("gap" if a.metric is None else "wrong"), a.message
         elif missing or dims_missing:
             outcome, detail = "wrong", f"missing filters {missing or ''} dimensions {dims_missing or ''}".strip()

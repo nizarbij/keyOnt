@@ -95,6 +95,8 @@ class Binding(_Strict):
 class Concept(_Governed):
     label: Label | None = None
     definition: str | None = None
+    definitions: Label = Field({}, description="Definition per language, e.g. {en: ..., fr: ...}; "
+                                                "`definition` is the default (English when known)")
     parent: str | None = None
     identity_key: str | None = None
     identity_match: list[str] = Field([], description="Attributes used to match records across systems")
@@ -219,7 +221,8 @@ class ContextNote(_Strict):
 
 class GoldenQuestion(_Strict):
     ask: str
-    expect_metric: str | None = None
+    expect_metric: str | None = Field(None, description="The metric that must answer; unset: any certified metric")
+    expect_gap: bool = Field(False, description="True: no governed definition exists, the question must be refused")
     expect_concepts: list[str] = []
     expect_filters: dict[str, Any] = {}
     expect_dimensions: list[str] = []

@@ -16,3 +16,4 @@ golden_questions:
   - ask: How many customers do we have?
     expect_metric: customers
   - ask: What is the customer churn rate by segment?
+    expect_gap: true          # no metric yet: must be refused, not guessed

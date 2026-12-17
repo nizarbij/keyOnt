@@ -16,19 +16,43 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .. import compilers, governance, review, serving
+from .. import compilers, governance, review, serving, usage
 from ..catalog import AssetKind, EdgeKind
 from ..compilers import databricks, lineage
 from ..models import Status
 from ..semantic import dimensions
-from .workspace import Project, Workspace
+from .workspace import NotDiscovered, Project, Workspace
 
 STATIC = Path(__file__).parent / "static"
 
 
 class NewProject(BaseModel):
+    """Step 1 creates a project from its needs; `path` or `git` also plugs in and discovers at once."""
     name: str
+    needs: dict[str, Any] | None = None
+    path: str | None = None
+    git: str | None = None
+    branch: str | None = None
+
+
+class Needs(BaseModel):
+    domain: str | None = None
+    team: str | None = None
+    owner: str | None = None
+    questions: list[dict[str, Any]] = []
+    by: str | None = None
+
+
+class PlugPath(BaseModel):
     path: str
+    by: str | None = None
+
+
+class PlugGit(BaseModel):
+    url: str
+    branch: str | None = None
+    token: str | None = None  # used for this clone only, never stored
+    by: str | None = None
 
 
 class ReviewAction(BaseModel):
@@ -54,6 +78,24 @@ class Ask(BaseModel):
     log_gap: bool = True
 
 
+class MetricEdit(BaseModel):
+    label: dict[str, str] | None = None
+    description: str | None = None
+    synonyms: list[str] | None = None
+    owner: str | None = None
+    by: str | None = None
+
+
+class PageEdit(BaseModel):
+    """Edits to a concept page. Fields left out are unchanged; an empty string clears a language."""
+    label: dict[str, str] | None = None
+    definitions: dict[str, str] | None = None
+    synonyms: list[str] | None = None
+    owner: str | None = None
+    subdomain: str | None = None
+    by: str | None = None
+
+
 def _item(kind: str, item_id: str, obj: Any) -> dict[str, Any]:
     return {"kind": kind, "id": item_id, "status": obj.status.value, "confidence": obj.confidence}
 
@@ -67,6 +109,10 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
     @app.exception_handler(KeyError)
     async def not_found(_: Request, exc: KeyError):
         return JSONResponse({"detail": str(exc).strip("'\"")}, status_code=404)
+
+    @app.exception_handler(NotDiscovered)
+    async def not_discovered(_: Request, exc: NotDiscovered):
+        return JSONResponse({"detail": str(exc), "code": "not_discovered"}, status_code=409)
 
     @app.exception_handler(PermissionError)
     async def forbidden(_: Request, exc: PermissionError):
@@ -90,16 +136,46 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         return ws.projects()
 
     @app.post("/api/projects")
-    def create_from_path(body: NewProject) -> dict[str, Any]:
-        return ws.create(body.name, source=body.path)
+    def create_project(body: NewProject) -> dict[str, Any]:
+        if body.path or body.git:
+            return ws.create(body.name, source=body.path, git=body.git, branch=body.branch)
+        return ws.new_project(body.name, body.needs)
 
     @app.post("/api/projects/upload")
     async def create_from_upload(name: str = Form(...), files: list[UploadFile] = File(...)) -> dict[str, Any]:
         return ws.create(name, files=[(f.filename or "file", await f.read()) for f in files])
 
+    @app.get("/api/projects/{name}/state")
+    def project_state(name: str) -> dict[str, Any]:
+        p = project(name)
+        meta = p.meta()
+        return {**p.summary(), "needs": meta.get("needs") or {}, "source_kind": meta.get("source_kind"),
+                "git": meta.get("git"), "files": meta.get("files") or {}, "log": meta.get("log") or [],
+                "findings": meta.get("findings") or []}
+
+    @app.put("/api/projects/{name}/needs")
+    def set_needs(name: str, body: Needs) -> dict[str, Any]:
+        return ws.set_needs(name, body.model_dump(exclude={"by"}), body.by or "anonymous")
+
+    @app.post("/api/projects/{name}/plugin/path")
+    def plug_path(name: str, body: PlugPath) -> dict[str, Any]:
+        return ws.connect_path(name, body.path, body.by or "anonymous")
+
+    @app.post("/api/projects/{name}/plugin/git")
+    def plug_git(name: str, body: PlugGit) -> dict[str, Any]:
+        return ws.connect_git(name, body.url, body.branch, body.token, body.by or "anonymous")
+
+    @app.post("/api/projects/{name}/plugin/upload")
+    async def plug_upload(name: str, files: list[UploadFile] = File(...), by: str = Form("anonymous")) -> dict[str, Any]:
+        return ws.connect_upload(name, [(f.filename or "file", await f.read()) for f in files], by)
+
+    @app.post("/api/projects/{name}/discover")
+    def run_discovery(name: str, by: str = "anonymous") -> dict[str, Any]:
+        return ws.discover(name, by)
+
     @app.post("/api/projects/{name}/rediscover")
     def rediscover(name: str) -> dict[str, Any]:
-        return ws.rediscover(name)
+        return ws.discover(name)
 
     @app.get("/api/projects/{name}/overview")
     def overview(name: str) -> dict[str, Any]:
@@ -120,14 +196,16 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
     def ontology(name: str) -> dict[str, Any]:
         ont = project(name).ontology()
         return {
+            "domain": ont.domain, "owner": ont.owner,
             "concepts": [{"name": n, "label": c.label, "status": c.status.value, "confidence": c.confidence,
                           "subdomain": c.subdomain, "identity_key": c.identity_key, "definition": c.definition,
+                          "definitions": c.definitions, "owner": c.owner,
                           "bindings": len(c.bindings), "properties": len(c.properties)}
                          for n, c in ont.concepts.items()],
             "relationships": [{"id": r.id, "from": r.from_, "to": r.to, "verb": r.verb, "cardinality": r.cardinality,
                                "status": r.status.value, "confidence": r.confidence, "via": r.via}
                               for r in ont.relationships],
-            "metrics": [{"id": k, "label": (m.label or {}).get("en", k), "base": m.base, "status": m.status.value,
+            "metrics": [{"id": k, "label": m.label or {"en": k}, "base": m.base, "status": m.status.value,
                          "language": m.language, "expr": m.expr, "confidence": m.confidence}
                         for k, m in ont.metrics.items()],
         }
@@ -164,7 +242,7 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
     @app.get("/api/projects/{name}/graph")
     def graph(name: str) -> dict[str, Any]:
         ont = project(name).ontology()
-        return {"nodes": [{"id": n, "label": (c.label or {}).get("en", n), "status": c.status.value,
+        return {"nodes": [{"id": n, "label": c.label or {"en": n}, "status": c.status.value,
                            "subdomain": c.subdomain, "metrics": sum(m.base == n for m in ont.metrics.values())}
                           for n, c in ont.concepts.items()],
                 "edges": [{"from": r.from_, "to": r.to, "verb": r.verb, "cardinality": r.cardinality,
@@ -191,9 +269,10 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
     def review_item(name: str, body: ReviewAction) -> dict[str, Any]:
         p = project(name)
         ont = p.ontology()
-        status = {"certify": Status.certified, "reject": Status.rejected, "draft": Status.draft}.get(body.action)
+        status = {"certify": Status.certified, "reject": Status.rejected, "draft": Status.draft,
+                  "deprecate": Status.deprecated}.get(body.action)
         if status is None:
-            raise ValueError("action must be certify, reject or draft")
+            raise ValueError("action must be certify, reject, deprecate or draft")
         obj = review.set_status(ont, body.item, status)
         p.save(ont, {"action": body.action, "item": body.item, "by": body.by or "anonymous"})
         return {"status": obj.status.value, "counts": p.meta().get("counts")}
@@ -265,9 +344,84 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         p = project(name)
         ont = p.ontology()
         answer = serving.answer(ont, body.question, log_gap=body.log_gap)
+        usage.record(p.draft, answer, "web app")
         if answer.status == "gap" and body.log_gap:
             p.save(ont, {"action": "knowledge gap", "item": body.question, "by": "agent"})
         return asdict(answer)
+
+    @app.get("/api/projects/{name}/health")
+    def health(name: str) -> dict[str, Any]:
+        p = project(name)
+        return usage.health(p.ontology(), usage.load(p.draft))
+
+    @app.get("/api/projects/{name}/insights")
+    def insights(name: str) -> list[dict[str, Any]]:
+        p = project(name)
+        ont, cat = p.ontology(), p.catalog()
+        bound = {b.table.lower() for c in ont.concepts.values() for b in c.bindings}  # type: ignore[union-attr]
+        unmodelled = sorted(((a.id.split(":", 1)[1], a.properties.get("query_count", 0))
+                             for a in cat.of_kind(AssetKind.table)
+                             if a.layer != "bronze" and a.id.split(":", 1)[1] not in bound and cat.columns_of(a.id)),
+                            key=lambda x: -x[1])
+        return usage.insights(ont, usage.load(p.draft), unmodelled)
+
+    @app.patch("/api/projects/{name}/metrics/{metric}")
+    def edit_metric(name: str, metric: str, body: MetricEdit) -> dict[str, Any]:
+        p = project(name)
+        ont = p.ontology()
+        if metric not in ont.metrics:
+            raise KeyError(f"no metric {metric}")
+        m = ont.metrics[metric]
+        changed = []
+        if body.label is not None:
+            m.label = {k: v for k, v in {**(m.label or {}), **body.label}.items() if v and v.strip()} or None
+            changed.append("label")
+        if body.description is not None:
+            m.description = body.description.strip() or None
+            changed.append("description")
+        if body.synonyms is not None:
+            m.synonyms = [s.strip() for s in body.synonyms if s.strip()]
+            changed.append("synonyms")
+        if body.owner is not None:
+            m.owner = body.owner.strip() or None
+            changed.append("owner")
+        recertify = m.status == Status.certified and "description" in changed
+        if recertify:
+            m.status = Status.draft
+        p.save(ont, {"action": "edit page", "item": f"metric:{metric}", "fields": changed, "by": body.by or "anonymous"})
+        return {"metric": metric, "changed": changed, "status": m.status.value, "recertify": recertify}
+
+    @app.patch("/api/projects/{name}/concepts/{concept}")
+    def edit_page(name: str, concept: str, body: PageEdit) -> dict[str, Any]:
+        p = project(name)
+        ont = p.ontology()
+        if concept not in ont.concepts:
+            raise KeyError(f"no concept {concept}")
+        c = ont.concepts[concept]
+        changed = []
+        if body.label is not None:
+            c.label = {k: v for k, v in {**(c.label or {}), **body.label}.items() if v and v.strip()} or None
+            changed.append("label")
+        if body.definitions is not None:
+            c.definitions = {k: v for k, v in {**c.definitions, **body.definitions}.items() if v and v.strip()}
+            c.definition = c.definitions.get("en") or next(iter(c.definitions.values()), None)
+            changed.append("definition")
+        if body.synonyms is not None:
+            c.synonyms = [s.strip() for s in body.synonyms if s.strip()]
+            changed.append("synonyms")
+        if body.owner is not None:
+            c.owner = body.owner.strip() or None
+            changed.append("owner")
+        if body.subdomain is not None:
+            c.subdomain = body.subdomain.strip() or None
+            changed.append("subdomain")
+        # A certified meaning that changes must be certified again.
+        recertify = c.status == Status.certified and "definition" in changed
+        if recertify:
+            c.status = Status.draft
+        p.save(ont, {"action": "edit page", "item": f"concept:{concept}", "fields": changed,
+                     "by": body.by or "anonymous"})
+        return {"concept": concept, "changed": changed, "status": c.status.value, "recertify": recertify}
 
     @app.get("/api/projects/{name}/golden")
     def golden(name: str) -> list[dict[str, Any]]:
@@ -295,6 +449,7 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
     @app.get("/api/projects/{name}/download/{target}")
     def download(name: str, target: str) -> Response:
         p = project(name)
+        p.audit({"action": "publish", "item": target, "by": "download"})
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
             if target == "ontology":

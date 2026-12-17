@@ -32,8 +32,10 @@ def test_resolve_conflict_documents_the_loser(draft):
 
 def test_bulk_certify_respects_threshold_and_blockers(draft):
     done = review.certify_above(draft, 0.8)
-    assert "concept:Customer" in done and "concept:Branch" not in done
-    assert not any(d.startswith("metric:") for d in done)
+    assert "concept:Customer" in done and "concept:Branch" not in done          # Branch: no definition
+    assert "metric:active_customers" not in done                                # a conflict is never bulk-certified
+    assert "metric:delinquency_30_plus" in done          # documented in the French glossary: 0.85
+    assert not review.certify_above(draft, 0.99)         # nothing reaches 0.99 a second time
 
 
 def test_answers_follow_status(draft):

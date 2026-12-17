@@ -1,0 +1,17 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "ontology",
+      "description": "Keystone ontology, relative to this folder. Use an app project (keystone-workspace/<project>/draft.yaml) to see Copilot's questions in the app's Health view.",
+      "default": "examples/retail_lending.yaml"
+    }
+  ],
+  "servers": {
+    "keystone": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": ["-m", "keystone.cli", "serve", "${workspaceFolder}/${input:ontology}"]
+    }
+  }
+}

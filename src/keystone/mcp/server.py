@@ -10,7 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .. import loader, serving
+from .. import loader, serving, usage
 
 INSTRUCTIONS = (
     "Answer business questions only through these tools. Call `answer` first. If it returns "
@@ -30,50 +30,60 @@ def _server_class():
 
 def build_server(ontology_path: str | Path):
     path = Path(ontology_path)
-    ont = loader.load(path)
+    loaded = {"mtime": None, "ont": None}
+
+    def current():
+        """The ontology as it is now on disk: decisions made in the web app reach agents at once."""
+        mtime = path.stat().st_mtime
+        if loaded["mtime"] != mtime:
+            loaded.update(mtime=mtime, ont=loader.load(path))
+        return loaded["ont"]
+
+    current()  # fail at startup, not on the first question, if the file is invalid
     server = _server_class()(name="keystone", instructions=INSTRUCTIONS)
 
     @server.tool()
     def answer(question: str) -> dict[str, Any]:
         """Answer a business question from governed definitions: metric, status, SQL, sources.
         Unanswerable questions are logged as knowledge gaps instead of guessed."""
-        result = serving.answer(ont, question)
+        result = serving.answer(current(), question)
+        usage.record(path, result, "mcp")  # shows in the web app's Health view
         if result.status == "gap":
-            loader.save(ont, path, header="")
+            loader.save(current(), path, header="")
         return asdict(result)
 
     @server.tool()
     def resolve_term(text: str) -> dict[str, Any]:
         """Map a phrase (English or French, synonyms) to metrics, concepts, filter values and dimensions."""
-        return asdict(serving.resolve_term(ont, text))
+        return asdict(serving.resolve_term(current(), text))
 
     @server.tool()
     def describe(concept: str) -> dict[str, Any]:
         """Definition, owner, identity, bindings, properties, relationships and metrics of a concept."""
-        return serving.describe(ont, concept)
+        return serving.describe(current(), concept)
 
     @server.tool()
     def traverse(concept: str, max_depth: int = 3) -> list[dict[str, Any]]:
         """Concepts reachable from `concept` through many-to-one relationships, with join keys."""
-        return serving.traverse(ont, concept, max_depth)
+        return serving.traverse(current(), concept, max_depth)
 
     @server.tool()
     def get_metric(metric: str, certified_only: bool = True) -> dict[str, Any]:
         """A metric's definition, status, base concept, valid dimensions and owner."""
-        return serving.get_metric(ont, metric, certified_only)
+        return serving.get_metric(current(), metric, certified_only)
 
     @server.tool()
     def compile_query(metric: str, dimensions: list[str] | None = None,
                       filters: dict[str, str] | None = None) -> dict[str, Any]:
         """SQL against the metric's published Metric View. Ambiguous dimensions are reported, not guessed."""
-        sql, ambiguities = serving.compile_query(ont, metric, dimensions, filters)
+        sql, ambiguities = serving.compile_query(current(), metric, dimensions, filters)
         return {"sql": sql, "ambiguities": ambiguities}
 
     @server.tool()
     def report_gap(question: str, reason: str) -> dict[str, Any]:
         """Log a question the ontology could not answer, for the domain owner's queue."""
-        gap = serving.report_gap(ont, question, [], reason)
-        loader.save(ont, path, header="")
+        gap = serving.report_gap(current(), question, [], reason)
+        loader.save(current(), path, header="")
         return gap.model_dump()
 
     return server

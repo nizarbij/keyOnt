@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 
 DEFAULT_PREFIXES = (
     "dim_", "fct_", "fact_", "stg_", "int_", "vw_", "raw_", "src_", "tbl_",
@@ -36,9 +37,14 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")
 
 
+def fold(text: str) -> str:
+    """Lowercase without accents: 'Région' -> 'region', 'Prêt' -> 'pret'."""
+    return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
+
+
 def tokens(text: str) -> list[str]:
-    """Lowercase word tokens, '+' and punctuation dropped. Used for matching questions."""
-    return re.findall(r"[a-z0-9À-ſ]+", text.lower().replace("%", " pct "))
+    """Lowercase, accent-free word tokens, '+' and punctuation dropped. Used for matching questions."""
+    return re.findall(r"[a-z0-9]+", fold(text).replace("%", " pct "))
 
 
 _INVARIANT = {"series", "species", "news", "status", "analysis", "basis", "data", "metadata"}

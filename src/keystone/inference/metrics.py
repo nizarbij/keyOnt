@@ -110,7 +110,8 @@ def build_metrics(catalog: Catalog, concepts: dict[str, Concept], table_concept:
                 base=first["base"], expr=first["expr"], language=first["language"],
                 format=m0.properties.get("format_string"), owner=term.owner if term else None,
                 synonyms=sorted(({c["asset"].name for c in cands}
-                                 | {s for c in cands for s in c["asset"].properties.get("synonyms") or []})
+                                 | {s for c in cands for s in c["asset"].properties.get("synonyms") or []}
+                                 | set(term.properties.get("synonyms", []) if term else []))
                                 - {label["en"]}),
                 confidence=round(max(confidence, 0.1), 2), evidence=evidence)
         else:

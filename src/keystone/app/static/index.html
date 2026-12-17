@@ -7,49 +7,46 @@
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
-  <header class="top">
+  <div id="icons" hidden></div>
+  <aside class="side" aria-label="Navigation">
     <div class="brand"><span class="mark" aria-hidden="true">◆</span> Keystone</div>
-    <label class="sr" for="project">Project</label>
-    <select id="project" aria-label="Project"></select>
-    <button class="btn" id="connect-btn" type="button">Connect project</button>
-    <div class="grow"></div>
-    <span id="project-meta" class="muted small"></span>
-    <label class="small muted" for="reviewer">Reviewer</label>
-    <input id="reviewer" class="reviewer" placeholder="your name" autocomplete="name">
-  </header>
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-view="overview">Overview</button>
-    <button role="tab" data-view="ontology">Ontology</button>
-    <button role="tab" data-view="review">Review</button>
-    <button role="tab" data-view="governance">Governance</button>
-    <button role="tab" data-view="lineage">Lineage</button>
-    <button role="tab" data-view="ask">Ask</button>
-    <button role="tab" data-view="publish">Publish</button>
-    <button role="tab" data-view="activity">Activity</button>
-  </nav>
-  <main id="view" tabindex="-1"></main>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <span class="small muted" data-i18n="language"></span>
+      <div class="seg" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button><button type="button" data-lang="fr">FR</button>
+      </div>
+    </div>
+  </aside>
+  <div class="shell">
+    <header class="top">
+      <select id="project" aria-label="Project"></select>
+      <button class="btn" id="connect-btn" type="button"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="newProject"></span></button>
+      <span id="project-meta" class="muted small grow"></span>
+      <label class="row small muted" for="reviewer"><svg class="ic"><use href="#i-user"/></svg><span data-i18n="reviewer"></span></label>
+      <input id="reviewer" class="reviewer" autocomplete="name">
+    </header>
+    <main id="view" tabindex="-1"></main>
+  </div>
 
   <dialog id="connect">
     <form method="dialog" id="connect-form">
-      <h2>Connect a project</h2>
-      <p class="muted">Keystone reads metadata only: dbt and SQL code, Power BI models, catalog exports
-        (Unity Catalog, SQL Server, Synapse), semantic models, and business files (CSV, Excel, JSON, YAML).</p>
-      <label>Project name <input name="name" required placeholder="retail-lending"></label>
-      <fieldset>
-        <legend>Source</legend>
-        <label class="row"><input type="radio" name="mode" value="path" checked> A folder on this server</label>
-        <input name="path" id="connect-path" placeholder="C:\data\lending-repo">
-        <label class="row"><input type="radio" name="mode" value="upload"> Upload files (zip, exports, workbooks)</label>
-        <input type="file" name="files" id="connect-files" multiple>
-      </fieldset>
+      <h2 data-i18n="newProject"></h2>
+      <p class="muted small" data-i18n="newProjectHelp"></p>
+      <label><span data-i18n="projectName"></span> <input name="name" required placeholder="retail-lending"></label>
       <p id="connect-error" class="error" role="alert"></p>
       <div class="row end">
-        <button class="btn" value="cancel" type="button" id="connect-cancel">Cancel</button>
-        <button class="btn primary" id="connect-go" type="submit">Discover</button>
+        <button class="btn" type="button" id="connect-cancel" data-i18n="cancel"></button>
+        <button class="btn primary" id="connect-go" type="submit" data-i18n="newProject"></button>
       </div>
     </form>
   </dialog>
   <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/vendor/cytoscape.min.js"></script>
+  <script src="/static/vendor/layout-base.js"></script>
+  <script src="/static/vendor/cose-base.js"></script>
+  <script src="/static/vendor/cytoscape-fcose.js"></script>
+  <script src="/static/i18n.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

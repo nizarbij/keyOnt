@@ -42,18 +42,29 @@ pip install -e ".[app]"
 keystone app --open                 # http://127.0.0.1:8765, projects kept in ./keystone-workspace
 ```
 
-Connect a project (a folder on the machine, or uploaded files and zip archives), then:
+The app follows the build journey of the prototype, then serves what was built:
 
-| Screen | What it is for |
+| Step | What it is for |
 | --- | --- |
-| Overview | what discovery read, counts, certification progress, golden questions, governance summary |
-| Ontology | concept graph (neighbourhood view on large models) and concept / metric details with evidence |
-| Review | the queue: certify, reject, resolve conflicting definitions side by side, bulk certify |
-| Governance | coverage figures and ranked findings |
-| Lineage | upstream lineage and downstream impact of any table, column, measure or dashboard |
-| Ask | answer a question the way an agent would; golden questions; knowledge gaps |
-| Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
-| Activity | audit trail: every discovery run and review decision, with the reviewer's name |
+| 1 Needs | the business domain, owner, stewards and the questions the ontology must answer (they become golden questions) |
+| 2 Plug in | a Git repository (HTTPS or SSH, optional token used once and never stored), a local folder, or uploaded files and zips |
+| 3 Discover | what was found by type: SQL, dbt, Power BI, Excel, CSV, JSON, YAML; what each file yielded |
+| 4 Infer | counts, certification progress, golden questions, governance summary |
+| 5 Ontology | domain tree, interactive concept graph (Cytoscape.js; neighbourhood view on large models), editable concept and metric pages |
+| 6 Review | the queue: certify, reject, resolve conflicting definitions side by side, bulk certify |
+| 7 Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
+| Ask, Health, Insights | answer a question as an agent would; which items agents retrieve and cite; what to fix next |
+| Governance, Lineage, Activity | coverage and findings; upstream lineage and downstream impact; the audit trail with reviewer names |
+
+The interface is in English and French (switch in the sidebar, or `?lang=fr`). Concepts carry
+definitions per language, and questions can be asked in either language.
+
+### Ask from GitHub Copilot (VS Code)
+
+`.vscode/mcp.json` registers the Keystone MCP server, so Copilot Chat in agent mode can call
+`resolve_term`, `answer` and the other serving tools. Open this repository as the VS Code workspace,
+start the `keystone` server from the MCP view, and point it at an ontology, for example
+`keystone-workspace/<project>/draft.yaml`: questions Copilot asks then appear in that project's Health view.
 
 Off localhost the app does not read server folders unless `--allow-path` names them (uploads only).
 There is no login yet: run it locally or behind your own authentication.

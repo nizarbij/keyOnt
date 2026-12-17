@@ -68,7 +68,11 @@ src/keystone/
   review/         queue, certification blockers, bulk certify, conflict resolution
   compilers/      databricks, osi, owl (OWL+SKOS+SHACL), lineage (OpenLineage, graph, Mermaid)
   mcp/server.py   MCP server exposing serving.py to agents (optional dependency)
-  app/            web app: workspace.py (projects, audit trail), server.py (FastAPI), static/ (no build step)
+  i18n.py         language detection for bilingual definitions (en / fr)
+  usage.py        usage log of answers (web app and MCP): health and insights
+  app/            web app: workspace.py (journey: needs, plug in, discover; audit trail), server.py (FastAPI),
+                  static/ (no build step; i18n.js EN/FR; vendor/ Cytoscape.js + fcose, Lucide icon sprite,
+                  licences alongside; rebuild icons with scripts/build_icons.py)
 tests/            pytest, no network; inputs from examples/ and tests/fixtures/
 ```
 
