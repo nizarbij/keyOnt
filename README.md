@@ -67,6 +67,15 @@ Rediscovery keeps what people did: edited, created and deleted items, review dec
 The interface is in English and French (switch in the sidebar, or `?lang=fr`). Concepts carry
 definitions per language, and questions can be asked in either language.
 
+### Discovery agent: your own file layouts (VS Code + Copilot)
+
+Readers parse the standard formats with code. Files in a company's own layout (ingestion configs, access
+matrices, house dictionaries) are listed under **Knowledge sources**; in Copilot Chat (Agent mode), run
+`/keystone-map-layouts <project folder>` (`.github/prompts/`). Copilot sees field names and a few short example
+values, never code, and maps each layout once through the MCP tools `find_unrecognised_layouts` and `map_layout`;
+Keystone tests each mapping on the real files and saves it to `keystone.layouts.yml`. From then on, code reads
+every such file at each discovery, with no AI.
+
 ### Ask from GitHub Copilot (VS Code)
 
 `.vscode/mcp.json` registers the Keystone MCP server, so Copilot Chat in agent mode can call

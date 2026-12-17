@@ -74,7 +74,7 @@ Copilot comprend la question ; Keystone lui donne le sens gouverné.
 4. Ouvrez Copilot Chat (**Ctrl+Alt+I**), choisissez le mode **Agent**, et vérifiez dans le menu des outils que **keystone** est coché.
 5. Posez votre question, en français ou en anglais : *« Avec Keystone, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
 
-Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`. Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
+Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, et pour la découverte `find_unrecognised_layouts` et `map_layout` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
 
 ## 7. Ce que Keystone lit
 
@@ -84,6 +84,18 @@ Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`,
 - **Catalogues** : exports ou API REST Unity Catalog, exports de catalogue SQL Server / Synapse (`keystone sql-export`), modèles et vues sémantiques Snowflake, vues de métriques Databricks.
 - **Fichiers métier** : Excel, CSV, JSON, JSON Lines et YAML : glossaires et dictionnaires de données, inventaires de colonnes, tableaux de lignage, journaux de requêtes. Les en-têtes de colonnes peuvent être en français ou en anglais.
 - **Documents** : fichiers Markdown, texte et Word. Les passages qui nomment un concept ou une métrique deviennent ses **extraits de connaissance**, avec fichier et ligne.
+- **Droits d'accès (RBAC)** : rôle ou groupe, table / schéma / colonne, privilège. Chaque rôle devient une politique d'accès dans **Gouvernance**.
+
+### Vos fichiers à structure maison : l'agent de découverte
+
+Chaque entreprise a aussi des fichiers à sa propre structure : configurations d'ingestion, matrices d'accès, dictionnaires aux en-têtes maison. La découverte liste les structures qu'elle ne reconnaît pas dans **Sources de connaissance** › **Fichiers à structure maison**. GitHub Copilot fait correspondre chacune une fois, puis Keystone lit tous les fichiers de cette structure par le code :
+
+1. Dans VS Code, ouvrez Copilot Chat en mode **Agent**, avec le serveur **keystone** démarré (section 6).
+2. Lancez la commande affichée dans l'application, par exemple `/keystone-map-layouts C:\data\mon-projet`.
+3. Copilot ne voit que les noms de champs et quelques exemples de valeurs raccourcis, jamais de fichiers entiers ni de code. Il décide ce que décrit chaque structure (lignage, accès, dictionnaire, schéma, journal de requêtes, ou à ignorer) et fait correspondre ses champs. Keystone teste chaque correspondance sur les vrais fichiers et ne l'enregistre que si elle lit quelque chose.
+4. Les correspondances sont enregistrées dans `keystone.layouts.yml` à la racine du projet : relisez-le, versionnez-le dans Git. Cliquez ensuite sur **Actualiser**.
+
+Ensuite, la découverte n'a plus besoin d'IA : les mêmes structures sont lues par le code à chaque exécution, quel que soit le volume de fichiers. Vous pouvez aussi écrire `keystone.layouts.yml` à la main.
 
 ## 8. Bon à savoir
 

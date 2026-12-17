@@ -25,7 +25,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from .. import editing, loader, serving
+from .. import discovery_agent, editing, loader, serving
 from ..catalog import Catalog
 from ..discovery import discover
 from ..discovery.config import ProjectConfig
@@ -307,6 +307,8 @@ class Workspace:
         _apply_needs(ont, meta.get("needs") or {})
         loader.save(ont, project.draft)
         d.catalog.save(project.catalog_file)
+        meta.update(unrecognised=discovery_agent.report(d),
+                    layouts={sig: lay.model_dump(exclude_none=True) for sig, lay in config.layouts.items()})
         meta.update(discovered_at=now(), log=d.log, findings=result.findings, counts=counts(ont),
                     files=inventory(target))
         meta.setdefault("audit", []).append({"at": now(), "action": "discover", "by": by, "item": meta.get("source")})

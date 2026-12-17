@@ -567,7 +567,12 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
             if assets:
                 files = {s.rsplit(":", 1)[0] if s[-1:].isdigit() else s for a in assets for s in a.sources}
                 kinds.append({"kind": kind.value, "assets": len(assets), "files": len(files)})
-        return {"source": meta.get("source"), "discovered_at": meta.get("discovered_at"),
+        try:
+            folder = str(ws.source_dir(p))
+        except (ValueError, PermissionError):
+            folder = None
+        return {"source": meta.get("source"), "discovered_at": meta.get("discovered_at"), "folder": folder,
+                "unrecognised": meta.get("unrecognised") or [], "layouts": meta.get("layouts") or {},
                 "files": meta.get("files") or {}, "kinds": kinds, "log": meta.get("log") or [],
                 "documents": sorted({a.properties.get("file") for a in cat.of_kind(AssetKind.document)} - {None})}
 

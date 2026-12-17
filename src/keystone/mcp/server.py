@@ -10,7 +10,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .. import loader, serving, usage
+from .. import discovery_agent, loader, serving, usage
 
 INSTRUCTIONS = (
     "Answer business questions only through these tools. Call `answer` first. If it returns "
@@ -83,6 +83,23 @@ def build_server(ontology_path: str | Path):
         """SQL against the metric's published Metric View. Ambiguous dimensions are reported, not guessed."""
         sql, ambiguities = serving.compile_query(current(), metric, dimensions, filters)
         return {"sql": sql, "ambiguities": ambiguities}
+
+    # --- discovery agent: teach Keystone the layouts of the company's own files ---------------------
+
+    @server.tool()
+    def find_unrecognised_layouts(folder: str, include_values: bool = True) -> dict[str, Any]:
+        """Run discovery on a project folder (read-only, no AI) and list the file layouts no reader
+        recognised: their field names, a few example values and the files sharing them, with the kinds
+        and Keystone fields they can be mapped onto. Set include_values false to see field names only."""
+        return discovery_agent.inspect(folder, include_values)
+
+    @server.tool()
+    def map_layout(folder: str, signature: str, kind: str, fields: dict[str, str],
+                   note: str | None = None) -> dict[str, Any]:
+        """Map one unrecognised layout: kind (inventory, glossary, lineage, access, query_history, ignore)
+        and fields {keystone_field: field name in the file}. Keystone applies it to every file with that
+        layout, reports what it yields, and saves it to keystone.layouts.yml only if it yields something."""
+        return discovery_agent.map_layout(folder, signature, kind, fields, note, by="discovery agent (MCP)")
 
     @server.tool()
     def report_gap(question: str, reason: str) -> dict[str, Any]:

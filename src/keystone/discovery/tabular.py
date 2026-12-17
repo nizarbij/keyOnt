@@ -52,8 +52,17 @@ def norm(header: Any) -> str:
     return "_".join(text.strip().lower().replace("-", " ").replace("/", " ").split())
 
 
+def read_text(path: Path) -> str:
+    """UTF-8, or Windows-1252: what Excel writes for "CSV (semicolon)" on French and English Windows."""
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
+
+
 def _csv(path: Path) -> Iterator[RecordSet]:
-    text = path.read_text(encoding="utf-8-sig", errors="replace")
+    text = read_text(path)
     if not text.strip():
         return
     sample = text[:4096]
@@ -193,6 +202,9 @@ ALIASES = {
     "transformation": ("transformation", "rule", "regle", "logic", "mapping_rule", "job", "pipeline", "process"),
     "statement_text": ("statement_text", "query_text", "sql", "statement", "query", "requete"),
     "count": ("count", "executions", "runs", "nb"),
+    "role": ("role", "role_name", "ad_group", "security_group", "groupe_ad", "groupe", "grantee", "principal"),
+    "privilege": ("privilege", "privileges", "permission", "permissions", "access_level", "droit", "droits",
+                  "niveau_acces", "grant"),
 }
 
 
@@ -208,7 +220,7 @@ def mapping(headers: list[str]) -> dict[str, str]:
 
 
 def classify(rs: RecordSet) -> str | None:
-    """'query_history' | 'lineage' | 'glossary' | 'inventory' | None (not metadata we understand)."""
+    """'query_history' | 'lineage' | 'glossary' | 'inventory' | 'access' | None (not metadata we understand)."""
     m = mapping(rs.headers)
     if "statement_text" in m:
         return "query_history"
@@ -219,4 +231,6 @@ def classify(rs: RecordSet) -> str | None:
         return "glossary"
     if "table" in m and "column" in m and "data_type" in m:
         return "inventory"
+    if "role" in m and "table" in m:
+        return "access"
     return None

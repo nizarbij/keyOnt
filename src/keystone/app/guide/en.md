@@ -74,7 +74,7 @@ Copilot understands the question; Keystone gives it the governed meaning.
 4. Open Copilot Chat (**Ctrl+Alt+I**), choose **Agent** mode, and in the tools menu make sure **keystone** is ticked.
 5. Ask, in English or French: *"Using Keystone, what is the 30-day delinquency rate by product?"*. Allow the tool the first time.
 
-Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`. Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
+Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, and for discovery `find_unrecognised_layouts` and `map_layout` (section 7). Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
 
 ## 7. What Keystone reads
 
@@ -84,6 +84,18 @@ Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get
 - **Catalogs**: Unity Catalog exports or REST API, SQL Server / Synapse catalog exports (`keystone sql-export`), Snowflake semantic models and views, Databricks metric views.
 - **Business files**: Excel, CSV, JSON, JSON Lines and YAML: glossaries and data dictionaries, column inventories, lineage sheets, query logs. Column headers can be in English or French.
 - **Documents**: Markdown, text and Word files. Passages that name a concept or a metric become its **knowledge snippets**, with file and line.
+- **Access rights (RBAC)**: role or group, table / schema / column, privilege. Each role becomes an access policy in **Governance**.
+
+### Your own file layouts: the discovery agent
+
+Every company also has files in its own layout: ingestion configs, access matrices, dictionaries with house headers. Discovery lists the layouts it does not recognise under **Knowledge sources** › **Files in your own layouts**. GitHub Copilot maps each one once, then Keystone reads every file with that layout by code:
+
+1. In VS Code, open Copilot Chat in **Agent** mode with the **keystone** server started (section 6).
+2. Run the command shown in the app, for example `/keystone-map-layouts C:\data\my-project`.
+3. Copilot sees only field names and a few shortened example values, never whole files and never code. It decides what each layout is (lineage, access, dictionary, schema, query log, or ignore) and maps its fields. Keystone tests each mapping on the real files and saves it only if it reads something.
+4. The mappings are saved in `keystone.layouts.yml` at the root of the project: review it, keep it in Git. Then click **Refresh**.
+
+From then on discovery needs no AI: the same layouts are read by code at every run, whatever the volume of files. You can also write `keystone.layouts.yml` by hand.
 
 ## 8. Good to know
 

@@ -67,6 +67,7 @@ src/keystone/
                   unity_catalog_rest (live UC), sql_server (live Synapse / Azure SQL / SQL Server),
                   tabular + dictionary + query_history (CSV, Excel, JSON, JSON Lines, YAML)
                   documents (Markdown, text, Word passages -> knowledge snippets)
+                  layouts (the project's own file layouts mapped onto Keystone fields: keystone.layouts.yml)
   inference/      Catalog -> draft Ontology (concepts, relationships, metrics, constraints, dax_to_sql,
                   snippets: document passages naming an item become its notes)
   review/         queue, certification blockers, bulk certify, conflict resolution
@@ -75,6 +76,8 @@ src/keystone/
   editing.py      edit any item or the whole file (validated as a whole); rename follows references;
                   diff + carry_over keep people's edits and decisions on rediscovery
   i18n.py         language detection for bilingual definitions (en / fr)
+  discovery_agent.py  tools for the discovery agent (Copilot via MCP): list unrecognised layouts, test and
+                  save a mapping; the agent sees field names and short samples, never code
   usage.py        usage log of answers (web app and MCP): health, insights, 30-day coverage, contributors
   app/            web app: workspace.py (journey: needs, plug in, discover; audit trail), server.py (FastAPI),
                   static/ (no build step; i18n.js EN/FR; vendor/ Cytoscape.js + fcose, Lucide icon sprite,

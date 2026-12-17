@@ -1256,13 +1256,36 @@ async function sourcesView() {
           <ul class="list small">${s.documents.map((d) => `<li><code>${esc(d)}</code></li>`).join("") || `<li class="muted">${esc(t("noDocuments"))}</li>`}</ul></div>
       </div>
     </div>
+    ${layoutPanels(s)}
     <div class="panel"><h3>${icon("history")} ${esc(t("discoveryLog"))}</h3><pre class="small">${esc(s.log.join("\n"))}</pre></div>`;
+  if ($("#copy-agent")) $("#copy-agent").onclick = () => navigator.clipboard?.writeText($("#agent-cmd").textContent).then(() => toast(t("copied")));
   $("#src-refresh").onclick = async (ev) => {
     ev.target.closest("button").disabled = true;
     toast(t("refreshing"));
     try { await post(P("/rediscover"), {}); toast(t("saved")); await loadProjects(state.project); render(); }
     catch (e) { toast(e.message, true); ev.target.closest("button").disabled = false; }
   };
+}
+
+// The project's own file layouts: the ones not recognised yet (to map with Copilot), and those mapped.
+function layoutPanels(s) {
+  const mapped = Object.entries(s.layouts || {});
+  const waiting = s.unrecognised || [];
+  if (!mapped.length && !waiting.length) return "";
+  return `<div class="grid2">
+    <div class="panel"><h3>${icon("sparkles")} ${esc(t("layoutsWaiting"))} <span class="cnt">${waiting.length}</span></h3>
+      ${waiting.length ? `<p class="small">${esc(t("layoutsWaitingHelp"))}</p>
+        <div class="agentcmd"><code id="agent-cmd">/keystone-map-layouts ${esc(s.folder || "")}</code>
+          <button class="btn sm" id="copy-agent">${icon("check")}${esc(t("copy"))}</button></div>
+        <ul class="list small">${waiting.map((u) => `<li><b>${esc(u.files.join(", "))}</b>
+          <div class="muted">${u.headers.map((h) => `<code>${esc(h)}</code>`).join(" ")}</div></li>`).join("")}</ul>`
+        : `<p class="small muted">${esc(t("layoutsAllMapped"))}</p>`}</div>
+    <div class="panel"><h3>${icon("list-checks")} ${esc(t("layoutsMapped"))} <span class="cnt">${mapped.length}</span></h3>
+      <p class="small muted">${esc(t("layoutsMappedHelp"))}</p>
+      <table><tr><th>${esc(t("files"))}</th><th>${esc(t("type"))}</th><th>${esc(t("layoutFields"))}</th></tr>
+      ${mapped.map(([, l]) => `<tr><td class="small">${esc((l.files || []).join(", "))}${l.note ? `<div class="muted">${esc(l.note)}</div>` : ""}</td>
+        <td>${tag(t(`lk_${l.kind}`))}</td><td class="small">${Object.entries(l.fields || {}).map(([k, v]) => `<code>${esc(v)}</code> → ${esc(k)}`).join("<br>") || "—"}</td></tr>`).join("")}</table></div>
+  </div>`;
 }
 
 // --- how to use (EN / FR) --------------------------------------------------------------------------

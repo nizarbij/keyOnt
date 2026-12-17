@@ -17,12 +17,13 @@ from ..catalog import AssetKind, Catalog, EdgeKind
 from .config import ProjectConfig
 from .dbt import read_dbt
 from .ddl import read_ddl
-from .dictionary import read_glossary, read_inventory, read_lineage_mapping
+from .dictionary import read_access, read_glossary, read_inventory, read_lineage_mapping
 from .metric_views import read_metric_views
 from .powerbi import read_powerbi
 from .query_history import read_query_rows
 from .snowflake import read_snowflake
 from .tabular import TABULAR, MissingDependency, RecordSet, classify, records
+from . import layouts as _layouts
 from .documents import DOCUMENTS, is_document, read_documents
 from .unity_catalog import looks_like_export, read_export_file
 
@@ -32,7 +33,7 @@ _MAX_BYTES = 50_000_000
 # Folders of BI report layouts, not metadata: thousands of visual JSON files.
 _SKIP_DIRS = (".Report", "StaticResources", ".pbi", "node_modules")
 _SKIP_FILES = {"model.bim", "definition.pbir", "report.json", ".platform", "package.json", "package-lock.json",
-               "tsconfig.json", "keystone.yml", "keystone.yaml", "dbt_project.yml", "profiles.yml", "packages.yml"}
+               "tsconfig.json", "keystone.yml", "keystone.yaml", "keystone.layouts.yml", "dbt_project.yml", "profiles.yml", "packages.yml"}
 
 
 @dataclass
@@ -41,6 +42,8 @@ class Discovery:
     config: ProjectConfig
     catalog: Catalog
     log: list[str] = field(default_factory=list)
+    # Layouts no reader recognised and no saved mapping covers: signature -> files, headers, samples
+    unrecognised: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 def _files(root: Path, suffixes: tuple[str, ...], exclude: tuple[str, ...]) -> list[Path]:
@@ -96,7 +99,7 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
         rels = sum(1 for e in cat.edges_of(EdgeKind.references) for ev in e.evidence if "Power BI" in (ev.detail or ""))
         log(f"Power BI: {len(cat.of_kind(AssetKind.semantic_model))} model(s), {n} measures, {rels} relationships")
 
-    _business_files(root, cat, config, exclude, log)
+    _business_files(root, cat, config, exclude, log, out.unrecognised)
 
     docs = [(p, p.relative_to(root).as_posix()) for p in _files(root, DOCUMENTS, exclude)
             if is_document(p) and _visible(p.relative_to(root)) and p.stat().st_size <= 5_000_000
@@ -130,9 +133,10 @@ def _tabular_text(path: Path) -> bool:
 
 
 def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tuple[str, ...],
-                    log: Callable[[str], None]) -> None:
+                    log: Callable[[str], None], unrecognised: dict[str, dict[str, Any]] | None = None) -> None:
     """CSV, TSV, Excel, JSON, JSON Lines and YAML: inventories, lineage mappings, glossaries, query logs."""
     found: dict[str, list[tuple[str, RecordSet]]] = {}
+    unknown: list[tuple[str, RecordSet]] = []
     for path in _files(root, TABULAR, exclude):
         rel = path.relative_to(root)
         # Hidden folders hold tooling (.github workflows, .vscode), not business metadata.
@@ -146,10 +150,33 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
                 kind = classify(rs) if rs.rows else None
                 if kind:
                     found.setdefault(kind, []).append((rel.as_posix(), rs))
+                elif rs.rows and len(rs.headers) >= 2:
+                    unknown.append((rel.as_posix(), rs))
         except MissingDependency as exc:
             log(f"! {exc}")
         except Exception as exc:  # unreadable file: report and go on
             log(f"! {rel.as_posix()}: unreadable ({type(exc).__name__}: {str(exc)[:120]})")
+
+    # The project's own layouts: a saved mapping turns them into a standard kind; the rest is reported.
+    applied: dict[str, int] = {}
+    for rel, rs in unknown:
+        sig = _layouts.signature(rs)
+        layout = config.layouts.get(sig)
+        if layout is None:
+            if unrecognised is not None:
+                entry = unrecognised.setdefault(sig, {"headers": rs.headers, "files": [], "samples": _layouts.sample(rs),
+                                                      "record_sets": []})
+                entry["files"].append(rel + (rs.name[rs.name.index("#"):] if "#" in rs.name else ""))
+                entry["record_sets"].append((rel, rs))
+            continue
+        applied[sig] = applied.get(sig, 0) + 1
+        if layout.kind != "ignore":
+            found.setdefault(layout.kind, []).append((rel, _layouts.apply(rs, layout)))
+    if applied:
+        log(f"Project layouts (keystone.layouts.yml): {len(applied)} applied to {sum(applied.values())} record sets")
+    if unrecognised:
+        log(f"! {len(unrecognised)} layout(s) in {sum(len(u['files']) for u in unrecognised.values())} file(s) "
+            f"not recognised: map them with the discovery agent (Copilot) or in keystone.layouts.yml")
 
     # Only files that actually yield metadata are reported: headers alone can look alike.
     for rel, rs in found.get("inventory", []):
@@ -161,6 +188,9 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
     for rel, rs in found.get("glossary", []):
         if n := _safe(log, rs.name, lambda: read_glossary(rs, rel, cat), 0):
             log(f"Data dictionary {rs.name}: {n} terms")
+    for rel, rs in found.get("access", []):
+        if n := _safe(log, rs.name, lambda: read_access(rs, rel, cat, config.catalog), 0):
+            log(f"Access rights {rs.name}: {n} grants")
     for rel, rs in found.get("query_history", []):
         q, j = _safe(log, rs.name, lambda: read_query_rows(rs, rel, cat), (0, 0))
         if q:
