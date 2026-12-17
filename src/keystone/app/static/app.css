@@ -151,3 +151,13 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
 #toast div.err { background: var(--bad); color: #fff; }
 .spinner::after { content: "…"; animation: dots 1s steps(3, end) infinite; }
 @keyframes dots { 0% { content: "."; } 50% { content: ".."; } 100% { content: "..."; } }
+
+/* edit the model */
+.editgrid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 14px; align-items: start; }
+.editgrid > .panel { margin-top: 0; }
+@media (max-width: 900px) { .editgrid { grid-template-columns: 1fr; } }
+.editgrid .tree summary { justify-content: flex-start; }
+.editgrid .tree summary .cnt { margin-left: auto; }
+.editgrid .tree summary .btn { padding: 0 4px; min-height: 0; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+textarea.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; tab-size: 2; white-space: pre; overflow: auto; background: var(--soft); }

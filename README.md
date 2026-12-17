@@ -51,10 +51,13 @@ The app follows the build journey of the prototype, then serves what was built:
 | 3 Discover | what was found by type: SQL, dbt, Power BI, Excel, CSV, JSON, YAML; what each file yielded |
 | 4 Infer | counts, certification progress, golden questions, governance summary |
 | 5 Ontology | domain tree, interactive concept graph (Cytoscape.js; neighbourhood view on large models), editable concept and metric pages |
+| Edit model | every value of the ontology in YAML: header, concepts and properties, relationships, metrics, constraints, rules, events, actions, golden questions, notes, gaps, or the whole file; create, rename (references follow) and delete (refused while other items depend on it, unless you delete those too). Each save is validated against the whole model and recorded in Activity; editing a certified item sends it back to draft |
 | 6 Review | the queue: certify, reject, resolve conflicting definitions side by side, bulk certify |
 | 7 Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
 | Ask, Health, Insights | answer a question as an agent would; which items agents retrieve and cite; what to fix next |
 | Governance, Lineage, Activity | coverage and findings; upstream lineage and downstream impact; the audit trail with reviewer names |
+
+Rediscovery keeps what people did: edited, created and deleted items, review decisions, notes, gaps and golden questions survive a new discovery run; the rest is refreshed from the sources.
 
 The interface is in English and French (switch in the sidebar, or `?lang=fr`). Concepts carry
 definitions per language, and questions can be asked in either language.

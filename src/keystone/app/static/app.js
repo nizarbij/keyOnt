@@ -79,10 +79,10 @@ const statusColor = () => {
 
 // The journey of the prototype: from the business need to a published, certified ontology.
 const BUILD = [["needs", "target"], ["plugin", "plug"], ["discover", "search"], ["infer", "sparkles"],
-  ["ontology", "network"], ["review", "list-checks"], ["publish", "send"]];
+  ["ontology", "network"], ["editor", "file-code"], ["review", "list-checks"], ["publish", "send"]];
 const USE = [["ask", "message-circle"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
   ["lineage", "git-branch"], ["activity", "history"]];
-const STAGE_OF = { needs: "needs", plugin: "plugin", discover: "discover", infer: "infer", ontology: "infer", review: "review", publish: "publish" };
+const STAGE_OF = { needs: "needs", plugin: "plugin", discover: "discover", infer: "infer", ontology: "infer", editor: "infer", review: "review", publish: "publish" };
 
 async function loadProjects(select) {
   const projects = await api("/api/projects");
@@ -481,6 +481,7 @@ function renderConceptPage() {
   const domain = state.ont.domain;
   const actions = `
     <button class="btn sm" id="p-edit">${icon("pencil")}${esc(t("edit"))}</button>
+    <button class="btn sm" data-yaml="concepts|${esc(c.name)}">${icon("file-code")}${esc(t("allFields"))}</button>
     ${c.status !== "certified" ? `<button class="btn sm ok" data-act="certify">${icon("badge-check")}${esc(t("certify"))}</button>` : ""}
     ${c.status === "certified" ? `<button class="btn sm" data-act="deprecate">${icon("archive")}${esc(t("deprecate"))}</button>` : ""}
     ${c.status === "draft" ? `<button class="btn sm bad" data-act="reject">${icon("circle-x")}${esc(t("reject"))}</button>` : ""}`;
@@ -568,6 +569,7 @@ async function openMetric(id) {
     <div class="row" style="margin-top:10px">
       ${m.status === "draft" ? `<button class="btn sm ok" data-act="certify">${icon("badge-check")}${esc(t("certify"))}</button><button class="btn sm bad" data-act="reject">${icon("circle-x")}${esc(t("reject"))}</button>` : ""}
       ${m.status === "certified" ? `<button class="btn sm" data-act="deprecate">${icon("archive")}${esc(t("deprecate"))}</button>` : ""}
+      <button class="btn sm" data-yaml="metrics|${esc(id)}">${icon("file-code")}${esc(t("allFields"))}</button>
       <button class="btn sm" data-goto="${esc(m.base)}">${icon("network")}${esc(m.base)}</button></div>
     <dl class="meta"><dt>${esc(t("owner"))}</dt><dd>${esc(m.owner || state.ont.owner || t("unassigned"))}</dd>
       <dt>${esc(t("confidence"))}</dt><dd>${conf(m.confidence)}</dd>
@@ -586,8 +588,9 @@ const metricLabel = (id) => (state.ont.metrics.find((m) => m.id === id) || {}).l
 
 function bindPage(item) {
   $("#page").onclick = async (ev) => {
-    const el = ev.target.closest("[data-act],[data-goto],[data-m],[data-lineage],#p-edit");
+    const el = ev.target.closest("[data-act],[data-goto],[data-m],[data-lineage],[data-yaml],#p-edit");
     if (!el) return;
+    if (el.dataset.yaml) { const [section, id] = el.dataset.yaml.split("|"); go("editor", { editor: { section, id } }); return; }
     if (el.id === "p-edit") { state.editing = true; renderConceptPage(); return; }
     if (el.dataset.goto) { openConcept(el.dataset.goto, true); return; }
     if (el.dataset.m) { openMetric(el.dataset.m); return; }
@@ -864,7 +867,131 @@ async function activityView() {
     ${rows.map((r) => `<tr><td class="small">${esc((r.at || "").replace("T", " ").slice(0, 19))}</td><td>${esc(r.by || "")}</td><td>${esc(r.action)}${r.fields ? ` <span class="muted small">(${esc(r.fields.join(", "))})</span>` : ""}</td><td><code>${esc(r.item || "")}</code></td></tr>`).join("")}</table></div>`;
 }
 
-const VIEWS = { needs, plugin, discover: discoverView, infer, overview: infer, ontology, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
+// --- edit the model: any item in YAML, or the whole file ------------------------------------------
+
+const SECTIONS = ["header", "concepts", "relationships", "metrics", "constraints", "rules", "events", "actions",
+  "golden_questions", "notes", "gaps"];
+const NAMED = new Set(["concepts", "metrics", "rules", "actions", "events"]);
+const TEMPLATES = {
+  concepts: "label: {en: , fr: }\ndefinition: \ndefinitions: {en: , fr: }\nidentity_key: \nbindings: []\nproperties: {}\nsynonyms: []\nowner: \nsubdomain: \n",
+  relationships: "from: \nverb: \nto: \ncardinality: n..1\njoin: {from: , to: }\n",
+  metrics: "label: {en: , fr: }\ndescription: \nbase: \nexpr: \ngrain: []\nfilters: []\nsynonyms: []\n",
+  constraints: "concept: \nkind: not_null\ntarget: \nrule: \nseverity: error\n",
+  rules: "applies_to: \ndefinition: \nexpr: \n",
+  events: "- created\n- closed\n",
+  actions: "on: \ninputs: []\nprecondition: \napproval: \nsensitive: false\n",
+  golden_questions: "ask: \nexpect_metric: \nexpect_dimensions: []\n",
+  notes: "about: concept:\ntext: \nauthor: \n",
+  gaps: "question: \nreason: \n",
+};
+
+async function editorView() {
+  state.items = await api(P("/items"));
+  const ed = state.editor || (state.editor = { section: "source" });
+  $("#view").innerHTML = head(t("nav_editor"), t("editorHelp")) + `
+    <div class="editgrid">
+      <div class="panel">
+        <input id="ed-q" placeholder="${esc(t("search"))}" style="width:100%">
+        <div class="tree scroll" id="ed-tree" style="margin-top:8px"></div>
+      </div>
+      <div class="panel" id="ed-pane"></div>
+    </div>`;
+  $("#ed-q").oninput = drawEditTree;
+  drawEditTree();
+  openEditItem(ed);
+}
+
+function drawEditTree() {
+  const q = ($("#ed-q")?.value || "").toLowerCase();
+  const ed = state.editor;
+  const leaf = (s, it) => `<div class="leaf ${ed.section === s && ed.id === it.id && !ed.isNew ? "sel" : ""}" data-s="${esc(s)}" data-id="${esc(it.id)}">
+    ${it.status ? `<i class="dot ${esc(it.status)}"></i>` : ""}<span class="ellipsis">${esc(it.label ? L(it.label, it.id) : it.id || t("sec_header"))}</span></div>`;
+  $("#ed-tree").innerHTML = `<div class="leaf ${ed.section === "source" ? "sel" : ""}" data-s="source" style="padding-left:6px">${icon("file-code")}<b>${esc(t("wholeFile"))}</b></div>
+    ${SECTIONS.map((s) => {
+      const rows = (state.items[s] || []).filter((it) => !q || it.id.toLowerCase().includes(q) || L(it.label).toLowerCase().includes(q));
+      if (s === "header") return leaf(s, rows[0] || { id: "" });
+      return `<details ${q || ed.section === s ? "open" : ""}><summary>${esc(t(`sec_${s}`))}<span class="cnt">${rows.length}</span>
+        <button class="btn sm ghost" data-new="${esc(s)}" title="${esc(t("newItem"))}" aria-label="${esc(t("newItem"))}">${icon("plus")}</button></summary>
+        ${rows.map((it) => leaf(s, it)).join("")}</details>`;
+    }).join("")}`;
+  $("#ed-tree").onclick = (ev) => {
+    const add = ev.target.closest("[data-new]");
+    if (add) { ev.preventDefault(); openEditItem({ section: add.dataset.new, id: null, isNew: true }); return; }
+    const el = ev.target.closest(".leaf");
+    if (el) openEditItem({ section: el.dataset.s, id: el.dataset.id || "" });
+  };
+}
+
+async function openEditItem(target) {
+  state.editor = target;
+  drawEditTree();
+  const pane = $("#ed-pane");
+  const { section, id, isNew } = target;
+  let text = "", deps = [];
+  try {
+    if (section === "source") text = (await api(P("/source"))).yaml;
+    else if (isNew) text = TEMPLATES[section] || "";
+    else ({ yaml: text, dependents: deps } = await api(P(`/item?section=${encodeURIComponent(section)}&id=${encodeURIComponent(id)}`)));
+  } catch (e) { pane.innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+  const named = NAMED.has(section);
+  const title = section === "source" ? t("wholeFile") : `${t(`sec_${section}`)}${isNew ? " · " + t("newItem") : id ? " › " + id : ""}`;
+  pane.innerHTML = `
+    <div class="row"><h3 class="grow" style="margin:0">${icon(section === "source" ? "file-code" : "pencil")} ${esc(title)}</h3>
+      ${deps.length ? `<span class="small muted" title="${esc(deps.join("\n"))}">${esc(t("usedBy", { n: deps.length }))}</span>` : ""}</div>
+    <form class="form" id="ed-form">
+      ${named ? `<label>${esc(t("itemName"))}<input name="name" value="${esc(isNew ? "" : id)}" required></label>` : ""}
+      <textarea name="yaml" class="code" spellcheck="false" rows="${section === "source" ? 30 : 20}">${esc(text)}</textarea>
+      <p class="error small" id="ed-error" role="alert"></p>
+      <div class="row end">
+        ${!isNew && section !== "source" && section !== "header" ? `<button class="btn bad" type="button" id="ed-delete">${icon("trash-2")}${esc(t("del"))}</button><span class="grow"></span>` : ""}
+        <button class="btn" type="button" id="ed-revert">${esc(isNew ? t("cancel") : t("revert"))}</button>
+        <button class="btn primary" type="submit">${icon("save")}${esc(t("save"))}</button>
+      </div>
+      <p class="small muted">${esc(t("yamlHelp"))}</p>
+    </form>`;
+  const area = pane.querySelector("textarea");
+  area.onkeydown = (ev) => {
+    if (ev.key === "Tab") { ev.preventDefault(); area.setRangeText("  ", area.selectionStart, area.selectionEnd, "end"); }
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === "s") { ev.preventDefault(); $("#ed-form").requestSubmit(); }
+  };
+  $("#ed-revert").onclick = () => openEditItem(isNew ? { section: "source" } : target);
+  if ($("#ed-delete")) $("#ed-delete").onclick = () => deleteItem(section, id);
+  $("#ed-form").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    try {
+      if (section === "source") {
+        const r = await api(P("/source"), { method: "PUT", body: JSON.stringify({ yaml: f.get("yaml"), by: reviewer() }) });
+        toast(t("savedChanges", { c: r.changed.length, r: r.removed.length }));
+        state.items = await api(P("/items"));
+        return openEditItem(target);
+      }
+      const name = named ? String(f.get("name")).trim() : null;
+      const r = await api(P("/item"), { method: "PUT", body: JSON.stringify({
+        section, id: isNew ? null : id, new_id: named ? name : null, yaml: f.get("yaml"), by: reviewer() }) });
+      toast(r.recertify ? t("recertify") : named && !isNew && name !== id ? t("renamed") : t("saved"));
+      state.items = await api(P("/items"));
+      openEditItem({ section: r.section, id: r.id });
+    } catch (e) { $("#ed-error").textContent = e.message; }
+  };
+}
+
+async function deleteItem(section, id) {
+  if (!confirm(t("deleteConfirm", { item: id }))) return;
+  const url = (cascade) => P(`/item?section=${encodeURIComponent(section)}&id=${encodeURIComponent(id)}&cascade=${cascade}&by=${encodeURIComponent(reviewer())}`);
+  try {
+    let r;
+    try { r = await api(url(false), { method: "DELETE" }); } catch (e) {
+      if (e.status !== 400 || !e.message.includes("used by") || !confirm(t("deleteCascade", { msg: e.message }))) throw e;
+      r = await api(url(true), { method: "DELETE" });
+    }
+    toast(t("deletedN", { n: r.deleted.length }));
+    state.items = await api(P("/items"));
+    openEditItem({ section: "source" });
+  } catch (e) { $("#ed-error").textContent = e.message; }
+}
+
+const VIEWS = { needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
                 ask: askView, publish: publishView, activity: activityView };
 
 // --- connect -------------------------------------------------------------------------------------

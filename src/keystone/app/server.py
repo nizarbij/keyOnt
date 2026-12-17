@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .. import compilers, governance, review, serving, usage
+from .. import compilers, editing, governance, review, serving, usage
 from ..catalog import AssetKind, EdgeKind
 from ..compilers import databricks, lineage
 from ..models import Status
@@ -93,6 +93,20 @@ class PageEdit(BaseModel):
     synonyms: list[str] | None = None
     owner: str | None = None
     subdomain: str | None = None
+    by: str | None = None
+
+
+class ItemEdit(BaseModel):
+    """Any item in YAML: `id` unset creates it, `new_id` renames it (references follow)."""
+    section: str
+    id: str | None = None
+    new_id: str | None = None
+    yaml: str
+    by: str | None = None
+
+
+class SourceEdit(BaseModel):
+    yaml: str
     by: str | None = None
 
 
@@ -422,6 +436,54 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         p.save(ont, {"action": "edit page", "item": f"concept:{concept}", "fields": changed,
                      "by": body.by or "anonymous"})
         return {"concept": concept, "changed": changed, "status": c.status.value, "recertify": recertify}
+
+    # --- edit anything: one item in YAML, or the whole file -----------------------------------
+
+    @app.get("/api/projects/{name}/items")
+    def list_items(name: str) -> dict[str, Any]:
+        ont = project(name).ontology()
+        return {s: editing.listing(ont, s) for s in editing.SECTIONS}
+
+    @app.get("/api/projects/{name}/item")
+    def get_item(name: str, section: str, id: str = "") -> dict[str, Any]:
+        ont = project(name).ontology()
+        data = editing.get(ont, section, id)
+        return {"section": section, "id": id, "yaml": editing.to_yaml(data),
+                "dependents": editing.dependents(ont, section, id)}
+
+    @app.put("/api/projects/{name}/item")
+    def put_item(name: str, body: ItemEdit) -> dict[str, Any]:
+        p = project(name)
+        edit = editing.put(p.ontology(), body.section, body.id, editing.parse_yaml(body.yaml), body.new_id, body.by)
+        action = "create" if body.id is None else "rename" if body.new_id and body.new_id != body.id else "edit"
+        p.save(edit.ontology, {"action": f"{action} {body.section}", "item": edit.key, "by": body.by or "anonymous",
+                               **({"from": f"{body.section}/{body.id}"} if action == "rename" else {})})
+        section, _, item_id = edit.key.partition("/")
+        return {"section": section, "id": item_id, "recertify": edit.recertify, "counts": p.meta().get("counts")}
+
+    @app.delete("/api/projects/{name}/item")
+    def delete_item(name: str, section: str, id: str, cascade: bool = False, by: str = "anonymous") -> dict[str, Any]:
+        p = project(name)
+        ont, also = editing.delete(p.ontology(), section, id, cascade)
+        p.save(ont, {"action": f"delete {section}", "item": f"{section}/{id}", "by": by,
+                     **({"also": also} if also else {})})
+        return {"deleted": [f"{section}/{id}", *also], "counts": p.meta().get("counts")}
+
+    @app.get("/api/projects/{name}/source")
+    def get_source(name: str) -> dict[str, Any]:
+        p = project(name)
+        p.ontology()  # 409 before discovery
+        return {"yaml": p.draft.read_text(encoding="utf-8")}
+
+    @app.put("/api/projects/{name}/source")
+    def put_source(name: str, body: SourceEdit) -> dict[str, Any]:
+        p = project(name)
+        before = p.ontology()
+        ont = editing.replace_all(body.yaml)
+        changed, removed = editing.diff(before, ont)
+        p.save(ont, {"action": "edit source", "item": f"{len(changed)} changed, {len(removed)} removed",
+                     "by": body.by or "anonymous"})
+        return {"changed": sorted(changed), "removed": sorted(removed), "counts": p.meta().get("counts")}
 
     @app.get("/api/projects/{name}/golden")
     def golden(name: str) -> list[dict[str, Any]]:

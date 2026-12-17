@@ -3,7 +3,7 @@ needs -> plug in (Git repository, folder or upload) -> discover -> infer -> revi
 
 <workspace>/<project>/
   meta.json     needs (domain, team, owner, golden questions), source, discovery log, file inventory,
-                counts, audit trail of every decision
+                counts, audit trail of every decision, items people edited or deleted (kept on rediscovery)
   draft.yaml    the ontology under review (the Git-ready source of truth), once discovered
   catalog.json  the metadata graph, once discovered
   repo/         read-only shallow clone of a Git repository
@@ -25,7 +25,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-from .. import loader, serving
+from .. import editing, loader, serving
 from ..catalog import Catalog
 from ..discovery import discover
 from ..discovery.config import ProjectConfig
@@ -110,10 +110,14 @@ class Project:
         self.save_meta(meta)
 
     def save(self, ont: Ontology, action: dict[str, Any]) -> None:
-        """Persist a review decision and append it to the audit trail."""
+        """Persist a person's decision or edit, append it to the audit trail, and remember what changed."""
         with self._lock:
+            changed, removed = editing.diff(self.ontology(), ont)
             loader.save(ont, self.draft, header="")
             meta = self.meta()
+            edited, deleted = set(meta.get("edited", [])), set(meta.get("deleted", []))
+            meta["edited"] = sorted((edited | changed) - removed)
+            meta["deleted"] = sorted((deleted | removed) - changed)
             meta.setdefault("audit", []).append({"at": now(), **action})
             meta["counts"] = counts(ont)
             self.save_meta(meta)
@@ -296,6 +300,10 @@ class Workspace:
         d = discover(target, config)
         result = infer(d, config)
         ont = result.ontology
+        if project.discovered:  # rediscovery: what people decided or edited wins over the new draft
+            ont, kept = editing.carry_over(ont, project.ontology(), set(meta.get("edited", [])),
+                                           set(meta.get("deleted", [])))
+            d.log += kept
         _apply_needs(ont, meta.get("needs") or {})
         loader.save(ont, project.draft)
         d.catalog.save(project.catalog_file)
