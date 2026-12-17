@@ -103,27 +103,35 @@ L'équipe métier ouvre SharePoint ou Teams et travaille dans Keystone depuis l�
 
 **Ouvrir sur un domaine ou une vue.** Ajoutez à l'adresse `?project=<projet>&lang=fr` (ou `en`) et une vue après `#` : `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Exemple : `https://…/?project=retail-lending&lang=fr#faq`. Une page SharePoint par domaine est un bon début.
 
+**Essayez d'abord l'incorporation, sans SharePoint.** Application lancée, ouvrez `examples/sharepoint_embed_test.html` dans votre navigateur : Keystone dans une iframe, à la largeur d'une section pleine largeur SharePoint. Modifiez son `src` pour essayer un autre projet, une autre langue ou une autre vue.
+
 **Tester depuis votre poste (tunnel HTTPS dans VS Code)**
+
+`http://127.0.0.1:8765` ne peut pas être affiché dans SharePoint : l'adresse n'est pas en HTTPS, et seul votre poste la connaît. Un tunnel donne à l'application lancée une adresse HTTPS privée.
 
 1. Lancez l'application (section 1).
 2. Dans VS Code, ouvrez l'onglet **Ports** (à côté de Terminal) › **Forward a Port** › `8765`. Connectez-vous avec GitHub ou Microsoft si demandé.
-3. Copiez la **Forwarded Address** (`https://…devtunnels.ms`). Ouvrez-la une fois dans votre navigateur et cliquez sur **Continue** sur l'avertissement du tunnel.
-4. Le tunnel est **privé** : vous seul, connecté, pouvez l'ouvrir. Votre poste doit rester allumé avec l'application lancée.
+3. Copiez la **Forwarded Address**, par exemple `https://abc123-8765.euw.devtunnels.ms`. Ouvrez-la une fois dans Edge et cliquez sur **Continue** sur l'avertissement du tunnel : Keystone doit s'afficher.
+4. Gardez le tunnel **privé** : vous seul, connecté, pouvez l'ouvrir. Votre poste doit rester allumé avec l'application lancée.
 
 **SharePoint : composant Incorporer (Embed)**
 
-1. Un propriétaire du site autorise l'adresse, une fois : **Paramètres** › **Informations sur le site** › **Afficher tous les paramètres du site** › **Sécurité des champs HTML** (sous Administration de la collection de sites) › *Autoriser les collaborateurs à insérer des iframes à partir des domaines suivants* › ajoutez le domaine du tunnel ou du serveur › **OK**.
+1. Un propriétaire du site autorise l'adresse, une fois : **Paramètres** › **Informations sur le site** › **Afficher tous les paramètres du site** › **Sécurité des champs HTML** (sous Administration de la collection de sites) › *Autoriser les collaborateurs à insérer des iframes à partir des domaines suivants* › ajoutez le nom d'hôte du tunnel ou du serveur (`abc123-8765.euw.devtunnels.ms` ; s'il est refusé, `devtunnels.ms`) › **OK**. Raccourci : `https://<tenant>.sharepoint.com/sites/<site>/_layouts/15/HtmlFieldSecurity.aspx`.
 2. Sur la page : **Modifier** › **+** › **Incorporer** dans une **section pleine largeur**, pour que l'application ait de la place. Collez le code ci-dessous avec votre adresse, puis **Republiez** la page.
 
 `<iframe src="https://…/?project=retail-lending&lang=fr#domain" width="100%" height="900" style="border:0"></iframe>`
 
-Si le composant indique que l'incorporation n'est pas autorisée, le domaine n'est pas encore dans la Sécurité des champs HTML (étape 1), ou le changement n'a pas encore atteint le site.
+En cas de problème :
+
+- *L'incorporation n'est pas autorisée* : le domaine n'est pas encore dans la Sécurité des champs HTML (étape 1), ou le changement n'a pas encore atteint le site.
+- *Une erreur de connexion ou de tunnel dans le cadre* : ouvrez une fois l'adresse du tunnel dans un onglet normal (étape 3 du tunnel), puis rechargez la page SharePoint.
+- *Les tunnels de développement ou la Sécurité des champs HTML sont bloqués par l'informatique* : utilisez un lien (ci-dessous), et demandez à l'informatique d'héberger Keystone.
 
 **Sans administrateur : un lien.** Un composant **Bouton** ou **Liens rapides**, ou la navigation du site, vers la même adresse. Keystone s'ouvre dans un nouvel onglet.
 
 **Teams.** Dans un canal : **+** (Ajouter un onglet) › **SharePoint** › choisissez la page qui contient le composant Incorporer. Teams affiche la même page : aucun autre réglage.
 
-**Avant que l'équipe métier l'utilise :** le tunnel de test est pour vous. Le rendre **public** permettrait à toute personne ayant le lien de lire et de modifier l'ontologie, car Keystone n'a pas encore de connexion : le nom du **Réviseur** est saisi, pas vérifié. Pour une équipe, faites héberger Keystone par l'informatique derrière la connexion de l'entreprise (Microsoft Entra ID).
+**Avant que l'équipe métier l'utilise :** le tunnel de test est pour vous ; vos collègues ne peuvent pas l'ouvrir. Le rendre **public** permettrait à toute personne ayant le lien de lire et de modifier l'ontologie, car Keystone n'a pas encore de connexion : le nom du **Réviseur** est saisi, pas vérifié. Pour une équipe, faites héberger Keystone par l'informatique derrière la connexion de l'entreprise (Microsoft Entra ID) : l'adresse devient permanente, et le réviseur est la personne connectée.
 
 ## 9. Bon à savoir
 

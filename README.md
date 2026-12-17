@@ -42,7 +42,7 @@ pip install -e ".[app]"
 keystone app --open                 # http://127.0.0.1:8765, projects kept in ./keystone-workspace
 ```
 
-Step-by-step guide, in the app (**How to use**) and here: [English](src/keystone/app/guide/en.md) · [Français](src/keystone/app/guide/fr.md).
+Step-by-step guide, in the app (**How to use**) and here: [English](src/keystone/app/guide/en.md) · [Français](src/keystone/app/guide/fr.md). Section 8 shows the app in SharePoint (Embed web part or a link) and Teams; [examples/sharepoint_embed_test.html](examples/sharepoint_embed_test.html) tries the embed locally first.
 
 The app follows the build journey of the prototype, then serves what was built:
 

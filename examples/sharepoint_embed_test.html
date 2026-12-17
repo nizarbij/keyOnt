@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Keystone in an iframe, at the width of a SharePoint full-width section: open this file in a browser
+     while the app runs, before trying it in SharePoint. Change the src to your tunnel or server address. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embed test</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", sans-serif; background: #f3f2f1; }
+  header { background: #2b579a; color: #fff; padding: 14px 32px; font-size: 18px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 32px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #555; }
+  iframe { width: 100%; height: 900px; border: 1px solid #ddd; background: #fff; }
+</style>
+</head>
+<body>
+<header>Intranet (local test page)</header>
+<main>
+  <h1>Retail lending: data definitions</h1>
+  <p>The same iframe as the SharePoint Embed web part, at the width of a full-width section.</p>
+  <iframe src="http://127.0.0.1:8765/?project=retail-lending&amp;lang=fr#domain" title="Keystone"></iframe>
+</main>
+</body>
+</html>

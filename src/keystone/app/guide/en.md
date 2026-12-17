@@ -103,27 +103,35 @@ The business team opens SharePoint or Teams and works in Keystone there. SharePo
 
 **Open a page on a domain or a view.** Add to the address `?project=<project>&lang=fr` (or `en`) and a view after `#`: `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Example: `https://…/?project=retail-lending&lang=fr#faq`. One SharePoint page per domain is a good start.
 
+**Try the embed first, without SharePoint.** With the app running, open `examples/sharepoint_embed_test.html` in your browser: Keystone in an iframe, at the width of a SharePoint full-width section. Change its `src` to try another project, language or view.
+
 **Test from your machine (HTTPS tunnel in VS Code)**
+
+`http://127.0.0.1:8765` cannot be shown in SharePoint: it is not HTTPS, and only your machine knows it. A tunnel gives the running app a private HTTPS address.
 
 1. Start the app (section 1).
 2. In VS Code, open the **Ports** tab (next to Terminal) › **Forward a Port** › `8765`. Sign in with GitHub or Microsoft when asked.
-3. Copy the **Forwarded Address** (`https://…devtunnels.ms`). Open it once in your browser and click **Continue** on the tunnel notice.
-4. The tunnel is **private**: only you, signed in, can open it. Your computer must stay on with the app running.
+3. Copy the **Forwarded Address**, for example `https://abc123-8765.euw.devtunnels.ms`. Open it once in Edge and click **Continue** on the tunnel notice: you should see Keystone.
+4. Keep the tunnel **private**: only you, signed in, can open it. Your computer must stay on with the app running.
 
 **SharePoint: Embed web part**
 
-1. A site owner allows the address, once: **Settings** › **Site information** › **View all site settings** › **HTML Field Security** (under Site Collection Administration) › *Allow contributors to insert iframes from the following domains* › add the tunnel or server domain › **OK**.
+1. A site owner allows the address, once: **Settings** › **Site information** › **View all site settings** › **HTML Field Security** (under Site Collection Administration) › *Allow contributors to insert iframes from the following domains* › add the host name of the tunnel or server (`abc123-8765.euw.devtunnels.ms`; if it is not accepted, `devtunnels.ms`) › **OK**. Shortcut: `https://<tenant>.sharepoint.com/sites/<site>/_layouts/15/HtmlFieldSecurity.aspx`.
 2. On the page: **Edit** › **+** › **Embed** in a **full-width section**, so the app has room. Paste the code below with your address, then **Republish** the page.
 
 `<iframe src="https://…/?project=retail-lending&lang=fr#domain" width="100%" height="900" style="border:0"></iframe>`
 
-If the web part says embedding is not allowed, the domain is not in HTML Field Security yet (step 1), or the change has not reached the site yet.
+If something goes wrong:
+
+- *Embedding is not allowed*: the domain is not in HTML Field Security yet (step 1), or the change has not reached the site yet.
+- *A sign-in or tunnel error in the frame*: open the tunnel address once in a normal tab (tunnel step 3), then reload the SharePoint page.
+- *Dev tunnels or HTML Field Security are blocked by IT*: use a link (below), and ask IT to host Keystone.
 
 **Without an administrator: a link.** A **Button** or **Quick links** web part, or the site navigation, pointing to the same address. Keystone opens in a new tab.
 
 **Teams.** In a channel: **+** (Add a tab) › **SharePoint** › choose the page with the Embed web part. Teams shows the same page, so it needs no other setting.
 
-**Before the business team uses it:** the test tunnel is for you. Making it **public** would let anyone with the link read and change the ontology, because Keystone has no login yet: the **Reviewer** name is typed, not checked. For a team, have IT host Keystone behind the company login (Microsoft Entra ID).
+**Before the business team uses it:** the test tunnel is for you; colleagues cannot open it. Making it **public** would let anyone with the link read and change the ontology, because Keystone has no login yet: the **Reviewer** name is typed, not checked. For a team, have IT host Keystone behind the company login (Microsoft Entra ID): the address is then permanent, and the reviewer is the person signed in.
 
 ## 9. Good to know
 
