@@ -68,6 +68,7 @@ src/keystone/
   review/         queue, certification blockers, bulk certify, conflict resolution
   compilers/      databricks, osi, owl (OWL+SKOS+SHACL), lineage (OpenLineage, graph, Mermaid)
   mcp/server.py   MCP server exposing serving.py to agents (optional dependency)
+  app/            web app: workspace.py (projects, audit trail), server.py (FastAPI), static/ (no build step)
 tests/            pytest, no network; inputs from examples/ and tests/fixtures/
 ```
 

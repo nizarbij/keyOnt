@@ -35,6 +35,29 @@ keystone uc-export --url https://<workspace> --catalog lending     # live Unity 
 keystone sql-export --server <host> --database dw --user reader    # live Synapse / Azure SQL / SQL Server
 ```
 
+## Web app
+
+```
+pip install -e ".[app]"
+keystone app --open                 # http://127.0.0.1:8765, projects kept in ./keystone-workspace
+```
+
+Connect a project (a folder on the machine, or uploaded files and zip archives), then:
+
+| Screen | What it is for |
+| --- | --- |
+| Overview | what discovery read, counts, certification progress, golden questions, governance summary |
+| Ontology | concept graph (neighbourhood view on large models) and concept / metric details with evidence |
+| Review | the queue: certify, reject, resolve conflicting definitions side by side, bulk certify |
+| Governance | coverage figures and ranked findings |
+| Lineage | upstream lineage and downstream impact of any table, column, measure or dashboard |
+| Ask | answer a question the way an agent would; golden questions; knowledge gaps |
+| Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
+| Activity | audit trail: every discovery run and review decision, with the reviewer's name |
+
+Off localhost the app does not read server folders unless `--allow-path` names them (uploads only).
+There is no login yet: run it locally or behind your own authentication.
+
 ## What a customer gets from one discovery run
 
 | Output | Contents |

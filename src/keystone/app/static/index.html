@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keystone</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true">◆</span> Keystone</div>
+    <label class="sr" for="project">Project</label>
+    <select id="project" aria-label="Project"></select>
+    <button class="btn" id="connect-btn" type="button">Connect project</button>
+    <div class="grow"></div>
+    <span id="project-meta" class="muted small"></span>
+    <label class="small muted" for="reviewer">Reviewer</label>
+    <input id="reviewer" class="reviewer" placeholder="your name" autocomplete="name">
+  </header>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="overview">Overview</button>
+    <button role="tab" data-view="ontology">Ontology</button>
+    <button role="tab" data-view="review">Review</button>
+    <button role="tab" data-view="governance">Governance</button>
+    <button role="tab" data-view="lineage">Lineage</button>
+    <button role="tab" data-view="ask">Ask</button>
+    <button role="tab" data-view="publish">Publish</button>
+    <button role="tab" data-view="activity">Activity</button>
+  </nav>
+  <main id="view" tabindex="-1"></main>
+
+  <dialog id="connect">
+    <form method="dialog" id="connect-form">
+      <h2>Connect a project</h2>
+      <p class="muted">Keystone reads metadata only: dbt and SQL code, Power BI models, catalog exports
+        (Unity Catalog, SQL Server, Synapse), semantic models, and business files (CSV, Excel, JSON, YAML).</p>
+      <label>Project name <input name="name" required placeholder="retail-lending"></label>
+      <fieldset>
+        <legend>Source</legend>
+        <label class="row"><input type="radio" name="mode" value="path" checked> A folder on this server</label>
+        <input name="path" id="connect-path" placeholder="C:\data\lending-repo">
+        <label class="row"><input type="radio" name="mode" value="upload"> Upload files (zip, exports, workbooks)</label>
+        <input type="file" name="files" id="connect-files" multiple>
+      </fieldset>
+      <p id="connect-error" class="error" role="alert"></p>
+      <div class="row end">
+        <button class="btn" value="cancel" type="button" id="connect-cancel">Cancel</button>
+        <button class="btn primary" id="connect-go" type="submit">Discover</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

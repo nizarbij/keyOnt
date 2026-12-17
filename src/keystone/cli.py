@@ -245,6 +245,21 @@ def cmd_sql_export(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_app(a: argparse.Namespace) -> int:
+    try:
+        from .app.server import run
+    except ImportError:
+        _out('The web app needs: pip install "keystone-ontology[app]"')
+        return 1
+    _out(f"Keystone on http://{a.host}:{a.port}  (workspace: {Path(a.workspace).resolve()})")
+    if a.open:
+        import threading
+        import webbrowser
+        threading.Timer(1.5, lambda: webbrowser.open(f"http://{a.host}:{a.port}")).start()
+    run(a.workspace, a.host, a.port, [Path(p) for p in a.allow_path or []] or None)
+    return 0
+
+
 def cmd_uc_export_sql(a: argparse.Namespace) -> int:
     from .discovery.unity_catalog import export_sql
     _out(export_sql(a.catalog))
@@ -339,6 +354,14 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--print-sql", action="store_true", help="print the queries to run yourself instead")
     s.add_argument("-o", "--output", default="sql_export.json")
     s.set_defaults(fn=cmd_sql_export)
+
+    s = sub.add_parser("app", help="run the Keystone web app")
+    s.add_argument("--workspace", default="keystone-workspace", help="folder holding connected projects")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--allow-path", action="append", help="server folders the app may read (required off localhost)")
+    s.add_argument("--open", action="store_true", help="open the browser")
+    s.set_defaults(fn=cmd_app)
 
     s = sub.add_parser("uc-export-sql", help="print the read-only Unity Catalog export queries")
     s.add_argument("catalog")
