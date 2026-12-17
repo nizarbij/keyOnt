@@ -2,7 +2,8 @@
 
 These functions are the implementation behind the MCP tools (see `keystone.mcp`). Every
 answer states the metric and its status, the compiled query, and its sources. When no
-governed definition matches, the answer is a knowledge gap, never a guess.
+governed definition matches, the answer is a knowledge gap, never a guess; the one exception
+is a plain count of a concept, answered as `derived` from its identity key and labelled so.
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .models import KnowledgeGap, Ontology, Status
-from .naming import DEFAULT_SYNONYMS, singular, slug, tokens
+from .naming import DEFAULT_SYNONYMS, fold, singular, slug, tokens
 from .semantic import Dimension, dimensions, join_tree, metric_view_name
 
 STOPWORDS = {
@@ -88,11 +89,18 @@ def resolve_term(ont: Ontology, text: str) -> Resolution:
     res = Resolution()
     explained: set[str] = set()
 
+    # A concept named by the question ("agencies" -> Agency) wins over those that only share a word
+    # with it (EmployeesByAgency); partial matches are kept only when nothing matches fully.
+    full: dict[str, set[str]] = {}
+    partial: dict[str, set[str]] = {}
     for name, c in ont.concepts.items():
-        names = {w for phrase in [name, *c.synonyms, *(c.label or {}).values()] for w in _words(phrase, syn)}
-        if names & qset:
-            res.concepts.append(name)
-            explained |= names & qset
+        phrases = [set(_words(p, syn)) for p in [name, *c.synonyms, *(c.label or {}).values()]]
+        hits = {w for p in phrases for w in p} & qset
+        if hits:
+            (full if any(p and p <= qset for p in phrases) else partial)[name] = hits
+    kept = full or partial
+    res.concepts = list(kept)
+    explained |= {w for hits in kept.values() for w in hits}
 
     # Rank metrics by how much of the question they cover, then by how fully their name matches.
     # A partial name match counts only when it covers at least two words of the question.
@@ -128,7 +136,13 @@ def resolve_term(ont: Ontology, text: str) -> Resolution:
             continue
         w = syn.get(raw[i + 1], raw[i + 1])
         qualifier = concept_words.get(w) or concept_words.get(raw[i + 1])
-        if qualifier and i + 2 < len(raw) and raw[i + 2] in ont.concepts[qualifier].properties:
+        # French order: "par région de succursale" = by <property> of <concept>.
+        french = (i + 3 < len(raw) and raw[i + 2] in ("de", "du", "des", "d")
+                  and (concept_words.get(syn.get(raw[i + 3], raw[i + 3])) or concept_words.get(raw[i + 3])))
+        if french and raw[i + 1] in ont.concepts[french].properties:
+            res.dimensions.append(f"{french}.{raw[i + 1]}")
+            explained.update({raw[i + 1], raw[i + 3]})
+        elif qualifier and i + 2 < len(raw) and raw[i + 2] in ont.concepts[qualifier].properties:
             res.dimensions.append(f"{qualifier}.{raw[i + 2]}")
             explained.add(raw[i + 2])
         elif qualifier and raw[i + 1] not in all_dims:
@@ -179,7 +193,41 @@ def describe(ont: Ontology, concept: str) -> dict[str, Any]:
                        for n, p in c.properties.items()},
         "relationships": [r.id for r in ont.relationships if concept in (r.from_, r.to)],
         "metrics": [m for m, x in ont.metrics.items() if x.base == concept],
+        "notes": [{"text": n.text, "source": n.source} for n in ont.notes if n.about == f"concept:{concept}"],
+        "faq": [{"question": f.question, "answer": f.answer, "status": f.status.value}
+                for f in ont.faq if f"concept:{concept}" in f.about],
     }
+
+
+def search(ont: Ontology, text: str, limit: int = 8) -> list[dict[str, Any]]:
+    """Knowledge that mentions these words: definitions, then notes and document snippets, best first."""
+    syn = _synonyms(ont)
+    q = set(_words(text, syn))
+    if not q:
+        return []
+    found = []
+    for name, c in ont.concepts.items():
+        for lang, d in ({**c.definitions} or ({"en": c.definition} if c.definition else {})).items():
+            found.append((f"concept:{name}", "definition", d, None, lang))
+    for mid, m in ont.metrics.items():
+        if m.description:
+            found.append((f"metric:{mid}", "definition", m.description, None, None))
+    found += [(n.about, "note", n.text, n.source, None) for n in ont.notes]
+    # FAQ answers people wrote: the question counts as much as the answer when matching.
+    for f in ont.faq:
+        for lang, a in f.answer.items():
+            ask = f.question.get(lang) or f.id
+            found.append((", ".join(f.about) or "faq:", "faq", f"{ask} — {a}", f"FAQ ({f.status.value})", lang))
+    order = {"faq": 0, "definition": 1, "note": 2}
+    scored = []
+    for about, kind, body, source, lang in found:
+        words = set(_words(f"{about.split(':', 1)[-1]} {body}", syn))
+        hits = len(q & words)
+        if hits:
+            scored.append((-hits, order[kind], about, kind, body, source, lang))
+    scored.sort(key=lambda x: x[:3])
+    return [{"about": a, "kind": k, "text": b, "source": s, **({"lang": lg} if lg else {})}
+            for _, _, a, k, b, s, lg in scored[:limit]]
 
 
 def traverse(ont: Ontology, concept: str, max_depth: int = 3) -> list[dict[str, Any]]:
@@ -243,7 +291,7 @@ def compile_query(ont: Ontology, metric_id: str, dims: list[str] | None = None,
 @dataclass
 class Answer:
     question: str
-    status: str  # certified | draft | conflict | uncompiled | gap
+    status: str  # certified | draft | conflict | uncompiled | derived | gap
     message: str
     metric: str | None = None
     sql: str | None = None
@@ -259,6 +307,11 @@ def answer(ont: Ontology, question: str, log_gap: bool = True) -> Answer:
     period = _PERIOD.search(_comparisons(question).replace(" ly ", " last year "))
     base = Answer(question, "gap", "", concepts=r.concepts, filters=r.filters, dimensions=r.dimensions,
                   ambiguities=list(r.ambiguities))
+    if not r.metrics and (derived := _count_of(ont, question, r)):
+        base.status, base.sql, base.message, base.sources = derived
+        if log_gap:
+            report_gap(ont, question, r.concepts, "answered by a derived count; no governed metric")
+        return base
     if not r.metrics:
         found = f"found concept {', '.join(r.concepts)}, but no metric" if r.concepts else "no matching concept"
         owner = ont.owner or "the domain owner"
@@ -297,6 +350,51 @@ def answer(ont: Ontology, question: str, log_gap: bool = True) -> Answer:
     return base
 
 
+_COUNT = re.compile(r"\b(how many|number of|count of|count|combien|nombre d[e'u]?s?)\b", re.I)
+
+
+def _count_of(ont: Ontology, question: str, r: Resolution) -> tuple[str, str, str, list[str]] | None:
+    """'How many agencies': no metric, but the concept's identity is defined, so the count is too.
+
+    Only when the question is a plain count of one concept: any other content word ("active",
+    "churned") is a meaning the ontology does not define, and the question stays a gap.
+    """
+    if not _COUNT.search(fold(question)) or len(r.concepts) != 1 or r.unknown or r.ambiguities:
+        return None
+    name = r.concepts[0]
+    c = ont.concepts[name]
+    table = c.primary_table
+    key = c.identity_key or next((g for b in c.bindings if b.grain and len(b.grain) == 1 for g in b.grain), None)  # type: ignore[union-attr]
+    if not table or not key:
+        return None
+    column = (c.properties[key].column if key in c.properties else None) or key
+    binding = c.bindings[0]
+    where = [binding.filter] if binding.filter else []  # type: ignore[union-attr]
+    group: list[str] = []
+    for prop, value in r.filters.items():
+        if prop not in c.properties:
+            return None  # a filter on another concept needs a join: that is a metric's job
+        val = str(value).replace("'", "''")
+        where.append(f"{c.properties[prop].column or prop} = '{val}'")
+    for d in r.dimensions:
+        concept, _, prop = d.rpartition(".")
+        if (concept and concept != name) or prop not in c.properties:
+            return None
+        group.append(c.properties[prop].column or prop)
+    alias = f"{slug(name)}_count"
+    sql = f"SELECT {''.join(g + ', ' for g in group)}COUNT(DISTINCT {column}) AS {alias}\nFROM {table}"
+    if where:
+        sql += "\nWHERE " + " AND ".join(where)
+    if group:
+        sql += "\nGROUP BY " + ", ".join(group)
+    status = c.status.value if c.status == Status.certified else "draft"
+    message = (f"Derived count, not a governed metric: distinct {name}.{key} in {table}"
+               f" ({'certified' if status == 'certified' else 'draft'} concept). If '{name}' should mean something "
+               f"narrower (active, reporting this year…), {c.owner or ont.owner or 'the domain owner'} should "
+               f"certify a metric for it.")
+    return "derived", sql, message, [str(e) for e in c.evidence[:3]]
+
+
 def report_gap(ont: Ontology, question: str, concepts: list[str], reason: str) -> KnowledgeGap:
     for g in ont.gaps:
         if g.question.lower() == question.lower():
@@ -325,10 +423,12 @@ def run_golden(ont: Ontology) -> list[GoldenResult]:
         found = {d.split(".")[-1] for d in a.dimensions} | set(a.dimensions)
         dims_missing = [d for d in q.expect_dimensions
                         if d not in found and not any(d in amb for amb in a.ambiguities)]
-        if q.expect_metric is None:
+        if q.expect_gap:
             outcome = "pass" if a.status == "gap" else "wrong"
             detail = "expected a knowledge gap" if outcome == "wrong" else "correctly refused"
-        elif a.metric != q.expect_metric:
+        elif q.expect_metric is None and a.metric is None:
+            outcome, detail = "gap", a.message        # any governed metric would do: none matched
+        elif q.expect_metric is not None and a.metric != q.expect_metric:
             outcome, detail = ("gap" if a.metric is None else "wrong"), a.message
         elif missing or dims_missing:
             outcome, detail = "wrong", f"missing filters {missing or ''} dimensions {dims_missing or ''}".strip()

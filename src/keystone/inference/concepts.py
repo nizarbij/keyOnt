@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from ..catalog import Asset, Catalog, EdgeKind, fqn
 from ..discovery.config import ProjectConfig
+from ..i18n import detect_language
 from ..models import Binding, Concept, Evidence, Property, PropertyType
 from ..naming import (DEFAULT_SYNONYMS, LAYER_RANK, TEMPORAL_SUFFIXES, concept_base, concept_name, singular,
                       slug, strip_affixes, words)
@@ -289,13 +290,22 @@ def _build_one(name: str, tables: list[Asset], catalog: Catalog, config: Project
             def_ev = Evidence(source=fqn(described.id), detail="table description")
     if def_ev:
         evidence.append(def_ev)
+    # Every glossary definition is kept in its language; English is the default definition.
+    definitions: dict[str, str] = {}
+    for x in [term, *concept_terms] if term else concept_terms:
+        if x.description:
+            definitions.setdefault(detect_language(x.description), x.description)
+    if definition and not definitions:
+        definitions[detect_language(definition)] = definition
+    definition = definitions.get("en") or definition
 
     label = {"en": (term.properties.get("label_en") if term else None) or words(name)}
     label_fr = next((x.properties["label_fr"] for x in [term, *concept_terms] if x and x.properties.get("label_fr")), None)
     if label_fr:
         label["fr"] = label_fr
     own = concept_base(primary.name, config.synonyms).replace("_", " ")
-    syn = [s for s in (term.properties.get("synonyms", []) if term else []) if s.lower() != own]
+    # Synonyms from every glossary describing the concept (an English CSV and a French YAML, say).
+    syn = list(dict.fromkeys(s for x in concept_terms for s in x.properties.get("synonyms", []) if s.lower() != own))
     for t in tables:
         raw = singular(strip_affixes(t.name)).replace("_", " ")
         if raw != own and raw not in syn and raw in synonyms:
@@ -314,7 +324,7 @@ def _build_one(name: str, tables: list[Asset], catalog: Catalog, config: Project
     confidence += 0.1 if term else 0.05 if definition else 0.0
     confidence += 0.05 * min(2, len(primary.sources) - 1)
     return Concept(
-        label=label, definition=definition, identity_key=key, identity_match=match,
+        label=label, definition=definition, definitions=definitions, identity_key=key, identity_match=match,
         bindings=bindings, properties=properties, synonyms=syn, subdomain=subdomain_of(primary),
         owner=(term.owner if term else None) or primary.owner,
         confidence=round(min(confidence, 0.97), 2), evidence=evidence)

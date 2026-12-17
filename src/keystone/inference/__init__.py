@@ -12,6 +12,7 @@ from .concepts import build_concepts
 from .constraints import build_constraints
 from .metrics import build_metrics
 from .relationships import build_relationships
+from .snippets import attach as attach_snippets
 
 __all__ = ["Inference", "infer"]
 
@@ -47,4 +48,6 @@ def infer(source: Discovery | Catalog, config: ProjectConfig | None = None) -> I
     ontology = Ontology(domain=config.domain, owner=config.owner, description=config.description,
                         concepts=concepts, relationships=relationships, metrics=metrics,
                         constraints=constraints, golden_questions=golden)
+    if n := attach_snippets(catalog, ontology):
+        findings.append(f"{n} knowledge snippets from business documents attached to concepts and metrics")
     return Inference(ontology, table_concept, findings)

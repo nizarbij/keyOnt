@@ -26,14 +26,17 @@ def test_resolve_conflict_documents_the_loser(draft):
     review.resolve_conflict(draft, "active_customers", 0, by="owner", description="Txn in 90 days.")
     m = draft.metrics["active_customers"]
     assert m.status == Status.certified and "90" in m.expr and m.alternatives == []
-    assert draft.notes[0].about == "metric:active_customers" and "last_login_date" in draft.notes[0].text
+    note = next(n for n in draft.notes if n.about == "metric:active_customers")
+    assert "last_login_date" in note.text
     loader.loads(loader.dumps(draft))
 
 
 def test_bulk_certify_respects_threshold_and_blockers(draft):
     done = review.certify_above(draft, 0.8)
-    assert "concept:Customer" in done and "concept:Branch" not in done
-    assert not any(d.startswith("metric:") for d in done)
+    assert "concept:Customer" in done and "concept:Branch" not in done          # Branch: no definition
+    assert "metric:active_customers" not in done                                # a conflict is never bulk-certified
+    assert "metric:delinquency_30_plus" in done          # documented in the French glossary: 0.85
+    assert not review.certify_above(draft, 0.99)         # nothing reaches 0.99 a second time
 
 
 def test_answers_follow_status(draft):
@@ -94,3 +97,20 @@ def test_qualified_dimension_resolves_ambiguity(draft):
     assert "GROUP BY branch_region" in a.sql
     b = serving.answer(draft, "What is the 30+ day delinquency rate by customer segment?")
     assert "GROUP BY segment" in b.sql
+
+
+def test_count_of_a_concept_is_derived_not_refused():
+    ont = loader.load(REFERENCE)
+    a = serving.answer(ont, "How many branches by region?", log_gap=False)
+    assert a.status == "derived" and a.metric is None and "not a governed metric" in a.message
+    assert "COUNT(DISTINCT branch_id)" in a.sql and "GROUP BY region" in a.sql
+    assert serving.answer(ont, "combien de succursales", log_gap=False).status == "derived"
+    # a word the ontology does not define changes the meaning: still a gap, never a guess
+    assert serving.answer(ont, "how many profitable branches", log_gap=False).status == "gap"
+    assert serving.answer(ont, "branches", log_gap=False).status == "gap"  # not a count question
+
+
+def test_exact_concept_wins_over_partial_names():
+    ont = loader.load(REFERENCE)
+    ont.concepts["BranchOpeningHours"] = ont.concepts["Branch"].model_copy(update={"label": None, "synonyms": []})
+    assert serving.resolve_term(ont, "how many branches").concepts == ["Branch"]

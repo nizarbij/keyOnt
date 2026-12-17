@@ -3,7 +3,7 @@
 The eight layers map to fields of `Ontology`:
 1 concepts/properties, 2 identity + bindings, 3 metrics, 4 constraints + rules,
 5 events + actions, 6 notes (knowledge), 7 governance (status, owner, version, evidence),
-8 golden questions + knowledge gaps (serving and observability).
+8 golden questions + knowledge gaps (serving and observability), and the FAQ people write about the data.
 """
 from __future__ import annotations
 
@@ -95,6 +95,8 @@ class Binding(_Strict):
 class Concept(_Governed):
     label: Label | None = None
     definition: str | None = None
+    definitions: Label = Field({}, description="Definition per language, e.g. {en: ..., fr: ...}; "
+                                                "`definition` is the default (English when known)")
     parent: str | None = None
     identity_key: str | None = None
     identity_match: list[str] = Field([], description="Attributes used to match records across systems")
@@ -217,9 +219,28 @@ class ContextNote(_Strict):
 
 # --- Layer 8: serving and observability -----------------------------------------------------
 
+class FaqEntry(_Governed):
+    """A question people ask about the data, answered by someone who knows; in one language or both."""
+    question: Label
+    answer: Label
+    about: list[str] = Field([], description="Items it concerns, e.g. concept:Loan, metric:delinquency_30_plus")
+    author: str | None = None
+
+    @model_validator(mode="after")
+    def _not_empty(self) -> FaqEntry:
+        if not any(v.strip() for v in self.question.values()) or not any(v.strip() for v in self.answer.values()):
+            raise ValueError("a FAQ entry needs a question and an answer, in at least one language")
+        return self
+
+    @property
+    def id(self) -> str:
+        return self.question.get("en") or next(iter(self.question.values()))
+
+
 class GoldenQuestion(_Strict):
     ask: str
-    expect_metric: str | None = None
+    expect_metric: str | None = Field(None, description="The metric that must answer; unset: any certified metric")
+    expect_gap: bool = Field(False, description="True: no governed definition exists, the question must be refused")
     expect_concepts: list[str] = []
     expect_filters: dict[str, Any] = {}
     expect_dimensions: list[str] = []
@@ -252,6 +273,7 @@ class Ontology(_Strict):
     notes: list[ContextNote] = []
     golden_questions: list[GoldenQuestion] = []
     gaps: list[KnowledgeGap] = []
+    faq: list[FaqEntry] = []
 
     @model_validator(mode="after")
     def _references(self) -> Ontology:
@@ -309,6 +331,11 @@ class Ontology(_Strict):
         for q in self.golden_questions:
             if q.expect_metric and q.expect_metric not in self.metrics:
                 out.append(f"golden question '{q.ask}': expected metric {q.expect_metric} does not exist")
+        for f in self.faq:
+            for ref in f.about:
+                kind, _, name = ref.partition(":")
+                if name not in (self.metrics if kind == "metric" else self.concepts):
+                    out.append(f"FAQ '{f.id}': about {ref}, which does not exist")
         for g in self.gaps:
             if g.status == "open":
                 out.append(f"knowledge gap: '{g.question}' ({g.reason})")

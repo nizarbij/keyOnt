@@ -1,0 +1,140 @@
+# How to use Keystone
+
+> Keystone builds your company's ontology from what your teams already have: SQL and dbt code, Power BI models, catalog exports, Excel and CSV dictionaries, JSON and YAML files, and business documents. It reads **metadata only**: it never copies or reads data rows.
+
+The ontology is the shared meaning of your data: business **concepts** (Customer, Loan, Branch), their **relationships**, governed **metrics** (Delinquency 30+), the **tables** behind them, and the **definitions**, in English and French. People review and certify it; agents (GitHub Copilot, Claude, Genie) use it to answer questions without guessing.
+
+## 1. Start
+
+1. In a terminal, from the `keyOnt` folder: `.venv\Scripts\keystone app --open`
+2. The app opens at `http://127.0.0.1:8765`. Projects are saved in `keyOnt\keystone-workspace`.
+3. Bottom left: choose **EN** or **FR**. Top right: type your name in **Reviewer**. Every decision is recorded under it in **Activity**.
+
+There is no login yet: run the app on your machine, or behind your company's authentication.
+
+## 2. Build a domain, step by step
+
+One project is one business domain (retail lending, payments, HR…). The left menu follows the steps; a check mark shows the steps already done.
+
+| Step | What you do |
+| --- | --- |
+| 1 Business needs | Name the domain, its owner (the person who certifies definitions) and the questions the business asks. Each question becomes a **golden question**: a test the ontology must pass. |
+| 2 Plug in | Choose where the team's files are: a **Git repository** (URL, optional branch, read-only token for private repositories, used once and never stored), a **local folder**, or **uploaded files** (zip archives, exports, workbooks). |
+| 3 Discover | Click **Run discovery**. Keystone reads every file and shows what it recognised, by type. |
+| 4 Infer | The draft ontology: counts, certification progress, golden questions, governance summary. |
+| 5 Ontology | The domain tree on the left, the interactive graph in the middle, the page of the selected concept on the right. Click a concept to open it, double-click to centre on it, hover to see its links. |
+| 6 Edit model | Change any value: one item at a time, or the whole file (YAML). See section 4. |
+| 7 Review | The queue of items to check, most important first. **Certify**, **Reject**, resolve conflicting definitions side by side, or certify in bulk everything above a confidence level. |
+| 8 Publish | Download what was built: Databricks metric views, OSI semantic model, OWL/SHACL, lineage (OpenLineage, Mermaid). |
+
+## 3. Every day
+
+- **Home**: every domain of the company as a circle, sized by the questions it answered in the last 30 days. Draft domains are not published yet. On the right, **Coverage**: how many questions needed the ontology and how many used it, day by day, and the **top contributors** (owners whose definitions answer questions).
+- **Domain**: the domain at the centre, with its concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets around it. Click a spoke to see the list. On the right: the description (click **Edit** to write it), questions that *retrieved* this domain versus those that *cited* it, and the review queue.
+- **Ask**: ask a question as an agent would, in English or French. The answer shows its status (below), the SQL, and its sources.
+- **FAQ**: the questions your team keeps asking about the data, with answers written by people who know, in English and/or French. **Add a question**, link it to the concepts and metrics it concerns, save it as a draft or certify it. Questions Keystone could not answer wait on the right: **Answer** one and it is closed. From **Ask**, a refused question has an **Answer it in the FAQ** button. Agents get FAQ answers with the definitions, marked certified or draft.
+- **Health**: which concepts and metrics agents look up, and which they actually cite.
+- **Insights**: what to fix next, ranked by the number of questions it would help.
+- **Governance**: coverage figures (owners, definitions, personal data, tests) and findings.
+- **Lineage**: where a table, column or measure comes from, and what depends on it.
+- **Knowledge sources**: every asset discovery found, by kind and file, the documents read, and the discovery log. **Refresh** runs discovery again.
+- **Activity**: who did what, and when.
+
+## 4. Edit anything
+
+- On a concept page, **Edit** opens a short form: names and definitions in English and French, synonyms, owner, subdomain.
+- **All fields** (on a concept or metric page), or the **Edit model** step, opens the item in YAML. Every section is there: header, concepts and their properties, relationships, metrics, constraints, rules, events, actions, golden questions, notes, knowledge gaps. **+** creates an item; **Whole file (YAML)** edits everything at once.
+- Tab indents, **Ctrl+S** saves.
+- Each save is checked against the whole model: a relationship to a concept that does not exist is refused, with the reason.
+- **Renaming** a concept or a metric updates every reference to it.
+- **Deleting** an item others depend on lists them first, and asks before deleting them too.
+- Changing a **certified** item sends it back to draft: it must be certified again.
+- **Your work is kept when discovery runs again**: edits, created and deleted items, review decisions, golden questions and knowledge gaps. Snippets taken from documents are refreshed from the documents.
+
+## 5. Answer statuses
+
+| Status | Meaning |
+| --- | --- |
+| certified | Answered with a certified metric: safe to use. |
+| draft | Answered with a metric not certified yet: check it first. |
+| derived | A plain count of one concept ("how many branches"), from its identity key. Not a governed metric: certify one if the word should mean something narrower (active, open…). |
+| conflict | Several definitions exist; the owner must choose one in **Review**. |
+| not compiled | The metric is defined in DAX or another language Keystone has not translated to SQL yet. |
+| gap | Nothing governed answers the question. Keystone does not guess: the question is logged for the domain owner. |
+
+Keystone answers with the **definition and the SQL**, not the number: it never reads your data. Run the SQL in your warehouse (Databricks, Snowflake, SQL Server…), or let an agent with database access run it.
+
+## 6. Ask from GitHub Copilot in VS Code
+
+Copilot understands the question; Keystone gives it the governed meaning.
+
+1. Open the folder that contains `keyOnt` in VS Code. The file `.vscode/mcp.json` declares the **keystone** server.
+2. Open `.vscode/mcp.json` and click **Start** above `"keystone"`, or press **Ctrl+Shift+P** and run **MCP: List Servers** › **keystone** › **Start Server**.
+3. Trust the server when asked. Then give the ontology to use, relative to `keyOnt`: press Enter for the demo (`examples/retail_lending.yaml`) or type a project's file, for example `keystone-workspace/retail-lending/draft.yaml`.
+4. Open Copilot Chat (**Ctrl+Alt+I**), choose **Agent** mode, and in the tools menu make sure **keystone** is ticked.
+5. Ask, in English or French: *"Using Keystone, what is the 30-day delinquency rate by product?"*. Allow the tool the first time.
+
+Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, and for discovery `find_unrecognised_layouts` and `map_layout` (section 7). Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
+
+## 7. What Keystone reads
+
+- **dbt**: models, sources, tests, documentation, semantic layer (metrics, entities).
+- **SQL code**: DDL for Synapse / SQL Server (T-SQL), Snowflake and Databricks, including comments, masking and row-level security policies, and lineage from `CREATE TABLE … AS SELECT`. Live catalog exports add view and stored-procedure lineage.
+- **Power BI**: TMDL and model.bim (tables, relationships, measures, security roles).
+- **Catalogs**: Unity Catalog exports or REST API, SQL Server / Synapse catalog exports (`keystone sql-export`), Snowflake semantic models and views, Databricks metric views.
+- **Business files**: Excel, CSV, JSON, JSON Lines and YAML: glossaries and data dictionaries, column inventories, lineage sheets, query logs. Column headers can be in English or French.
+- **Documents**: Markdown, text and Word files. Passages that name a concept or a metric become its **knowledge snippets**, with file and line.
+- **Access rights (RBAC)**: role or group, table / schema / column, privilege. Each role becomes an access policy in **Governance**.
+
+### Your own file layouts: the discovery agent
+
+Every company also has files in its own layout: ingestion configs, access matrices, dictionaries with house headers. Discovery lists the layouts it does not recognise under **Knowledge sources** › **Files in your own layouts**. GitHub Copilot maps each one once, then Keystone reads every file with that layout by code:
+
+1. In VS Code, open Copilot Chat in **Agent** mode with the **keystone** server started (section 6).
+2. Run the command shown in the app, for example `/keystone-map-layouts C:\data\my-project`.
+3. Copilot sees only field names and a few shortened example values, never whole files and never code. It decides what each layout is (lineage, access, dictionary, schema, query log, or ignore) and maps its fields. Keystone tests each mapping on the real files and saves it only if it reads something.
+4. The mappings are saved in `keystone.layouts.yml` at the root of the project: review it, keep it in Git. Then click **Refresh**.
+
+From then on discovery needs no AI: the same layouts are read by code at every run, whatever the volume of files. You can also write `keystone.layouts.yml` by hand.
+
+## 8. Show it in SharePoint or Teams
+
+The business team opens SharePoint or Teams and works in Keystone there. SharePoint pages are HTTPS, so Keystone must be reachable over **HTTPS**: in production, hosted by IT behind the company login; for a test, through a tunnel from your machine (below).
+
+**Open a page on a domain or a view.** Add to the address `?project=<project>&lang=fr` (or `en`) and a view after `#`: `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Example: `https://…/?project=retail-lending&lang=fr#faq`. One SharePoint page per domain is a good start.
+
+**Try the embed first, without SharePoint.** With the app running, open `examples/sharepoint_embed_test.html` in your browser: Keystone in an iframe, at the width of a SharePoint full-width section. Change its `src` to try another project, language or view.
+
+**Test from your machine (HTTPS tunnel in VS Code)**
+
+`http://127.0.0.1:8765` cannot be shown in SharePoint: it is not HTTPS, and only your machine knows it. A tunnel gives the running app a private HTTPS address.
+
+1. Start the app (section 1).
+2. In VS Code, open the **Ports** tab (next to Terminal) › **Forward a Port** › `8765`. Sign in with GitHub or Microsoft when asked.
+3. Copy the **Forwarded Address**, for example `https://abc123-8765.euw.devtunnels.ms`. Open it once in Edge and click **Continue** on the tunnel notice: you should see Keystone.
+4. Keep the tunnel **private**: only you, signed in, can open it. Your computer must stay on with the app running.
+
+**SharePoint: Embed web part**
+
+1. A site owner allows the address, once: **Settings** › **Site information** › **View all site settings** › **HTML Field Security** (under Site Collection Administration) › *Allow contributors to insert iframes from the following domains* › add the host name of the tunnel or server (`abc123-8765.euw.devtunnels.ms`; if it is not accepted, `devtunnels.ms`) › **OK**. Shortcut: `https://<tenant>.sharepoint.com/sites/<site>/_layouts/15/HtmlFieldSecurity.aspx`.
+2. On the page: **Edit** › **+** › **Embed** in a **full-width section**, so the app has room. Paste the code below with your address, then **Republish** the page.
+
+`<iframe src="https://…/?project=retail-lending&lang=fr#domain" width="100%" height="900" style="border:0"></iframe>`
+
+If something goes wrong:
+
+- *Embedding is not allowed*: the domain is not in HTML Field Security yet (step 1), or the change has not reached the site yet.
+- *A sign-in or tunnel error in the frame*: open the tunnel address once in a normal tab (tunnel step 3), then reload the SharePoint page.
+- *Dev tunnels or HTML Field Security are blocked by IT*: use a link (below), and ask IT to host Keystone.
+
+**Without an administrator: a link.** A **Button** or **Quick links** web part, or the site navigation, pointing to the same address. Keystone opens in a new tab.
+
+**Teams.** In a channel: **+** (Add a tab) › **SharePoint** › choose the page with the Embed web part. Teams shows the same page, so it needs no other setting.
+
+**Before the business team uses it:** the test tunnel is for you; colleagues cannot open it. Making it **public** would let anyone with the link read and change the ontology, because Keystone has no login yet: the **Reviewer** name is typed, not checked. For a team, have IT host Keystone behind the company login (Microsoft Entra ID): the address is then permanent, and the reviewer is the person signed in.
+
+## 9. Good to know
+
+- The ontology of a project is the file `keystone-workspace/<project>/draft.yaml`: readable, and ready to keep in Git.
+- `keystone golden <file>` runs the golden questions and fails unless all pass: use it in CI before publishing.
+- Keystone refuses rather than guesses: a question it cannot answer from governed definitions is a knowledge gap, never an invented number.

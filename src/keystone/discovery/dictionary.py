@@ -4,7 +4,8 @@ inventories and lineage mapping sheets, from CSV, Excel, JSON or YAML (see `tabu
 - glossary / dictionary: a row describes a table (concept), a column (attribute) or a metric
   (no table): labels in English and French, definition, synonyms, classification, unit, owner;
 - inventory: table, column, data type, nullability (an exported schema);
-- lineage mapping: source table (and column) -> target table (and column), with the rule.
+- lineage mapping: source table (and column) -> target table (and column), with the rule;
+- access (RBAC): a role or group may read or write a table, a whole schema, or a column.
 """
 from __future__ import annotations
 
@@ -129,5 +130,41 @@ def read_lineage_mapping(rs: RecordSet, rel: str, catalog: Catalog, default_db: 
             catalog.add_column(d_fqn, get("target_column"), SOURCE)
             catalog.link(column_id(d_fqn, get("target_column")), column_id(s_fqn, get("source_column")),
                          EdgeKind.derives_from, ev)
+        count += 1
+    return count
+
+
+def read_access(rs: RecordSet, rel: str, catalog: Catalog, default_db: str | None = None) -> int:
+    """Access rights: each role becomes an access policy that secures the tables (or columns) it may use.
+
+    A schema name grants every known table of that schema. Returns the number of grants read."""
+    m = mapping(rs.headers)
+    count = 0
+    for row, line in zip(rs.rows, rs.lines or [None] * len(rs.rows)):
+        get = _getter(row, m)
+        role, target = get("role"), get("table")
+        if not role or not target:
+            continue
+        tid = _table(catalog, target, default_db)
+        prefix = target.lower().replace("[", "").replace("]", "") + "."
+        tables = [tid] if tid else [a.id for a in catalog.of_kind(AssetKind.table)
+                                    if a.id.split(":", 1)[1].startswith(prefix) or
+                                    a.id.split(":", 1)[1].split(".", 1)[-1].startswith(prefix)]
+        if not tables:
+            continue
+        privilege = get("privilege")
+        ev = Evidence(source=rel, line=line, detail=f"access: {role}" + (f" {privilege}" if privilege else ""))
+        pid = f"policy:role:{slug(role)}"
+        policy = catalog.add(Asset(id=pid, kind=AssetKind.policy, name=role, properties={"type": "access_role"},
+                                   evidence=[ev]), SOURCE)
+        privileges = set(policy.properties.get("privileges", [])) | ({privilege} if privilege else set())
+        policy.properties["privileges"] = sorted(privileges)
+        for t in tables:
+            column = get("column")
+            if column:
+                col = catalog.add_column(t.split(":", 1)[1], column, SOURCE)
+                catalog.link(pid, col.id, EdgeKind.secures, ev)
+            else:
+                catalog.link(pid, t, EdgeKind.secures, ev)
         count += 1
     return count

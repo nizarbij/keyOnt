@@ -25,7 +25,9 @@ Full product proposal: `docs/proposal.md`. Clickable demo of the end-to-end flow
 - **Every inferred item keeps its evidence** (source file and line, test, catalog object or
   query count) and a confidence score between 0 and 1.
 - **Refuse rather than guess.** Agents get a knowledge gap or an explicit ambiguity, never an
-  invented metric or a silently chosen dimension.
+  invented metric or a silently chosen dimension. One labelled exception: a plain count of one
+  concept ("how many agencies") is answered as `derived` (distinct identity key on its primary
+  binding), because the reviewed identity already defines it; any other word keeps it a gap.
 - **Tested meaning.** Golden questions (business questions with expected metric and
   filters) run in CI on every change (`keystone golden` exits 1 unless all pass).
 - **Read-only by default.** Discovery never copies data rows; only metadata. Writes to a
@@ -64,10 +66,22 @@ src/keystone/
                   ddl (Synapse/T-SQL, Snowflake, Databricks DDL, masking and RLS policies),
                   unity_catalog_rest (live UC), sql_server (live Synapse / Azure SQL / SQL Server),
                   tabular + dictionary + query_history (CSV, Excel, JSON, JSON Lines, YAML)
-  inference/      Catalog -> draft Ontology (concepts, relationships, metrics, constraints, dax_to_sql)
+                  documents (Markdown, text, Word passages -> knowledge snippets)
+                  layouts (the project's own file layouts mapped onto Keystone fields: keystone.layouts.yml)
+  inference/      Catalog -> draft Ontology (concepts, relationships, metrics, constraints, dax_to_sql,
+                  snippets: document passages naming an item become its notes)
   review/         queue, certification blockers, bulk certify, conflict resolution
   compilers/      databricks, osi, owl (OWL+SKOS+SHACL), lineage (OpenLineage, graph, Mermaid)
   mcp/server.py   MCP server exposing serving.py to agents (optional dependency)
+  editing.py      edit any item or the whole file (validated as a whole); rename follows references;
+                  diff + carry_over keep people's edits and decisions on rediscovery
+  i18n.py         language detection for bilingual definitions (en / fr)
+  discovery_agent.py  tools for the discovery agent (Copilot via MCP): list unrecognised layouts, test and
+                  save a mapping; the agent sees field names and short samples, never code
+  usage.py        usage log of answers (web app and MCP): health, insights, 30-day coverage, contributors
+  app/            web app: workspace.py (journey: needs, plug in, discover; audit trail), server.py (FastAPI),
+                  static/ (no build step; i18n.js EN/FR; vendor/ Cytoscape.js + fcose, Lucide icon sprite,
+                  licences alongside; rebuild icons with scripts/build_icons.py)
 tests/            pytest, no network; inputs from examples/ and tests/fixtures/
 ```
 

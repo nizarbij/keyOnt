@@ -10,3 +10,4 @@ draft.yaml
 demo/
 keystone-workspace/
 *.log
+usage.jsonl

@@ -1,0 +1,140 @@
+# Guide d'utilisation de Keystone
+
+> Keystone construit l'ontologie de votre entreprise à partir de ce que vos équipes ont déjà : code SQL et dbt, modèles Power BI, exports de catalogues, dictionnaires Excel et CSV, fichiers JSON et YAML, et documents métier. Il ne lit **que des métadonnées** : il ne copie ni ne lit jamais les lignes de données.
+
+L'ontologie, c'est le sens partagé de vos données : les **concepts** métier (Client, Prêt, Succursale), leurs **relations**, les **métriques** gouvernées (taux de retard 30 jours+), les **tables** qui les portent, et les **définitions**, en français et en anglais. Des personnes la révisent et la certifient ; les agents (GitHub Copilot, Claude, Genie) l'utilisent pour répondre aux questions sans deviner.
+
+## 1. Démarrer
+
+1. Dans un terminal, depuis le dossier `keyOnt` : `.venv\Scripts\keystone app --open`
+2. L'application s'ouvre sur `http://127.0.0.1:8765`. Les projets sont enregistrés dans `keyOnt\keystone-workspace`.
+3. En bas à gauche : choisissez **FR** ou **EN**. En haut à droite : saisissez votre nom dans **Réviseur**. Chaque décision est enregistrée sous ce nom dans **Activité**.
+
+Il n'y a pas encore d'authentification : utilisez l'application sur votre poste, ou derrière l'authentification de votre entreprise.
+
+## 2. Construire un domaine, étape par étape
+
+Un projet correspond à un domaine métier (prêts aux particuliers, paiements, RH…). Le menu de gauche suit les étapes ; une coche indique celles déjà faites.
+
+| Étape | Ce que vous faites |
+| --- | --- |
+| 1 Besoins métier | Nommez le domaine, son responsable (la personne qui certifie les définitions) et les questions que pose le métier. Chaque question devient une **question de référence** : un test que l'ontologie doit réussir. |
+| 2 Connexion | Indiquez où sont les fichiers de l'équipe : un **dépôt Git** (URL, branche facultative, jeton en lecture seule pour un dépôt privé, utilisé une fois et jamais conservé), un **dossier local**, ou des **fichiers téléversés** (archives zip, exports, classeurs). |
+| 3 Découverte | Cliquez sur **Lancer la découverte**. Keystone lit chaque fichier et montre ce qu'il a reconnu, par type. |
+| 4 Inférence | Le brouillon d'ontologie : volumes, avancement de la certification, questions de référence, synthèse de gouvernance. |
+| 5 Ontologie | L'arborescence du domaine à gauche, le graphe interactif au centre, la page du concept sélectionné à droite. Cliquez sur un concept pour l'ouvrir, double-cliquez pour centrer le graphe dessus, survolez-le pour voir ses liens. |
+| 6 Modifier le modèle | Changez n'importe quelle valeur : élément par élément, ou le fichier entier (YAML). Voir la section 4. |
+| 7 Révision | La file des éléments à vérifier, les plus importants d'abord. **Certifier**, **Rejeter**, trancher entre des définitions en conflit côte à côte, ou certifier en lot tout ce qui dépasse un seuil de confiance. |
+| 8 Publication | Téléchargez le résultat : vues de métriques Databricks, modèle sémantique OSI, OWL/SHACL, lignage (OpenLineage, Mermaid). |
+
+## 3. Au quotidien
+
+- **Accueil** : chaque domaine de l'entreprise sous forme de cercle, dimensionné selon les questions auxquelles il a répondu ces 30 derniers jours. Les domaines en brouillon ne sont pas encore publiés. À droite, la **couverture** : combien de questions avaient besoin de l'ontologie et combien l'ont utilisée, jour par jour, et les **principaux contributeurs** (les responsables dont les définitions répondent aux questions).
+- **Domaine** : le domaine au centre, entouré de ses concepts, métriques, vues de métriques, extraits de connaissance, agents, éléments certifiés et autres actifs. Cliquez sur une branche pour voir la liste. À droite : la description (cliquez sur **Modifier** pour l'écrire), les questions qui ont *consulté* ce domaine et celles qui l'ont *cité*, et la file de révision.
+- **Questions** : posez une question comme le ferait un agent, en français ou en anglais. La réponse indique son statut (ci-dessous), le SQL et ses sources.
+- **FAQ** : les questions que votre équipe pose sans cesse sur les données, avec la réponse de ceux qui savent, en français et/ou en anglais. **Ajouter une question**, la relier aux concepts et métriques concernés, l'enregistrer en brouillon ou la certifier. Les questions auxquelles Keystone n'a pas su répondre attendent à droite : **Répondre** à l'une d'elles la clôt. Depuis **Questions**, une question refusée propose **Y répondre dans la FAQ**. Les agents reçoivent les réponses de la FAQ avec les définitions, marquées certifiées ou brouillon.
+- **Santé** : les concepts et métriques que les agents consultent, et ceux qu'ils citent vraiment.
+- **Recommandations** : ce qu'il faut corriger ensuite, classé selon le nombre de questions concernées.
+- **Gouvernance** : indicateurs de couverture (responsables, définitions, données personnelles, tests) et constats.
+- **Lignage** : d'où viennent une table, une colonne ou une mesure, et ce qui en dépend.
+- **Sources de connaissance** : chaque actif trouvé par la découverte, par type et par fichier, les documents lus et le journal de découverte. **Actualiser** relance la découverte.
+- **Activité** : qui a fait quoi, et quand.
+
+## 4. Tout modifier
+
+- Sur la page d'un concept, **Modifier** ouvre un formulaire court : noms et définitions en français et en anglais, synonymes, responsable, sous-domaine.
+- **Tous les champs** (sur la page d'un concept ou d'une métrique), ou l'étape **Modifier le modèle**, ouvre l'élément en YAML. Toutes les sections y sont : en-tête, concepts et leurs propriétés, relations, métriques, contraintes, règles, événements, actions, questions de référence, notes, lacunes de connaissance. **+** crée un élément ; **Fichier entier (YAML)** modifie tout d'un coup.
+- Tab indente, **Ctrl+S** enregistre.
+- Chaque enregistrement est vérifié sur tout le modèle : une relation vers un concept qui n'existe pas est refusée, avec la raison.
+- **Renommer** un concept ou une métrique met à jour toutes ses références.
+- **Supprimer** un élément dont d'autres dépendent les liste d'abord, et demande avant de les supprimer aussi.
+- Modifier un élément **certifié** le repasse en brouillon : il faut le certifier à nouveau.
+- **Votre travail est conservé quand la découverte est relancée** : modifications, éléments créés et supprimés, décisions de révision, questions de référence et lacunes. Les extraits tirés des documents sont actualisés à partir des documents.
+
+## 5. Statuts des réponses
+
+| Statut | Signification |
+| --- | --- |
+| certifié | Réponse fondée sur une métrique certifiée : utilisable telle quelle. |
+| brouillon | Réponse fondée sur une métrique pas encore certifiée : à vérifier d'abord. |
+| dérivé | Un simple dénombrement d'un concept (« combien de succursales »), à partir de sa clé d'identité. Ce n'est pas une métrique gouvernée : certifiez-en une si le mot doit avoir un sens plus précis (actif, ouvert…). |
+| conflit | Plusieurs définitions existent ; le responsable doit en choisir une dans **Révision**. |
+| non compilé | La métrique est définie en DAX ou dans un autre langage que Keystone n'a pas encore traduit en SQL. |
+| lacune | Rien de gouverné ne répond à la question. Keystone ne devine pas : la question est consignée pour le responsable du domaine. |
+
+Keystone répond avec la **définition et le SQL**, pas avec le chiffre : il ne lit jamais vos données. Exécutez le SQL dans votre entrepôt (Databricks, Snowflake, SQL Server…), ou laissez un agent qui a accès à la base l'exécuter.
+
+## 6. Poser des questions depuis GitHub Copilot dans VS Code
+
+Copilot comprend la question ; Keystone lui donne le sens gouverné.
+
+1. Ouvrez dans VS Code le dossier qui contient `keyOnt`. Le fichier `.vscode/mcp.json` déclare le serveur **keystone**.
+2. Ouvrez `.vscode/mcp.json` et cliquez sur **Start** au-dessus de `"keystone"`, ou faites **Ctrl+Maj+P** et lancez **MCP: List Servers** › **keystone** › **Start Server**.
+3. Faites confiance au serveur quand VS Code le demande. Indiquez ensuite l'ontologie à utiliser, relative à `keyOnt` : Entrée pour la démo (`examples/retail_lending.yaml`), ou le fichier d'un projet, par exemple `keystone-workspace/retail-lending/draft.yaml`.
+4. Ouvrez Copilot Chat (**Ctrl+Alt+I**), choisissez le mode **Agent**, et vérifiez dans le menu des outils que **keystone** est coché.
+5. Posez votre question, en français ou en anglais : *« Avec Keystone, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
+
+Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, et pour la découverte `find_unrecognised_layouts` et `map_layout` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
+
+## 7. Ce que Keystone lit
+
+- **dbt** : modèles, sources, tests, documentation, couche sémantique (métriques, entités).
+- **Code SQL** : DDL Synapse / SQL Server (T-SQL), Snowflake et Databricks, y compris commentaires, politiques de masquage et de sécurité au niveau des lignes, et le lignage des `CREATE TABLE … AS SELECT`. Les exports de catalogue en direct ajoutent le lignage des vues et des procédures stockées.
+- **Power BI** : TMDL et model.bim (tables, relations, mesures, rôles de sécurité).
+- **Catalogues** : exports ou API REST Unity Catalog, exports de catalogue SQL Server / Synapse (`keystone sql-export`), modèles et vues sémantiques Snowflake, vues de métriques Databricks.
+- **Fichiers métier** : Excel, CSV, JSON, JSON Lines et YAML : glossaires et dictionnaires de données, inventaires de colonnes, tableaux de lignage, journaux de requêtes. Les en-têtes de colonnes peuvent être en français ou en anglais.
+- **Documents** : fichiers Markdown, texte et Word. Les passages qui nomment un concept ou une métrique deviennent ses **extraits de connaissance**, avec fichier et ligne.
+- **Droits d'accès (RBAC)** : rôle ou groupe, table / schéma / colonne, privilège. Chaque rôle devient une politique d'accès dans **Gouvernance**.
+
+### Vos fichiers à structure maison : l'agent de découverte
+
+Chaque entreprise a aussi des fichiers à sa propre structure : configurations d'ingestion, matrices d'accès, dictionnaires aux en-têtes maison. La découverte liste les structures qu'elle ne reconnaît pas dans **Sources de connaissance** › **Fichiers à structure maison**. GitHub Copilot fait correspondre chacune une fois, puis Keystone lit tous les fichiers de cette structure par le code :
+
+1. Dans VS Code, ouvrez Copilot Chat en mode **Agent**, avec le serveur **keystone** démarré (section 6).
+2. Lancez la commande affichée dans l'application, par exemple `/keystone-map-layouts C:\data\mon-projet`.
+3. Copilot ne voit que les noms de champs et quelques exemples de valeurs raccourcis, jamais de fichiers entiers ni de code. Il décide ce que décrit chaque structure (lignage, accès, dictionnaire, schéma, journal de requêtes, ou à ignorer) et fait correspondre ses champs. Keystone teste chaque correspondance sur les vrais fichiers et ne l'enregistre que si elle lit quelque chose.
+4. Les correspondances sont enregistrées dans `keystone.layouts.yml` à la racine du projet : relisez-le, versionnez-le dans Git. Cliquez ensuite sur **Actualiser**.
+
+Ensuite, la découverte n'a plus besoin d'IA : les mêmes structures sont lues par le code à chaque exécution, quel que soit le volume de fichiers. Vous pouvez aussi écrire `keystone.layouts.yml` à la main.
+
+## 8. L'afficher dans SharePoint ou Teams
+
+L'équipe métier ouvre SharePoint ou Teams et travaille dans Keystone depuis là. Les pages SharePoint sont en HTTPS : Keystone doit donc être joignable en **HTTPS**. En production, hébergé par l'informatique derrière la connexion de l'entreprise ; pour un test, par un tunnel depuis votre poste (ci-dessous).
+
+**Ouvrir sur un domaine ou une vue.** Ajoutez à l'adresse `?project=<projet>&lang=fr` (ou `en`) et une vue après `#` : `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Exemple : `https://…/?project=retail-lending&lang=fr#faq`. Une page SharePoint par domaine est un bon début.
+
+**Essayez d'abord l'incorporation, sans SharePoint.** Application lancée, ouvrez `examples/sharepoint_embed_test.html` dans votre navigateur : Keystone dans une iframe, à la largeur d'une section pleine largeur SharePoint. Modifiez son `src` pour essayer un autre projet, une autre langue ou une autre vue.
+
+**Tester depuis votre poste (tunnel HTTPS dans VS Code)**
+
+`http://127.0.0.1:8765` ne peut pas être affiché dans SharePoint : l'adresse n'est pas en HTTPS, et seul votre poste la connaît. Un tunnel donne à l'application lancée une adresse HTTPS privée.
+
+1. Lancez l'application (section 1).
+2. Dans VS Code, ouvrez l'onglet **Ports** (à côté de Terminal) › **Forward a Port** › `8765`. Connectez-vous avec GitHub ou Microsoft si demandé.
+3. Copiez la **Forwarded Address**, par exemple `https://abc123-8765.euw.devtunnels.ms`. Ouvrez-la une fois dans Edge et cliquez sur **Continue** sur l'avertissement du tunnel : Keystone doit s'afficher.
+4. Gardez le tunnel **privé** : vous seul, connecté, pouvez l'ouvrir. Votre poste doit rester allumé avec l'application lancée.
+
+**SharePoint : composant Incorporer (Embed)**
+
+1. Un propriétaire du site autorise l'adresse, une fois : **Paramètres** › **Informations sur le site** › **Afficher tous les paramètres du site** › **Sécurité des champs HTML** (sous Administration de la collection de sites) › *Autoriser les collaborateurs à insérer des iframes à partir des domaines suivants* › ajoutez le nom d'hôte du tunnel ou du serveur (`abc123-8765.euw.devtunnels.ms` ; s'il est refusé, `devtunnels.ms`) › **OK**. Raccourci : `https://<tenant>.sharepoint.com/sites/<site>/_layouts/15/HtmlFieldSecurity.aspx`.
+2. Sur la page : **Modifier** › **+** › **Incorporer** dans une **section pleine largeur**, pour que l'application ait de la place. Collez le code ci-dessous avec votre adresse, puis **Republiez** la page.
+
+`<iframe src="https://…/?project=retail-lending&lang=fr#domain" width="100%" height="900" style="border:0"></iframe>`
+
+En cas de problème :
+
+- *L'incorporation n'est pas autorisée* : le domaine n'est pas encore dans la Sécurité des champs HTML (étape 1), ou le changement n'a pas encore atteint le site.
+- *Une erreur de connexion ou de tunnel dans le cadre* : ouvrez une fois l'adresse du tunnel dans un onglet normal (étape 3 du tunnel), puis rechargez la page SharePoint.
+- *Les tunnels de développement ou la Sécurité des champs HTML sont bloqués par l'informatique* : utilisez un lien (ci-dessous), et demandez à l'informatique d'héberger Keystone.
+
+**Sans administrateur : un lien.** Un composant **Bouton** ou **Liens rapides**, ou la navigation du site, vers la même adresse. Keystone s'ouvre dans un nouvel onglet.
+
+**Teams.** Dans un canal : **+** (Ajouter un onglet) › **SharePoint** › choisissez la page qui contient le composant Incorporer. Teams affiche la même page : aucun autre réglage.
+
+**Avant que l'équipe métier l'utilise :** le tunnel de test est pour vous ; vos collègues ne peuvent pas l'ouvrir. Le rendre **public** permettrait à toute personne ayant le lien de lire et de modifier l'ontologie, car Keystone n'a pas encore de connexion : le nom du **Réviseur** est saisi, pas vérifié. Pour une équipe, faites héberger Keystone par l'informatique derrière la connexion de l'entreprise (Microsoft Entra ID) : l'adresse devient permanente, et le réviseur est la personne connectée.
+
+## 9. Bon à savoir
+
+- L'ontologie d'un projet est le fichier `keystone-workspace/<projet>/draft.yaml` : lisible, et prêt à être versionné dans Git.
+- `keystone golden <fichier>` exécute les questions de référence et échoue si l'une d'elles ne passe pas : à utiliser en intégration continue avant de publier.
+- Keystone refuse plutôt que de deviner : une question à laquelle aucune définition gouvernée ne répond devient une lacune de connaissance, jamais un chiffre inventé.

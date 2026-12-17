@@ -35,6 +35,57 @@ keystone uc-export --url https://<workspace> --catalog lending     # live Unity 
 keystone sql-export --server <host> --database dw --user reader    # live Synapse / Azure SQL / SQL Server
 ```
 
+## Web app
+
+```
+pip install -e ".[app]"
+keystone app --open                 # http://127.0.0.1:8765, projects kept in ./keystone-workspace
+```
+
+Step-by-step guide, in the app (**How to use**) and here: [English](src/keystone/app/guide/en.md) · [Français](src/keystone/app/guide/fr.md). Section 8 shows the app in SharePoint (Embed web part or a link) and Teams; [examples/sharepoint_embed_test.html](examples/sharepoint_embed_test.html) tries the embed locally first.
+
+The app follows the build journey of the prototype, then serves what was built:
+
+| Step | What it is for |
+| --- | --- |
+| 1 Needs | the business domain, owner, stewards and the questions the ontology must answer (they become golden questions) |
+| 2 Plug in | a Git repository (HTTPS or SSH, optional token used once and never stored), a local folder, or uploaded files and zips |
+| 3 Discover | what was found by type: SQL, dbt, Power BI, Excel, CSV, JSON, YAML; what each file yielded |
+| 4 Infer | counts, certification progress, golden questions, governance summary |
+| 5 Ontology | domain tree, interactive concept graph (Cytoscape.js; neighbourhood view on large models), editable concept and metric pages |
+| Edit model | every value of the ontology in YAML: header, concepts and properties, relationships, metrics, constraints, rules, events, actions, golden questions, notes, gaps, or the whole file; create, rename (references follow) and delete (refused while other items depend on it, unless you delete those too). Each save is validated against the whole model and recorded in Activity; editing a certified item sends it back to draft |
+| 6 Review | the queue: certify, reject, resolve conflicting definitions side by side, bulk certify |
+| 7 Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
+| Home | every project as a business domain, sized by questions in the last 30 days; company coverage (questions that needed the ontology vs used it) and top contributors |
+| Domain | the domain hub: concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets; description; retrieved vs cited over 30 days; review queue |
+| Knowledge sources | assets by kind and file, documents read, discovery log, Refresh |
+| Ask, Health, Insights | answer a question as an agent would; which items agents retrieve and cite; what to fix next |
+| Governance, Lineage, Activity | coverage and findings; upstream lineage and downstream impact; the audit trail with reviewer names |
+
+Rediscovery keeps what people did: edited, created and deleted items, review decisions, notes, gaps and golden questions survive a new discovery run; the rest is refreshed from the sources.
+
+The interface is in English and French (switch in the sidebar, or `?lang=fr`). Concepts carry
+definitions per language, and questions can be asked in either language.
+
+### Discovery agent: your own file layouts (VS Code + Copilot)
+
+Readers parse the standard formats with code. Files in a company's own layout (ingestion configs, access
+matrices, house dictionaries) are listed under **Knowledge sources**; in Copilot Chat (Agent mode), run
+`/keystone-map-layouts <project folder>` (`.github/prompts/`). Copilot sees field names and a few short example
+values, never code, and maps each layout once through the MCP tools `find_unrecognised_layouts` and `map_layout`;
+Keystone tests each mapping on the real files and saves it to `keystone.layouts.yml`. From then on, code reads
+every such file at each discovery, with no AI.
+
+### Ask from GitHub Copilot (VS Code)
+
+`.vscode/mcp.json` registers the Keystone MCP server, so Copilot Chat in agent mode can call
+`resolve_term`, `answer` and the other serving tools. Open this repository as the VS Code workspace,
+start the `keystone` server from the MCP view, and point it at an ontology, for example
+`keystone-workspace/<project>/draft.yaml`: questions Copilot asks then appear in that project's Health view.
+
+Off localhost the app does not read server folders unless `--allow-path` names them (uploads only).
+There is no login yet: run it locally or behind your own authentication.
+
 ## What a customer gets from one discovery run
 
 | Output | Contents |
