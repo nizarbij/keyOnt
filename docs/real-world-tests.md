@@ -151,3 +151,23 @@ Through the app's Git plug-in: [amirator/ksa-banking-kpi-powerbi](https://github
 Result: banking 6 concepts, 6 relationships, 57 metrics (was 3, 3, 0); retail 8 concepts named like the
 business (Order, Product, User…), each bound to its Power BI and SQL tables, 19 metrics (was 9).
 jaffle-shop, Contoso PBIP, cal-itp and the house-format demo give the same ontology as before.
+
+## A SQL Server warehouse kept as scripts (17 Dec 2026)
+
+[DataWithBaraa/sql-data-warehouse-project](https://github.com/DataWithBaraa/sql-data-warehouse-project):
+bronze / silver / gold schemas, load procedures, the gold star schema as views, a Markdown data
+catalog, the source CSV extracts in the repo. Discovery found 12 tables, the ontology one wrong concept.
+
+| What broke | Fix |
+| --- | --- |
+| `CREATE VIEW` not read: the gold star schema (dim_customers, dim_products, fact_sales) was invisible | views read: columns from the SELECT list, lineage from FROM / JOIN |
+| Load procedures in `.sql` files ignored; live exports paired every written table with every read one | `CREATE PROCEDURE` read; each written table derives from what its own statement reads |
+| Schema names `bronze` / `silver` / `gold` did not set the layer | layer from the schema name, then the table name |
+| Silver copies of source tables became concepts (`PxCatG1v2`, keyed by a column named `id`) | with a gold layer, silver tables without real key evidence stay in the lineage; tested ones (dbt staging) stay concepts |
+| Dimensions with both `customer_id` and `customer_key`: the source id won, facts did not link | the warehouse key (`_key`) wins: Sale links to Customer and Product |
+| `data_catalog.md` ignored (Markdown tables are skipped as documents) | Markdown data catalogs read: a heading names the table, 'Purpose:' describes it, the pipe table its columns and types |
+| Source CSV extracts reported as house layouts: their sample rows would have gone to Copilot | a file whose columns are those of a known table is data: skipped, never sampled |
+
+Result: Customer, Product, Sale; Sale → Customer, Sale → Product; definitions, column descriptions and
+types from the catalog; lineage bronze → silver → gold. jaffle-shop, jaffle-sl-template and Contoso are
+unchanged; cal-itp keeps 240 of 255 concepts (15 untested staging-only tables are now lineage).

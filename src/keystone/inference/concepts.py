@@ -126,7 +126,8 @@ def _identity(tables: list[Asset], catalog: Catalog) -> Identity:
         raw = singular(strip_affixes(slug(t.properties.get("original_name") or t.name)))
         names = {c.name: c for c in catalog.columns_of(t.id)}
         flat = raw.replace("_", "")
-        for candidate in (f"{raw}_id", f"{raw}_key", f"{flat}id", f"{flat}key", "id", "key"):
+        # A dimension with both: facts join on the warehouse key (customer_key), not the source id.
+        for candidate in (f"{raw}_key", f"{raw}_id", f"{flat}key", f"{flat}id", "id", "key"):
             if candidate in names:
                 return found(names[candidate], "named after the concept", tested=False)
     # Catalogs without constraints: a non-nullable column documented as the key or identifier.
@@ -231,6 +232,17 @@ def build_concepts(catalog: Catalog, config: ProjectConfig,
     joins = catalog.edges_of(EdgeKind.joins_with)
     unkeyed: list[str] = []
     groups = sorted(cluster(catalog, config).items())
+    # With a gold layer, the business model is there: silver tables named after source systems
+    # (erp_px_cat_g1v2, keyed only by a column called 'id') feed it and stay in the lineage. Silver
+    # tables with real identity evidence (a declared key, dbt unique tests) remain concepts.
+    if any(t.layer == "gold" for _, ts in groups for t in ts):
+        def upstream_only(ts: list[Asset]) -> bool:
+            return all(t.layer in ("bronze", "silver") for t in ts) and not _identity(ts, catalog).tested
+        upstream = [fqn(t.id) for _, ts in groups if upstream_only(ts) for t in ts]
+        groups = [(n, ts) for n, ts in groups if not upstream_only(ts)]
+        if upstream:
+            findings.append(f"{len(upstream)} silver tables kept as lineage, not concepts (the gold layer defines "
+                            "the business model): " + ", ".join(upstream[:10]) + (" ..." if len(upstream) > 10 else ""))
     # Keys of every keyed group, so a keyless fact table can be recognised by columns named like
     # them even when the warehouse declares no foreign keys (Synapse dedicated pools).
     other_keys = {i.key for _, ts in groups if (i := _identity(ts, catalog)).key and not generic_key(i.key)}         if link_by_name(catalog, config) else set()

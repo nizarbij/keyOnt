@@ -2,7 +2,8 @@
 Databricks and ANSI dialects.
 
 Reads CREATE TABLE (columns, types, NOT NULL, inline and table constraints, comments), Synapse
-CTAS (`CREATE TABLE x WITH (...) AS SELECT ...`, read as lineage), ALTER TABLE ... ADD
+CTAS (`CREATE TABLE x WITH (...) AS SELECT ...`) and CREATE VIEW (columns from the SELECT list, read
+as lineage), stored procedures (each written table derives from what its statement reads), ALTER TABLE ... ADD
 PRIMARY KEY / FOREIGN KEY, COMMENT ON, T-SQL `sp_addextendedproperty` MS_Description,
 Synapse DISTRIBUTION = HASH(col), and access policies: dynamic data masking (`MASKED WITH`),
 Snowflake masking and row access policies, SQL Server security policies.
@@ -11,9 +12,12 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 from ..catalog import Asset, AssetKind, Catalog, EdgeKind, column_id, table_id
 from ..models import Evidence
+from ..naming import infer_layer
+from .sql_server import procedure_lineage
 
 SOURCE = "ddl"
 _IDENT = r'(?:\[[^\]]+\]|"[^"]+"|`[^`]+`|[A-Za-z_#@$][\w$#@]*)'
@@ -33,6 +37,12 @@ _ROW_ACCESS = re.compile(rf"\bALTER\s+TABLE\s+({_NAME})\s+ADD\s+ROW\s+ACCESS\s+P
 _SECURITY_POLICY = re.compile(rf"\bCREATE\s+SECURITY\s+POLICY\s+({_NAME}).*?\bADD\s+(?:FILTER|BLOCK)\s+PREDICATE\s+"
                               rf"{_NAME}\s*\(([^)]*)\)\s+ON\s+({_NAME})", re.I | re.S)
 _FROM = re.compile(rf"\b(?:FROM|JOIN)\s+({_NAME})", re.I)
+_CREATE_VIEW = re.compile(rf"\bCREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?(?:(?:SECURE|MATERIALIZED|TEMP(?:ORARY)?)\s+)*"
+                          rf"VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?({_NAME})\s*(\([^)]*\))?\s*"
+                          rf"(?:WITH\s+\w+(?:\s*,\s*\w+)*\s+)?AS\b", re.I)
+_CREATE_PROC = re.compile(rf"\bCREATE\s+(?:OR\s+(?:ALTER|REPLACE)\s+)?PROC(?:EDURE)?\s+({_NAME})", re.I)
+_STATEMENT_END = re.compile(r";|^\s*GO\b|\bCREATE\s+(?:OR\s+\w+\s+)?(?:VIEW|TABLE|PROC)", re.I | re.M)
+_BATCH_END = re.compile(r"^\s*GO\b|\bCREATE\s+(?:OR\s+\w+\s+)?(?:VIEW|TABLE|PROC)", re.I | re.M)
 
 
 def unquote(name: str, lower: bool = True) -> str:
@@ -179,8 +189,7 @@ class _Reader:
             body = _balanced(sql, offset) if after.startswith("(") else None
             stmt_end = sql.find(";", offset)
             tail = sql[body[1] if body else offset: stmt_end if stmt_end != -1 else len(sql)]
-            table = self.catalog.add_table(name, SOURCE, evidence=[ev],
-                                           properties={"original_name": unquote(m.group(1), lower=False).split(".")[-1]})
+            table = self.table(name, m.group(1), ev)
             tables += 1
             if body:
                 self.columns(name, body[0], sql, offset)
@@ -194,18 +203,24 @@ class _Reader:
                 if d.group(2):
                     table.properties.setdefault("distribution_column", unquote(d.group(2)))
             if q := re.match(r"\s*(?:WITH\s*\(.*?\)\s*)?AS\s*(?=\(|SELECT\b|WITH\b)", tail, re.I | re.S):
-                query = tail[q.end():]
-                if not body:
-                    for col in _select_columns(query):
-                        self.catalog.add_column(name, col, SOURCE, evidence=[self.ev(sql, offset, "column (AS SELECT)")])
-                ctes = _ctes(query)
-                for f in _FROM.finditer(query):
-                    if re.match(r"\s*\(", query[f.end():]) or unquote(f.group(1)) in ctes:
-                        continue  # a table function (read_csv, generate_series) or a CTE, not a table
-                    up = self.fqn(f.group(1))
-                    if up != name:
-                        self.catalog.add_table(up, SOURCE)
-                        self.catalog.link(table_id(name), table_id(up), EdgeKind.derives_from, ev)
+                self.derived(name, tail[q.end():], None if body else "", sql, offset, ev)
+        for m in _CREATE_VIEW.finditer(sql):
+            name = self.fqn(m.group(1))
+            ev = self.ev(sql, m.start(), "CREATE VIEW")
+            end = _STATEMENT_END.search(sql, m.end())
+            self.table(name, m.group(1), ev, table_type="VIEW")
+            tables += 1
+            self.derived(name, sql[m.end(): end.start() if end else len(sql)], (m.group(2) or "").strip("()"), sql, m.end(), ev)
+        for m in _CREATE_PROC.finditer(sql):  # loads: each written table derives from what its statement reads
+            end = _BATCH_END.search(sql, m.end())
+            ev = self.ev(sql, m.start(), f"procedure {unquote(m.group(1))}")
+            for (s_schema, s_table), (t_schema, t_table) in procedure_lineage(sql[m.start(): end.start() if end else len(sql)],
+                                                                              self.default_schema):
+                src, dst = self.fqn(f"{s_schema}.{s_table}"), self.fqn(f"{t_schema}.{t_table}")
+                self.table(src, s_table, None)
+                self.table(dst, t_table, None)
+                self.catalog.link(table_id(dst), table_id(src), EdgeKind.derives_from, ev,
+                                  procedure=unquote(m.group(1), lower=False))
         for m in _ALTER_KEY.finditer(sql):
             self.constraint(self.fqn(m.group(1)), m.group(2), _cols(m.group(3)), m.group(4), m.group(5),
                             self.ev(sql, m.start(), f"ALTER TABLE {m.group(2).upper()}"))
@@ -232,6 +247,29 @@ class _Reader:
         for m in _SECURITY_POLICY.finditer(sql):
             self.policy(m.group(1), "row_level_security", self.fqn(m.group(3)), _cols(m.group(2)), sql, m.start())
         return tables
+
+    def table(self, name: str, raw: str, ev: Evidence | None, **properties: Any) -> Asset:
+        """A table or view; its layer from the schema (bronze / silver / gold) or its name."""
+        original = unquote(raw, lower=False).split(".")[-1]
+        return self.catalog.add_table(name, SOURCE, evidence=[ev] if ev else [],
+                                      layer=infer_layer((), name.split(".")[1], original),
+                                      properties={"original_name": original, **properties})
+
+    def derived(self, name: str, query: str, column_list: str | None, sql: str, offset: int, ev: Evidence) -> None:
+        """`AS SELECT ...` of a view or CTAS: its columns (unless declared) and the tables it reads.
+        `column_list` None: columns already declared; "": take them from the SELECT list."""
+        if column_list is not None:
+            cols = _cols(column_list) if column_list.strip() else _select_columns(query)
+            for col in cols:
+                self.catalog.add_column(name, col, SOURCE, evidence=[self.ev(sql, offset, "column (AS SELECT)")])
+        ctes = _ctes(query)
+        for f in _FROM.finditer(query):
+            if re.match(r"\s*\(", query[f.end():]) or unquote(f.group(1)) in ctes:
+                continue  # a table function (read_csv, generate_series) or a CTE, not a table
+            up = self.fqn(f.group(1))
+            if up != name:
+                self.table(up, f.group(1), None)
+                self.catalog.link(table_id(name), table_id(up), EdgeKind.derives_from, ev)
 
     def columns(self, table: str, body: str, sql: str, offset: int) -> None:
         for item in split_top(body):
@@ -297,7 +335,7 @@ class _Reader:
 
 
 def looks_like_ddl(sql: str) -> bool:
-    return bool(_CREATE.search(sql) or _ALTER_KEY.search(sql) or _EXT_PROP.search(sql) or _COMMENT_ON.search(sql))
+    return bool(_CREATE.search(sql) or _CREATE_VIEW.search(sql) or _CREATE_PROC.search(sql) or _ALTER_KEY.search(sql) or _EXT_PROP.search(sql) or _COMMENT_ON.search(sql))
 
 
 def read_ddl(root: Path, catalog: Catalog, default_db: str | None = None,
