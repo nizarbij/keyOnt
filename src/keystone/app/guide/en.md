@@ -97,7 +97,35 @@ Every company also has files in its own layout: ingestion configs, access matric
 
 From then on discovery needs no AI: the same layouts are read by code at every run, whatever the volume of files. You can also write `keystone.layouts.yml` by hand.
 
-## 8. Good to know
+## 8. Show it in SharePoint or Teams
+
+The business team opens SharePoint or Teams and works in Keystone there. SharePoint pages are HTTPS, so Keystone must be reachable over **HTTPS**: in production, hosted by IT behind the company login; for a test, through a tunnel from your machine (below).
+
+**Open a page on a domain or a view.** Add to the address `?project=<project>&lang=fr` (or `en`) and a view after `#`: `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Example: `https://…/?project=retail-lending&lang=fr#faq`. One SharePoint page per domain is a good start.
+
+**Test from your machine (HTTPS tunnel in VS Code)**
+
+1. Start the app (section 1).
+2. In VS Code, open the **Ports** tab (next to Terminal) › **Forward a Port** › `8765`. Sign in with GitHub or Microsoft when asked.
+3. Copy the **Forwarded Address** (`https://…devtunnels.ms`). Open it once in your browser and click **Continue** on the tunnel notice.
+4. The tunnel is **private**: only you, signed in, can open it. Your computer must stay on with the app running.
+
+**SharePoint: Embed web part**
+
+1. A site owner allows the address, once: **Settings** › **Site information** › **View all site settings** › **HTML Field Security** (under Site Collection Administration) › *Allow contributors to insert iframes from the following domains* › add the tunnel or server domain › **OK**.
+2. On the page: **Edit** › **+** › **Embed** in a **full-width section**, so the app has room. Paste the code below with your address, then **Republish** the page.
+
+`<iframe src="https://…/?project=retail-lending&lang=fr#domain" width="100%" height="900" style="border:0"></iframe>`
+
+If the web part says embedding is not allowed, the domain is not in HTML Field Security yet (step 1), or the change has not reached the site yet.
+
+**Without an administrator: a link.** A **Button** or **Quick links** web part, or the site navigation, pointing to the same address. Keystone opens in a new tab.
+
+**Teams.** In a channel: **+** (Add a tab) › **SharePoint** › choose the page with the Embed web part. Teams shows the same page, so it needs no other setting.
+
+**Before the business team uses it:** the test tunnel is for you. Making it **public** would let anyone with the link read and change the ontology, because Keystone has no login yet: the **Reviewer** name is typed, not checked. For a team, have IT host Keystone behind the company login (Microsoft Entra ID).
+
+## 9. Good to know
 
 - The ontology of a project is the file `keystone-workspace/<project>/draft.yaml`: readable, and ready to keep in Git.
 - `keystone golden <file>` runs the golden questions and fails unless all pass: use it in CI before publishing.

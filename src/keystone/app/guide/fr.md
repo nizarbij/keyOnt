@@ -97,7 +97,35 @@ Chaque entreprise a aussi des fichiers à sa propre structure : configurations d
 
 Ensuite, la découverte n'a plus besoin d'IA : les mêmes structures sont lues par le code à chaque exécution, quel que soit le volume de fichiers. Vous pouvez aussi écrire `keystone.layouts.yml` à la main.
 
-## 8. Bon à savoir
+## 8. L'afficher dans SharePoint ou Teams
+
+L'équipe métier ouvre SharePoint ou Teams et travaille dans Keystone depuis là. Les pages SharePoint sont en HTTPS : Keystone doit donc être joignable en **HTTPS**. En production, hébergé par l'informatique derrière la connexion de l'entreprise ; pour un test, par un tunnel depuis votre poste (ci-dessous).
+
+**Ouvrir sur un domaine ou une vue.** Ajoutez à l'adresse `?project=<projet>&lang=fr` (ou `en`) et une vue après `#` : `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Exemple : `https://…/?project=retail-lending&lang=fr#faq`. Une page SharePoint par domaine est un bon début.
+
+**Tester depuis votre poste (tunnel HTTPS dans VS Code)**
+
+1. Lancez l'application (section 1).
+2. Dans VS Code, ouvrez l'onglet **Ports** (à côté de Terminal) › **Forward a Port** › `8765`. Connectez-vous avec GitHub ou Microsoft si demandé.
+3. Copiez la **Forwarded Address** (`https://…devtunnels.ms`). Ouvrez-la une fois dans votre navigateur et cliquez sur **Continue** sur l'avertissement du tunnel.
+4. Le tunnel est **privé** : vous seul, connecté, pouvez l'ouvrir. Votre poste doit rester allumé avec l'application lancée.
+
+**SharePoint : composant Incorporer (Embed)**
+
+1. Un propriétaire du site autorise l'adresse, une fois : **Paramètres** › **Informations sur le site** › **Afficher tous les paramètres du site** › **Sécurité des champs HTML** (sous Administration de la collection de sites) › *Autoriser les collaborateurs à insérer des iframes à partir des domaines suivants* › ajoutez le domaine du tunnel ou du serveur › **OK**.
+2. Sur la page : **Modifier** › **+** › **Incorporer** dans une **section pleine largeur**, pour que l'application ait de la place. Collez le code ci-dessous avec votre adresse, puis **Republiez** la page.
+
+`<iframe src="https://…/?project=retail-lending&lang=fr#domain" width="100%" height="900" style="border:0"></iframe>`
+
+Si le composant indique que l'incorporation n'est pas autorisée, le domaine n'est pas encore dans la Sécurité des champs HTML (étape 1), ou le changement n'a pas encore atteint le site.
+
+**Sans administrateur : un lien.** Un composant **Bouton** ou **Liens rapides**, ou la navigation du site, vers la même adresse. Keystone s'ouvre dans un nouvel onglet.
+
+**Teams.** Dans un canal : **+** (Ajouter un onglet) › **SharePoint** › choisissez la page qui contient le composant Incorporer. Teams affiche la même page : aucun autre réglage.
+
+**Avant que l'équipe métier l'utilise :** le tunnel de test est pour vous. Le rendre **public** permettrait à toute personne ayant le lien de lire et de modifier l'ontologie, car Keystone n'a pas encore de connexion : le nom du **Réviseur** est saisi, pas vérifié. Pour une équipe, faites héberger Keystone par l'informatique derrière la connexion de l'entreprise (Microsoft Entra ID).
+
+## 9. Bon à savoir
 
 - L'ontologie d'un projet est le fichier `keystone-workspace/<projet>/draft.yaml` : lisible, et prêt à être versionné dans Git.
 - `keystone golden <fichier>` exécute les questions de référence et échoue si l'une d'elles ne passe pas : à utiliser en intégration continue avant de publier.
