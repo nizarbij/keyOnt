@@ -79,6 +79,7 @@ def read_glossary(rs: RecordSet, rel: str, catalog: Catalog) -> int:
         if target is not None:
             catalog.link(term_asset.id, target.id, EdgeKind.describes, ev)
             catalog.add(Asset(id=target.id, kind=target.kind, name=target.name,
+                              data_type=(get("data_type").lower() or None) if target.kind == AssetKind.column else None,
                               description=get("definition") or None, owner=get("owner") or None,
                               classification=classes,
                               properties={k: props[k] for k in ("unit", "label_fr", "label_en") if k in props},

@@ -77,7 +77,15 @@ def test_ontology_from_business_files_only(found):
     (["name", "version", "dependencies"], None),
 ])
 def test_classify(headers, kind):
-    assert classify(RecordSet("x", [dict.fromkeys(headers, "v")])) == kind
+    row = {h: "SELECT 1" if h == "statement_text" else "v" for h in headers}
+    assert classify(RecordSet("x", [row])) == kind
+
+
+def test_a_statement_column_without_sql_is_not_a_query_log():
+    # A finance dimension: 'statement' is Assets / Liabilities, not a SQL statement.
+    rows = [{"series_code": "A_CASH", "statement": "Assets", "unit": "SAR mn"},
+            {"series_code": "L_DEP", "statement": "Liabilities", "unit": "SAR mn"}]
+    assert classify(RecordSet("dim_series.csv", rows)) is None
 
 
 def test_csv_delimiters(tmp_path):

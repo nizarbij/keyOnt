@@ -115,9 +115,15 @@ def procedure_lineage(definition: str, schema: str = "dbo") -> list[tuple[tuple[
     body = re.sub(r"--[^\n]*|/\*.*?\*/", " ", definition, flags=re.S)
     body = re.sub(r"(?is)^.*?\bAS\b", "", body, count=1)  # drop the CREATE PROCEDURE header
     body = _TRUNCATE.sub(" ", body)  # cleanup, not data movement
-    targets = {_name(t, schema) for t in _WRITES.findall(body) if not t.startswith(("@", "#"))}
-    sources = {_name(s, schema) for s in _READS.findall(body) if not s.startswith(("@", "#"))} - targets
-    return [(s, t) for t in sorted(targets) for s in sorted(sources)]
+    writes = [m for m in _WRITES.finditer(body) if not m.group(1).startswith(("@", "#"))]
+    pairs: set[tuple[tuple[str, str], tuple[str, str]]] = set()
+    # Each write reads what its own statement reads: up to the next write.
+    for i, w in enumerate(writes):
+        target = _name(w.group(1), schema)
+        statement = body[w.end(): writes[i + 1].start() if i + 1 < len(writes) else len(body)]
+        pairs |= {(_name(s, schema), target) for s in _READS.findall(statement)
+                  if not s.startswith(("@", "#")) and _name(s, schema) != target}
+    return sorted(pairs, key=lambda p: (p[1], p[0]))
 
 
 def export(cursor: Any) -> dict[str, Any]:

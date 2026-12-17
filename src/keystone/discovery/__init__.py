@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from ..catalog import AssetKind, Catalog, EdgeKind
+from ..catalog import AssetKind, Catalog, EdgeKind, fqn
 from .config import ProjectConfig
 from .dbt import read_dbt
 from .ddl import read_ddl
@@ -22,7 +22,7 @@ from .metric_views import read_metric_views
 from .powerbi import read_powerbi
 from .query_history import read_query_rows
 from .snowflake import read_snowflake
-from .tabular import TABULAR, MissingDependency, RecordSet, classify, records
+from .tabular import TABULAR, MissingDependency, RecordSet, classify, norm, records
 from . import layouts as _layouts
 from .documents import DOCUMENTS, is_document, read_documents
 from .unity_catalog import looks_like_export, read_export_file
@@ -132,11 +132,26 @@ def _tabular_text(path: Path) -> bool:
     return "\t" in first or first.count(";") >= 2 or first.count(",") >= 3
 
 
+def _extract_of(rs: RecordSet, tables_of: dict[str, set[str]]) -> str | None:
+    """The table whose rows these are: most of the file's headers are that table's columns."""
+    headers = {norm(h) for h in rs.headers if str(h).strip()}
+    hits: dict[str, int] = {}
+    for h in headers:
+        for t in tables_of.get(h, ()):
+            hits[t] = hits.get(t, 0) + 1
+    best = max(hits.items(), key=lambda kv: kv[1], default=None)
+    return best[0] if best and best[1] >= max(2, 0.8 * len(headers)) else None
+
+
 def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tuple[str, ...],
                     log: Callable[[str], None], unrecognised: dict[str, dict[str, Any]] | None = None) -> None:
     """CSV, TSV, Excel, JSON, JSON Lines and YAML: inventories, lineage mappings, glossaries, query logs."""
     found: dict[str, list[tuple[str, RecordSet]]] = {}
     unknown: list[tuple[str, RecordSet]] = []
+    extracts: list[str] = []
+    tables_of: dict[str, set[str]] = {}  # column name -> tables, to recognise data extracts
+    for col in cat.of_kind(AssetKind.column):
+        tables_of.setdefault(col.name, set()).add(col.parent or "")
     for path in _files(root, TABULAR, exclude):
         rel = path.relative_to(root)
         # Hidden folders hold tooling (.github workflows, .vscode), not business metadata.
@@ -151,7 +166,10 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
                 if kind:
                     found.setdefault(kind, []).append((rel.as_posix(), rs))
                 elif rs.rows and len(rs.headers) >= 2:
-                    unknown.append((rel.as_posix(), rs))
+                    if table := _extract_of(rs, tables_of):  # rows of a known table: data, not metadata
+                        extracts.append(f"{rel.as_posix()} ({fqn(table)})")
+                    else:
+                        unknown.append((rel.as_posix(), rs))
         except MissingDependency as exc:
             log(f"! {exc}")
         except Exception as exc:  # unreadable file: report and go on
@@ -172,6 +190,9 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
         applied[sig] = applied.get(sig, 0) + 1
         if layout.kind != "ignore":
             found.setdefault(layout.kind, []).append((rel, _layouts.apply(rs, layout)))
+    if extracts:
+        log(f"Data files: {len(extracts)} hold rows of known tables, skipped (Keystone reads metadata, "
+            f"never data): " + ", ".join(extracts[:5]) + (" ..." if len(extracts) > 5 else ""))
     if applied:
         log(f"Project layouts (keystone.layouts.yml): {len(applied)} applied to {sum(applied.values())} record sets")
     if unrecognised:

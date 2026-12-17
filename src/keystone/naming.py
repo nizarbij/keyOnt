@@ -102,8 +102,12 @@ def concept_base(table_name: str, synonyms: dict[str, str] | None = None,
                  prefixes=DEFAULT_PREFIXES, suffixes=DEFAULT_SUFFIXES) -> str:
     """'core_client_master' -> 'customer' (snake case, singular, synonyms applied)."""
     syn = DEFAULT_SYNONYMS | (synonyms or {})
+    name = table_name.split(".")[-1]
+    # Power BI names imported tables 'schema table' (dw Dim_Products); a business name has no '_'.
+    if (m := re.fullmatch(r"[A-Za-z]\w*\s+(\w+)", name.strip())) and "_" in m.group(1):
+        name = m.group(1)
     # slug first so CamelCase names keep their words: DimAccount -> dim_account -> account
-    parts = strip_affixes(slug(table_name.split(".")[-1]), prefixes, suffixes).split("_")
+    parts = strip_affixes(slug(name), prefixes, suffixes).split("_")
     parts = [p for p in parts if p]
     if not parts:
         return ""

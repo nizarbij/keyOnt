@@ -1,7 +1,8 @@
 """Read any metadata file a customer hands over, in whatever layout, as record sets.
 
 Formats: CSV / TSV / TXT (delimiter sniffed: , ; tab |), Excel (.xlsx / .xlsm, every sheet,
-title rows above the header skipped), JSON (list of objects, object of lists, object of
+title rows above the header skipped), Markdown data catalogs (pipe tables under a heading naming
+the table), JSON (list of objects, object of lists, object of
 objects), JSON Lines, and YAML (same shapes). Each record set keeps its rows and the line
 (or sheet row) where each row starts, for evidence.
 
@@ -15,6 +16,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,7 +24,7 @@ from typing import Any, Iterator
 
 import yaml
 
-TABULAR = (".csv", ".tsv", ".txt", ".xlsx", ".xlsm", ".json", ".jsonl", ".ndjson", ".yaml", ".yml")
+TABULAR = (".csv", ".tsv", ".txt", ".xlsx", ".xlsm", ".json", ".jsonl", ".ndjson", ".yaml", ".yml", ".md", ".markdown")
 _STRUCTURED_KEYS = {"models", "sources", "seeds", "snapshots", "exposures", "semantic_models", "saved_queries",
                     "unit_tests", "macros", "version", "tables", "measures", "joins", "fields", "source",
                     "base_table", "verified_queries", "domain", "concepts", "name", "on", "jobs", "steps"}
@@ -138,6 +140,41 @@ def _flat(row: dict) -> dict:
     return out
 
 
+_MD_TABLE_NAME = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+|[A-Za-z]\w*_\w+")
+_MD_PURPOSE = re.compile(r"^\W*(?:purpose|description|definition|d[ée]finition|objet|objectif)\W*\s*:?\s*\**\s*(.+)$", re.I)
+
+
+def _markdown(path: Path) -> Iterator[RecordSet]:
+    """Data catalogs written in Markdown: a heading names the table (`### gold.dim_customers`),
+    a 'Purpose:' line describes it, a pipe table describes its columns. Only tables that read as
+    metadata (a dictionary, an inventory) are kept: other Markdown tables are documentation."""
+    lines = read_text(path).splitlines()
+    table, described, i = None, RecordSet(f"{path.name}#tables", []), 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("#"):
+            m = _MD_TABLE_NAME.search(line.replace("*", "").replace("`", ""))
+            table = m.group(0) if m else None
+        elif table and (p := _MD_PURPOSE.match(line.lstrip("-* "))):
+            described.rows.append({"table": table, "description": p.group(1).strip()})
+            described.lines.append(i + 1)
+        elif line.startswith("|") and i + 1 < len(lines) and re.fullmatch(r"\|?[\s:|-]+\|?", lines[i + 1].strip()):
+            grid, first = [], i
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                if i != first + 1:  # the |---| separator
+                    grid.append([c.strip().strip("`*") for c in lines[i].strip().strip("|").split("|")])
+                i += 1
+            rs = _from_grid(f"{path.name}#{table or first + 1}", grid, first_line=first + 1)
+            if table and "table" not in mapping(rs.headers):
+                rs.rows = [{"table": table, **r} for r in rs.rows]
+            if rs.rows and classify(rs):
+                yield rs
+            continue
+        i += 1
+    if described.rows:
+        yield described
+
+
 def _structured(data: Any) -> bool:
     """A format another reader owns (dbt, metric view, semantic model, export, Keystone YAML)."""
     if isinstance(data, dict):
@@ -160,6 +197,8 @@ def records(path: Path) -> Iterator[RecordSet]:
         yield from _csv(path)
     elif suffix in (".xlsx", ".xlsm"):
         yield from _excel(path)
+    elif suffix in (".md", ".markdown"):
+        yield from _markdown(path)
     elif suffix in (".jsonl", ".ndjson"):
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
         yield RecordSet(path.name, [_flat(r) for r in rows if isinstance(r, dict)], list(range(1, len(rows) + 1)))
@@ -219,11 +258,21 @@ def mapping(headers: list[str]) -> dict[str, str]:
     return out
 
 
+_SQL_START = re.compile(r"\s*\(?\s*(SELECT|WITH|INSERT|UPDATE|DELETE|MERGE|CREATE|EXEC|CALL)\b", re.I)
+
+
+def _holds_sql(rs: RecordSet, column: str) -> bool:
+    values = [str(r.get(column) or "") for r in rs.rows[:50]]
+    values = [v for v in values if v.strip()]
+    return bool(values) and sum(1 for v in values if _SQL_START.match(v)) >= len(values) / 2
+
+
 def classify(rs: RecordSet) -> str | None:
     """'query_history' | 'lineage' | 'glossary' | 'inventory' | 'access' | None (not metadata we understand)."""
     m = mapping(rs.headers)
-    if "statement_text" in m:
+    if "statement_text" in m and _holds_sql(rs, m["statement_text"]):
         return "query_history"
+    m.pop("statement_text", None)  # 'statement' can be a financial statement (Assets, Liabilities)
     if "source_table" in m and "target_table" in m:
         return "lineage"
     describing = {"definition", "owner", "classification", "label_fr", "label_en", "synonyms", "steward", "unit"}
