@@ -269,3 +269,21 @@ def test_snowflake_grants_written_with_loops_and_locals(tmp_path):
     assert ("READER", "inherited from schema") in hows
     assert ("LOADER", "inherited from schema, as member of READER") in hows  # LOADER holds READER
     assert security.access_of(cat, "LOADER")["matches"][0]["holds_roles"] == ["READER"]
+
+
+def test_3d_view_names_the_engine_of_each_table(tmp_path):
+    """Tables in Snowflake containers are Snowflake, in Unity Catalog ones Unity Catalog; ONTOGEN's own
+    exports (Databricks metric views...) are not counted among the project's technologies."""
+    from keystone import architecture
+    from keystone.inference import infer
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / "snowflake.tf").write_text(SNOWFLAKE_TF, encoding="utf-8")
+    (tmp_path / "models.sql").write_text("CREATE TABLE shop.gold.orders (order_id INT PRIMARY KEY);", encoding="utf-8")
+    (tmp_path / "uc.sql").write_text(UC_SQL, encoding="utf-8")
+    d = discover(tmp_path)
+    a = architecture.build(d.catalog, infer(d).ontology, [], ["databricks", "osi"], "x")
+    service = {n["id"]: n.get("service") for n in a["nodes"]}
+    assert service["table:shop.gold.orders"] == "Snowflake"
+    assert service["table:banking.gold.fact_loan"] == "Unity Catalog"
+    assert all("export" not in t["service"] for t in a["technologies"])
+    assert d.catalog.assets["platform:uc/catalog/shop"].properties["technology"] == "Snowflake"

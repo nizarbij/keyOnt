@@ -73,12 +73,16 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
 
     # --- data: tables by medallion layer ----------------------------------------------------------
     tables = capped(catalog.tables()[::-1], "table")  # bronze first, so gold survives the cap
-    in_uc = {e.dst for e in catalog.edges_of(EdgeKind.contains) if e.src.startswith("platform:uc/")}
+    # A table inside a catalog or schema that grants are given on runs on that container's engine:
+    # Unity Catalog on Databricks, Snowflake... (they share one container type so access nests the same way).
+    engine = {"Unity Catalog": ("brand:databricks", "Unity Catalog"), "Snowflake": ("brand:snowflake", "Snowflake")}
+    in_uc = {e.dst: engine.get(catalog.assets[e.src].properties.get("technology"), engine["Unity Catalog"])
+             for e in catalog.edges_of(EdgeKind.contains) if e.src.startswith("platform:uc/") and e.src in catalog.assets}
     for a in tables:
         bi = a.id.startswith("table:powerbi.")
         node(a.id, a.properties.get("original_name") or a.name, "semantic" if bi else "data",
              "tables" if bi else _zone_of_table(a.layer), "table",
-             icon=("brand:databricks", "Unity Catalog") if a.id in in_uc else icon_of_source(a.sources, a.id),
+             icon=in_uc.get(a.id) or icon_of_source(a.sources, a.id),
              fqn=fqn(a.id), layer=a.layer, description=a.description, owner=a.owner,
              columns=len(catalog.columns_of(a.id)), table_type=a.properties.get("table_type"),
              sources=a.sources[:4], classification=a.classification)
@@ -139,9 +143,9 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     for client, n in sorted(clients.items(), key=lambda kv: -kv[1])[:12]:
         node(f"agent:{client}", client, "consumers", "agents", "agent", icon=icon_of(None, None, client), questions=n)
         link("app:mcp", f"agent:{client}", "answers")
-    for t in targets or []:
+    for t in targets or []:  # what ONTOGEN can export the ontology to: not services the project uses
         node(f"output:{t}", t, "consumers", "outputs", "output",
-             icon=("brand:databricks", "Databricks metric views") if t == "databricks" else None)
+             icon=("brand:databricks", "Databricks metric views (export)") if t == "databricks" else None)
         link("level:ontology", f"output:{t}", "compiles_to")
 
     # --- links from the catalog and the ontology ---------------------------------------------------
@@ -199,7 +203,7 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     }
     tech: dict[str, dict[str, Any]] = {}
     for n in nodes.values():
-        if n.get("icon"):
+        if n.get("icon") and n["kind"] != "output":  # the technologies of the project, not ONTOGEN's exports
             t = tech.setdefault(f'{n["icon"]}|{n["service"]}', {"icon": n["icon"], "service": n["service"], "count": 0, "levels": []})
             t["count"] += 1
             if n["level"] not in t["levels"]:

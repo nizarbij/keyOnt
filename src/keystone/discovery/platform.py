@@ -363,7 +363,7 @@ class _Reader:
         if (obj := sc.value(attrs.get("on_account_object"), each)) and isinstance(obj, dict):
             kind = str(obj.get("object_type", "")).lower()
             return (sf("catalog", obj.get("object_name"), "database") if kind == "database"
-                    else sf(kind or "object", obj.get("object_name"))), ""
+                    else sf(kind or "object", obj.get("object_name"), "warehouse" if kind == "warehouse" else None)), ""
         if (obj := sc.value(attrs.get("on_schema"), each)) and isinstance(obj, dict):
             if obj.get("schema_name"):
                 return sf("schema", obj["schema_name"]), ""
