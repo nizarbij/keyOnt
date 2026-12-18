@@ -764,41 +764,142 @@ async function governanceView() {
 // --- lineage -------------------------------------------------------------------------------------
 
 async function lineageView() {
-  $("#view").innerHTML = head(t("nav_lineage")) + `
+  $("#view").innerHTML = head(t("nav_lineage"), t("lgHelp")) + `
     <div class="panel"><div class="row">
-      <input id="asset" list="asset-list" placeholder="${esc(t("lineageSearch"))}" class="grow" style="min-width:320px" value="${esc(state.lineageAsset)}">
-      <datalist id="asset-list"></datalist>
-      <select id="dir"><option value="up">${esc(t("upstream"))}</option><option value="down">${esc(t("downstream"))}</option></select>
-      <button class="btn primary" id="trace">${icon("git-branch")}${esc(t("trace"))}</button></div></div>
-    <div id="lineage"></div>`;
+      <div class="combo grow">${icon("search")}<input id="asset" role="combobox" aria-expanded="false" aria-controls="asset-list" autocomplete="off"
+        placeholder="${esc(t("lineageSearch"))}" value="${esc(state.lineageAsset)}"><div class="combo-list" id="asset-list" role="listbox" hidden></div></div>
+      <label class="row small">${esc(t("lgDepth"))} <select id="lg-depth">${[2, 4, 6, 8, 12].map((d) => `<option ${d === (state.lineageDepth || 8) ? "selected" : ""}>${d}</option>`).join("")}</select></label>
+      <label class="row small"><input type="checkbox" id="lg-cols" ${state.lineageColumns ? "checked" : ""}> ${esc(t("lgColumns"))}</label>
+    </div></div>
+    <div class="lg"><div class="panel lg-graph"><div id="lg-cy"></div><p class="lg-empty muted">${esc(t("lgPick"))}</p></div>
+      <div class="panel lg-side" id="lg-side"></div></div>`;
+  let all = null, cy = null, active = -1;
+  const input = $("#asset"), list = $("#asset-list");
+  const ORDER = ["concept", "metric", "table", "semantic_model", "dashboard", "measure", "column"];
+
+  // --- the search: everything at once on focus, grouped by kind, filtered as you type ---
+  const load = async () => (all ||= await api(P("/assets?q=&limit=5000&columns=false&ontology=true")));
+  const renderList = async () => {
+    const q = input.value.trim().toLowerCase();
+    let hits = (await load()).filter((h) => !q || h.name.toLowerCase().includes(q) || h.id.toLowerCase().includes(q));
+    if (q.length >= 2) hits = hits.concat((await api(P(`/assets?q=${encodeURIComponent(q)}&limit=60`))).filter((h) => h.kind === "column"));
+    const groups = ORDER.map((k) => [k, hits.filter((h) => h.kind === k)]).filter(([, hs]) => hs.length);
+    list.innerHTML = groups.map(([k, hs]) => `<div class="combo-h">${esc(t(`lk_${k}`))} <b>${hs.length}</b></div>
+      ${hs.slice(0, q ? 80 : 40).map((h) => `<div class="combo-i" role="option" data-id="${esc(h.id)}"><span>${esc(h.name)}</span>
+        ${h.layer ? tag(h.layer, `layer-${h.layer}`) : ""}<code>${esc(h.id.split(":").slice(1).join(":"))}</code></div>`).join("")}
+      ${hs.length > (q ? 80 : 40) ? `<div class="combo-more muted small">${esc(t("lgMore", { n: hs.length - (q ? 80 : 40) }))}</div>` : ""}`).join("")
+      || `<div class="combo-more muted small">${esc(t("nothingFound"))}</div>`;
+    active = -1;
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  };
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); };
+  const pick = (id) => { input.value = id; close(); state.lineageAsset = id; draw(); };
   let timer;
-  $("#asset").oninput = () => {
-    clearTimeout(timer);
-    timer = setTimeout(async () => {
-      const hits = await api(P(`/assets?q=${encodeURIComponent($("#asset").value)}`));
-      $("#asset-list").innerHTML = hits.map((h) => `<option value="${esc(h.id)}">${esc(h.kind)}</option>`).join("");
-    }, 200);
+  input.onfocus = renderList;
+  input.onclick = renderList;
+  input.oninput = () => { clearTimeout(timer); timer = setTimeout(renderList, 120); };
+  input.onblur = () => setTimeout(close, 150);
+  list.onmousedown = (ev) => ev.preventDefault();  // keep the focus while clicking an option
+  list.onclick = (ev) => { const o = ev.target.closest("[data-id]"); if (o) pick(o.dataset.id); };
+  input.onkeydown = (ev) => {
+    const opts = [...list.querySelectorAll("[data-id]")];
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      if (list.hidden) { renderList(); return; }
+      active = Math.max(0, Math.min(opts.length - 1, active + (ev.key === "ArrowDown" ? 1 : -1)));
+      opts.forEach((o, i) => o.classList.toggle("on", i === active));
+      opts[active]?.scrollIntoView({ block: "nearest" });
+    } else if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (opts[active]) pick(opts[active].dataset.id);
+      else if (opts.length === 1) pick(opts[0].dataset.id);
+      else if (input.value.includes(":")) pick(input.value.trim());
+    } else if (ev.key === "Escape") close();
   };
-  const trace = async () => {
-    state.lineageAsset = $("#asset").value;
+  $("#lg-depth").onchange = (ev) => { state.lineageDepth = +ev.target.value; draw(); };
+  $("#lg-cols").onchange = (ev) => { state.lineageColumns = ev.target.checked; draw(); };
+
+  // --- the graph: sources on the left, consumers on the right ---
+  const css = getComputedStyle(document.documentElement);
+  const v = (n) => css.getPropertyValue(n).trim();
+  const COLOR = { bronze: "#cd7f32", silver: "#94a3b8", gold: "#e0a91b", concept: v("--ok"), metric: "#a855f7", measure: "#c084fc",
+                  semantic_model: "#8b5cf6", dashboard: "#ec4899", column: "#64748b", table: "#0ea5e9" };
+  const colorOf = (n) => COLOR[n.layer] || COLOR[n.kind] || "#64748b";
+  const side = (n, g) => {
+    if (!n) return;
+    const up = g.nodes.filter((x) => x.level < 0).length, down = g.nodes.filter((x) => x.level > 0).length;
+    const open = n.kind === "concept" ? t("a3OpenConcept") : n.kind === "metric" ? t("a3OpenMetric") : null;
+    $("#lg-side").innerHTML = `<div class="small muted">${esc(t(`lk_${n.kind}`))}${n.layer ? ` · ${esc(n.layer)}` : ""}${n.service ? ` · ${esc(n.service)}` : ""}</div>
+      <h3>${esc(n.label)}</h3>${n.fqn ? `<code class="small">${esc(n.fqn)}</code>` : ""}
+      ${n.description ? `<p class="small">${esc(n.description)}</p>` : ""}
+      ${n.owner ? `<p class="small">${esc(t("owner"))} ${esc(n.owner)}</p>` : ""}
+      ${(n.classification || []).map((c) => tag(c, c)).join(" ")}
+      ${n.id === g.asset ? `<p class="small muted">${esc(t("lgCounts", { up, down }))}</p>` : ""}
+      <div class="row" style="margin-top:10px">${open ? `<button class="btn primary" id="lg-open">${esc(open)}</button>` : ""}
+        <a class="btn" href="?project=${encodeURIComponent(state.project)}&lang=${state.lang}&node=${encodeURIComponent(n.id)}#architecture">${icon("network")}${esc(t("lgOpen3d"))}</a></div>
+      <h4>${esc(t("lgLegend"))}</h4><div class="lg-legend">${["bronze", "silver", "gold", "table", "semantic_model", "measure", "concept", "metric"]
+        .map((k) => `<span><i style="background:${COLOR[k]}"></i>${esc(["bronze", "silver", "gold"].includes(k) ? k : t(`lk_${k}`))}</span>`).join("")}</div>
+      <p class="small muted">${esc(t("lgHint"))}</p>`;
+    const ob = $("#lg-open");
+    if (ob) ob.onclick = () => (n.kind === "concept" ? (state.selected = n.id.slice(8), state.metric = null) : (state.metric = n.id.slice(7)), go("ontology"));
+  };
+
+  async function draw() {
+    if (!state.lineageAsset) return;
+    let g;
     try {
-      const l = await api(P(`/lineage?asset=${encodeURIComponent($("#asset").value)}&direction=${$("#dir").value}`));
-      const a = l.asset;
-      $("#lineage").innerHTML = `<div class="grid2">
-        <div class="panel"><h3>${esc(a.id)}</h3><p>${esc(a.description || "")}</p>
-          <p class="small">${a.owner ? `${esc(t("owner"))} ${esc(a.owner)} · ` : ""}${a.layer ? tag(a.layer) : ""} ${(a.classification || []).map((c) => tag(c, c)).join(" ")}</p>
-          <p class="small muted">${esc(t("seenIn"))}: ${esc((a.sources || []).join(", "))}${a.tags?.length ? ` · ${esc(t("tags"))} ${esc(a.tags.join(", "))}` : ""}</p>
-          <pre>${esc(JSON.stringify(a.properties, null, 1))}</pre></div>
-        <div class="panel"><h3>${esc(l.direction === "up" ? t("upstream") : t("downstream"))} (${l.nodes.length})</h3>
-          <ul class="list ltree">${l.nodes.map((n) => `<li style="padding-left:${(n.level - 1) * 18}px" class="clickable" data-id="${esc(n.id)}">
-            ${tag(n.kind)} <code>${esc(n.id.split(":").slice(1).join(":"))}</code> ${(n.classification || []).map((c) => tag(c, c)).join(" ")}
-            ${n.owner ? `<span class="small muted">· ${esc(n.owner)}</span>` : ""}</li>`).join("") || `<li class="muted">${esc(t("nothingFound"))}</li>`}</ul></div></div>`;
-      $("#lineage .ltree").onclick = (ev) => { const li = ev.target.closest("[data-id]"); if (li) { $("#asset").value = li.dataset.id; trace(); } };
-    } catch (e) { toast(e.message, true); }
-  };
-  $("#trace").onclick = trace;
-  $("#asset").onkeydown = (ev) => { if (ev.key === "Enter") trace(); };
-  if (state.lineageAsset) trace();
+      g = await api(P(`/lineage/graph?asset=${encodeURIComponent(state.lineageAsset)}&depth=${state.lineageDepth || 8}&columns=${!!state.lineageColumns}`));
+    } catch (e) { toast(e.message, true); return; }
+    $(".lg-empty").hidden = true;
+    const byLevel = new Map();
+    const rank = (n) => [n.layer ? ["bronze", "silver", "gold"].indexOf(n.layer) : 9, ORDER.indexOf(n.kind), n.label];
+    for (const n of g.nodes) (byLevel.get(n.level) || byLevel.set(n.level, []).get(n.level)).push(n);
+    const pos = {};
+    for (const [lv, ns] of byLevel) {
+      ns.sort((a, b) => { const x = rank(a), y = rank(b); return x[0] - y[0] || x[1] - y[1] || String(x[2]).localeCompare(y[2]); });
+      ns.forEach((n, i) => { pos[n.id] = { x: lv * 250, y: (i - (ns.length - 1) / 2) * 62 }; });
+    }
+    if (cy) cy.destroy();
+    cy = cytoscape({
+      container: $("#lg-cy"), minZoom: 0.15, maxZoom: 2.5, wheelSensitivity: 0.25,
+      elements: [...g.nodes.map((n) => ({ data: { ...n, color: colorOf(n), text: n.label }, position: pos[n.id] })),
+                 ...g.edges.map((e, i) => ({ data: { id: `e${i}`, source: e.from, target: e.to } }))],
+      layout: { name: "preset" },
+      style: [
+        { selector: "node", style: { shape: "round-rectangle", width: "label", height: 30, padding: "10px", label: "data(text)", "text-valign": "center",
+          "font-size": 12, color: "#fff", "background-color": "data(color)", "text-max-width": "200px", "text-wrap": "ellipsis",
+          "border-width": 0, "font-family": "Segoe UI, system-ui, sans-serif" } },
+        { selector: 'node[kind = "concept"]', style: { shape: "ellipse", "font-weight": 600 } },
+        { selector: 'node[kind = "metric"], node[kind = "measure"]', style: { shape: "diamond", height: 34, padding: "14px" } },
+        { selector: `node[id = "${g.asset.replace(/"/g, '\\"')}"]`, style: { "border-width": 4, "border-color": v("--accent"), "font-weight": 700 } },
+        { selector: "edge", style: { width: 1.6, "line-color": v("--line") || "#cbd5e1", "target-arrow-color": v("--muted"), "target-arrow-shape": "triangle",
+          "curve-style": "taxi", "taxi-direction": "rightward", "taxi-turn": "50%", "arrow-scale": 0.9 } },
+        { selector: ".dim", style: { opacity: 0.18 } },
+        { selector: "edge.hot", style: { "line-color": v("--accent"), "target-arrow-color": v("--accent"), width: 2.4 } },
+      ],
+    });
+    cy.fit(undefined, 30);
+    const asset = g.nodes.find((n) => n.id === g.asset);
+    side(asset, g);
+    cy.on("mouseover", "node", (ev) => {
+      const n = ev.target;
+      const path = n.predecessors().union(n.successors()).union(n);
+      cy.elements().not(path).addClass("dim");
+      path.edges().addClass("hot");
+      side(n.data(), g);
+    });
+    cy.on("mouseout", "node", () => { cy.elements().removeClass("dim hot"); side(asset, g); });
+    cy.on("tap", "node", (ev) => { const id = ev.target.id(); if (id !== g.asset) { input.value = id; state.lineageAsset = id; draw(); } });
+    cy.on("dbltap", 'node[kind = "concept"], node[kind = "metric"]', (ev) => {
+      const id = ev.target.id();
+      if (id.startsWith("concept:")) { state.selected = id.slice(8); state.metric = null; } else state.metric = id.slice(7);
+      go("ontology");
+    });
+  }
+  state.cleanup = () => { if (cy) cy.destroy(); };
+  if (state.lineageAsset) draw();
+  else input.focus();
 }
 
 // --- architecture in 3D --------------------------------------------------------------------------

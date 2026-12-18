@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .. import architecture, compilers, editing, governance, review, serving, usage
+from .. import architecture, compilers, editing, governance, lineage_view, review, serving, usage
 from ..catalog import AssetKind, EdgeKind
 from ..compilers import databricks, lineage
 from ..models import Status
@@ -124,6 +124,7 @@ class Description(BaseModel):
 
 
 # Assets a domain draws on besides its concepts and metrics (the hub's "other assets").
+LAYER_ORDER = {"gold": 0, "silver": 1, "bronze": 2}
 OTHER_ASSETS = (AssetKind.table, AssetKind.dashboard, AssetKind.semantic_model, AssetKind.measure, AssetKind.term,
                 AssetKind.policy, AssetKind.question)
 
@@ -355,13 +356,31 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
                 "total": len(a.findings)}
 
     @app.get("/api/projects/{name}/assets")
-    def assets(name: str, q: str = "", limit: int = 20) -> list[dict[str, Any]]:
-        cat = project(name).catalog()
+    def assets(name: str, q: str = "", limit: int = 20, columns: bool = True, ontology: bool = False) -> list[dict[str, Any]]:
+        """Assets to pick for lineage: tables, columns, BI measures, models, dashboards, and with `ontology`
+        the concepts and metrics. An empty `q` lists them all (up to `limit`)."""
+        p = project(name)
+        cat = p.catalog()
         q = q.lower().strip()
-        kinds = (AssetKind.table, AssetKind.column, AssetKind.measure, AssetKind.dashboard, AssetKind.semantic_model)
-        hits = [a for a in cat.assets.values() if a.kind in kinds and q in a.id.lower()]
-        hits.sort(key=lambda a: (a.kind != AssetKind.table, len(a.id)))
-        return [{"id": a.id, "kind": a.kind.value, "name": a.name} for a in hits[:limit]]
+        kinds = (AssetKind.table, AssetKind.measure, AssetKind.dashboard, AssetKind.semantic_model) +             ((AssetKind.column,) if columns else ())
+        hits = [{"id": a.id, "kind": a.kind.value, "name": a.properties.get("original_name") or a.name, "layer": a.layer}
+                for a in cat.assets.values() if a.kind in kinds and (q in a.id.lower() or q in a.name.lower())]
+        if ontology:
+            ont = p.ontology()
+            hits += [{"id": f"concept:{n}", "kind": "concept", "name": n, "layer": None}
+                     for n in ont.concepts if q in n.lower()]
+            hits += [{"id": f"metric:{k}", "kind": "metric", "name": (m.label or {}).get("en", k), "layer": None}
+                     for k, m in ont.metrics.items() if q in k.lower() or q in str((m.label or {}).get("en", "")).lower()]
+        order = {"concept": 0, "metric": 1, "table": 2, "semantic_model": 3, "dashboard": 4, "measure": 5, "column": 6}
+        hits.sort(key=lambda h: (order.get(h["kind"], 9), LAYER_ORDER.get(h["layer"], 3), h["id"]))
+        return hits[:limit]
+
+    @app.get("/api/projects/{name}/lineage/graph")
+    def lineage_graph(name: str, asset: str, depth: int = 8, columns: bool = False) -> dict[str, Any]:
+        """The lineage of an asset both ways, end to end: sources -> bronze -> silver -> gold -> BI -> concept
+        -> metrics. Columns fold into their tables unless `columns`. Levels: negative upstream, positive down."""
+        p = project(name)
+        return lineage_view.graph(p.catalog(), p.ontology(), asset, depth, columns)
 
     @app.get("/api/projects/{name}/lineage")
     def lineage_walk(name: str, asset: str, direction: str = "up", depth: int = 10) -> dict[str, Any]:

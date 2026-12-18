@@ -35,13 +35,14 @@ One project is one business domain (retail lending, payments, HR…). The left m
 - **FAQ**: the questions your team keeps asking about the data, with answers written by people who know, in English and/or French. **Add a question**, link it to the concepts and metrics it concerns, save it as a draft or certify it. Questions Keystone could not answer wait on the right: **Answer** one and it is closed. From **Ask**, a refused question has an **Answer it in the FAQ** button. Agents get FAQ answers with the definitions, marked certified or draft.
 - **Architecture**: the whole architecture in 3D, end to end, as the floors of a building: **Platform** (CI/CD, compute and VMs, Kubernetes, network, security and identity, data services, observability), **Data layers** (bronze, silver, gold), **BI and semantic models**, **Keystone** (discovery → catalog → inference → review), **Ontology** and **Consumers** (Copilot agents through MCP, the web app, SharePoint and Teams, published outputs). Lines show what deploys, feeds, depends on, secures or is bound to what; moving dots show the direction.
   - Drag to turn, right-drag to move, scroll to zoom. Click a floor's name, or press **1** to **6**, to fly to it; **0** for the overview.
+  - Each node shows the icon of its technology and service (Azure, AWS and Google Cloud architecture icons, data and AI tool logos). The **Technologies and services** list on the left counts them; click one to light up everything that uses it. **Icons** hides them.
   - Click anything: the panel on the right shows what it is and its connections, and **Trace** lights up everything upstream and downstream of it, across floors (a pipeline to the tables it deploys, a table to its concepts, a concept to the agents that use it). **Open the concept**, **Open the metric** or **Trace lineage** leads to the detailed page.
   - **/** finds a table, concept, pipeline or resource by name. The switches on the left hide or show a floor.
   - The view is **live**: it checks every 10 seconds and redraws itself after a discovery or a review. Add `&node=<id>` to the link to open it on one item, for example `?project=retail-lending&node=concept:Customer#architecture`.
 - **Health**: which concepts and metrics agents look up, and which they actually cite.
 - **Insights**: what to fix next, ranked by the number of questions it would help.
 - **Governance**: coverage figures (owners, definitions, personal data, tests) and findings.
-- **Lineage**: where a table, column or measure comes from, and what depends on it.
+- **Lineage**: click the search box to list everything you can trace (concepts, metrics, tables, BI models and measures; type two letters to find columns too), pick one, and the graph shows its lineage end to end, left to right: sources, bronze, silver, gold, BI, concepts, metrics. Hover a box to light its path, click it to follow its own lineage, double-click a concept or metric to open it. **See in 3D** shows the same item in **Architecture**.
 - **Knowledge sources**: every asset discovery found, by kind and file, the documents read, and the discovery log. **Refresh** runs discovery again.
 - **Activity**: who did what, and when.
 
@@ -91,9 +92,18 @@ Serve a project of the app (`keystone-workspace/<project>/draft.yaml`): its `cat
 
 Each answer cites the file and line of the grant. Keystone shows what the repository declares: group membership and rights given by hand in a console are not in it.
 
+### The whole journey from Claude Code (or Copilot)
+
+The **keystone** server works on the app's projects (`keystone-workspace`), so what the agent does shows in the app at once, at the links it gives. In Claude Code, opened in the `keyOnt` folder:
+
+1. `/keystone-discover https://github.com/<owner>/<repo>`: the agent plugs the repository in, runs discovery, maps the files in house layouts, checks the platform and the accesses, and reports with the links to the project in the app (Domain, Architecture, Review).
+2. Then ask in plain words: *"Who can see customer names?"*, *"What is the NPL ratio?"*, *"Which pipelines deploy the data layer?"*. Switch project with *"open the project banking-risk"*; *"run discovery again"* refreshes it, keeping people's edits and decisions.
+
+The tools behind it: `list_projects`, `open_project`, `add_git_project`, `add_folder_project`, `run_discovery`, then the question tools. Copilot uses the same server (`.vscode/mcp.json`) and the same command, `/keystone-discover`.
+
 ### The same with Claude Code
 
-The file `.mcp.json` at the root of `keyOnt` declares the same **keystone** server for Claude Code. By default it serves `keystone-workspace/banking-risk/draft.yaml`; set the variable `KEYSTONE_ONTOLOGY` to serve another project. Open Claude Code in the `keyOnt` folder, approve the server once (`/mcp` shows it), then ask in plain words, or run `/keystone-security-review`, `/keystone-check-platform <folder>` or `/keystone-map-layouts <folder>`: they follow the same instructions as Copilot's (`.github/prompts/`).
+The file `.mcp.json` at the root of `keyOnt` declares the same **keystone** server for Claude Code, on the app's workspace (`keystone-workspace`; set `KEYSTONE_WORKSPACE` for another one). It opens the project discovered last. Open Claude Code in the `keyOnt` folder, approve the server once (`/mcp` shows it), then ask in plain words, or run `/keystone-discover <Git URL>`, `/keystone-security-review`, `/keystone-check-platform <project>` or `/keystone-map-layouts <project>`: they follow the same instructions as Copilot's (`.github/prompts/`).
 
 ## 7. What Keystone reads
 

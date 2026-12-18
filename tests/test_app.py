@@ -172,3 +172,15 @@ def test_architecture_view(client):
     assert all(l["from"] in nodes or l["from"].startswith("level:") for l in a["links"])
     assert a["version"] and client.get("/static/architecture.js").status_code == 200
     assert client.get("/static/vendor/three/three.module.min.js").status_code == 200
+
+
+def test_lineage_search_and_graph(client):
+    everything = client.get("/api/projects/retail-lending/assets?q=&limit=5000&columns=false&ontology=true").json()
+    kinds = {h["kind"] for h in everything}
+    assert {"concept", "metric", "table"} <= kinds and "column" not in kinds  # the list shown on focus
+    g = client.get("/api/projects/retail-lending/lineage/graph?asset=concept:Customer").json()
+    levels = {n["id"]: n["level"] for n in g["nodes"]}
+    assert levels["concept:Customer"] == 0
+    assert any(lv < 0 and i.startswith("table:") for i, lv in levels.items())  # the tables it is built from
+    assert all(levels[e["from"]] < levels[e["to"]] for e in g["edges"])  # drawn left to right
+    assert client.get("/api/projects/retail-lending/lineage/graph?asset=nothing").status_code == 404

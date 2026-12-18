@@ -35,13 +35,14 @@ Un projet correspond à un domaine métier (prêts aux particuliers, paiements, 
 - **FAQ** : les questions que votre équipe pose sans cesse sur les données, avec la réponse de ceux qui savent, en français et/ou en anglais. **Ajouter une question**, la relier aux concepts et métriques concernés, l'enregistrer en brouillon ou la certifier. Les questions auxquelles Keystone n'a pas su répondre attendent à droite : **Répondre** à l'une d'elles la clôt. Depuis **Questions**, une question refusée propose **Y répondre dans la FAQ**. Les agents reçoivent les réponses de la FAQ avec les définitions, marquées certifiées ou brouillon.
 - **Architecture** : toute l'architecture en 3D, de bout en bout, comme les étages d'un bâtiment : **Plateforme** (CI/CD, calcul et VM, Kubernetes, réseau, sécurité et identité, services de données, supervision), **Couches de données** (bronze, argent, or), **BI et modèles sémantiques**, **Keystone** (découverte → catalogue → inférence → revue), **Ontologie** et **Utilisateurs** (agents Copilot via MCP, l'application web, SharePoint et Teams, sorties publiées). Les lignes montrent ce qui déploie, alimente, dépend de, protège ou est lié à quoi ; les points en mouvement en donnent le sens.
   - Faites glisser pour tourner, clic droit pour déplacer, molette pour zoomer. Cliquez sur le nom d'un étage, ou tapez **1** à **6**, pour y aller ; **0** pour la vue d'ensemble.
+  - Chaque nœud porte l'icône de sa technologie et de son service (icônes d'architecture Azure, AWS et Google Cloud, logos des outils data et IA). La liste **Technologies et services** à gauche les compte ; cliquez-en une pour éclairer tout ce qui l'utilise. **Icônes** les masque.
   - Cliquez sur un élément : le panneau de droite dit ce qu'il est et ses liens, et **Suivre** éclaire tout ce qui est en amont et en aval, d'un étage à l'autre (un pipeline vers les tables qu'il déploie, une table vers ses concepts, un concept vers les agents qui l'utilisent). **Ouvrir le concept**, **Ouvrir la mesure** ou **Suivre le lignage** mène à la page détaillée.
   - **/** cherche une table, un concept, un pipeline ou une ressource par son nom. Les interrupteurs à gauche masquent ou affichent un étage.
   - La vue est **en direct** : elle vérifie toutes les 10 secondes et se redessine après une découverte ou une revue. Ajoutez `&node=<id>` au lien pour l'ouvrir sur un élément, par exemple `?project=retail-lending&node=concept:Customer#architecture`.
 - **Santé** : les concepts et métriques que les agents consultent, et ceux qu'ils citent vraiment.
 - **Recommandations** : ce qu'il faut corriger ensuite, classé selon le nombre de questions concernées.
 - **Gouvernance** : indicateurs de couverture (responsables, définitions, données personnelles, tests) et constats.
-- **Lignage** : d'où viennent une table, une colonne ou une mesure, et ce qui en dépend.
+- **Lignage** : cliquez dans la recherche pour voir tout ce que vous pouvez suivre (concepts, mesures, tables, modèles et mesures BI ; tapez deux lettres pour trouver aussi les colonnes), choisissez, et le graphe montre son lignage de bout en bout, de gauche à droite : sources, bronze, argent, or, BI, concepts, mesures. Survolez une boîte pour éclairer son chemin, cliquez pour suivre son propre lignage, double-cliquez un concept ou une mesure pour l'ouvrir. **Voir en 3D** montre le même élément dans **Architecture**.
 - **Sources de connaissance** : chaque actif trouvé par la découverte, par type et par fichier, les documents lus et le journal de découverte. **Actualiser** relance la découverte.
 - **Activité** : qui a fait quoi, et quand.
 
@@ -91,9 +92,18 @@ Servez un projet de l'application (`keystone-workspace/<projet>/draft.yaml`) : s
 
 Chaque réponse cite le fichier et la ligne du droit. Keystone montre ce que le dépôt déclare : l'appartenance aux groupes et les droits donnés à la main dans une console n'y sont pas.
 
+### Tout le parcours depuis Claude Code (ou Copilot)
+
+Le serveur **keystone** travaille sur les projets de l'application (`keystone-workspace`) : ce que fait l'agent apparaît tout de suite dans l'application, aux liens qu'il donne. Dans Claude Code, ouvert dans le dossier `keyOnt` :
+
+1. `/keystone-discover https://github.com/<owner>/<repo>` : l'agent branche le dépôt, lance la découverte, fait correspondre les fichiers à structure maison, vérifie la plateforme et les accès, et rend compte avec les liens vers le projet dans l'application (Domaine, Architecture, Revue).
+2. Posez ensuite vos questions : *« Qui peut voir les noms des clients ? »*, *« Quel est le ratio NPL ? »*, *« Quels pipelines déploient la couche de données ? »*. Changez de projet avec *« ouvre le projet banking-risk »* ; *« relance la découverte »* le rafraîchit en gardant les modifications et décisions des personnes.
+
+Les outils derrière : `list_projects`, `open_project`, `add_git_project`, `add_folder_project`, `run_discovery`, puis les outils de questions. Copilot utilise le même serveur (`.vscode/mcp.json`) et la même commande, `/keystone-discover`.
+
 ### La même chose avec Claude Code
 
-Le fichier `.mcp.json` à la racine de `keyOnt` déclare le même serveur **keystone** pour Claude Code. Par défaut il sert `keystone-workspace/banking-risk/draft.yaml` ; définissez la variable `KEYSTONE_ONTOLOGY` pour servir un autre projet. Ouvrez Claude Code dans le dossier `keyOnt`, approuvez le serveur une fois (`/mcp` l'affiche), puis posez vos questions, ou lancez `/keystone-security-review`, `/keystone-check-platform <dossier>` ou `/keystone-map-layouts <dossier>` : ils suivent les mêmes instructions que ceux de Copilot (`.github/prompts/`).
+Le fichier `.mcp.json` à la racine de `keyOnt` déclare le même serveur **keystone** pour Claude Code, sur l'espace de travail de l'application (`keystone-workspace` ; `KEYSTONE_WORKSPACE` pour un autre). Il ouvre le dernier projet découvert. Ouvrez Claude Code dans le dossier `keyOnt`, approuvez le serveur une fois (`/mcp` l'affiche), puis posez vos questions, ou lancez `/keystone-discover <URL Git>`, `/keystone-security-review`, `/keystone-check-platform <projet>` ou `/keystone-map-layouts <projet>` : ils suivent les mêmes instructions que ceux de Copilot (`.github/prompts/`).
 
 ## 7. Ce que Keystone lit
 
