@@ -1,0 +1,5677 @@
+{
+"aws:amazon-api-gateway": {
+"label": "Amazon API Gateway",
+"file": "aws/amazon-api-gateway.svg",
+"set": "aws"
+},
+"aws:amazon-appflow": {
+"label": "Amazon AppFlow",
+"file": "aws/amazon-appflow.svg",
+"set": "aws"
+},
+"aws:amazon-application-recovery-controller": {
+"label": "Amazon Application Recovery Controller",
+"file": "aws/amazon-application-recovery-controller.svg",
+"set": "aws"
+},
+"aws:amazon-athena": {
+"label": "Amazon Athena",
+"file": "aws/amazon-athena.svg",
+"set": "aws"
+},
+"aws:amazon-augmented-ai-a2i": {
+"label": "Amazon Augmented AI A2I",
+"file": "aws/amazon-augmented-ai-a2i.svg",
+"set": "aws"
+},
+"aws:amazon-aurora": {
+"label": "Amazon Aurora",
+"file": "aws/amazon-aurora.svg",
+"set": "aws"
+},
+"aws:amazon-bedrock": {
+"label": "Amazon Bedrock",
+"file": "aws/amazon-bedrock.svg",
+"set": "aws"
+},
+"aws:amazon-bedrock-agentcore": {
+"label": "Amazon Bedrock AgentCore",
+"file": "aws/amazon-bedrock-agentcore.svg",
+"set": "aws"
+},
+"aws:amazon-braket": {
+"label": "Amazon Braket",
+"file": "aws/amazon-braket.svg",
+"set": "aws"
+},
+"aws:amazon-chime": {
+"label": "Amazon Chime",
+"file": "aws/amazon-chime.svg",
+"set": "aws"
+},
+"aws:amazon-chime-sdk": {
+"label": "Amazon Chime SDK",
+"file": "aws/amazon-chime-sdk.svg",
+"set": "aws"
+},
+"aws:amazon-cloud-directory": {
+"label": "Amazon Cloud Directory",
+"file": "aws/amazon-cloud-directory.svg",
+"set": "aws"
+},
+"aws:amazon-cloudfront": {
+"label": "Amazon CloudFront",
+"file": "aws/amazon-cloudfront.svg",
+"set": "aws"
+},
+"aws:amazon-cloudsearch": {
+"label": "Amazon CloudSearch",
+"file": "aws/amazon-cloudsearch.svg",
+"set": "aws"
+},
+"aws:amazon-cloudwatch": {
+"label": "Amazon CloudWatch",
+"file": "aws/amazon-cloudwatch.svg",
+"set": "aws"
+},
+"aws:amazon-codecatalyst": {
+"label": "Amazon CodeCatalyst",
+"file": "aws/amazon-codecatalyst.svg",
+"set": "aws"
+},
+"aws:amazon-codeguru": {
+"label": "Amazon CodeGuru",
+"file": "aws/amazon-codeguru.svg",
+"set": "aws"
+},
+"aws:amazon-codewhisperer": {
+"label": "Amazon CodeWhisperer",
+"file": "aws/amazon-codewhisperer.svg",
+"set": "aws"
+},
+"aws:amazon-cognito": {
+"label": "Amazon Cognito",
+"file": "aws/amazon-cognito.svg",
+"set": "aws"
+},
+"aws:amazon-comprehend": {
+"label": "Amazon Comprehend",
+"file": "aws/amazon-comprehend.svg",
+"set": "aws"
+},
+"aws:amazon-comprehend-medical": {
+"label": "Amazon Comprehend Medical",
+"file": "aws/amazon-comprehend-medical.svg",
+"set": "aws"
+},
+"aws:amazon-connect": {
+"label": "Amazon Connect",
+"file": "aws/amazon-connect.svg",
+"set": "aws"
+},
+"aws:amazon-corretto": {
+"label": "Amazon Corretto",
+"file": "aws/amazon-corretto.svg",
+"set": "aws"
+},
+"aws:amazon-data-firehose": {
+"label": "Amazon Data Firehose",
+"file": "aws/amazon-data-firehose.svg",
+"set": "aws"
+},
+"aws:amazon-datazone": {
+"label": "Amazon DataZone",
+"file": "aws/amazon-datazone.svg",
+"set": "aws"
+},
+"aws:amazon-dcv": {
+"label": "Amazon DCV",
+"file": "aws/amazon-dcv.svg",
+"set": "aws"
+},
+"aws:amazon-detective": {
+"label": "Amazon Detective",
+"file": "aws/amazon-detective.svg",
+"set": "aws"
+},
+"aws:amazon-devops-guru": {
+"label": "Amazon DevOps Guru",
+"file": "aws/amazon-devops-guru.svg",
+"set": "aws"
+},
+"aws:amazon-documentdb": {
+"label": "Amazon DocumentDB",
+"file": "aws/amazon-documentdb.svg",
+"set": "aws"
+},
+"aws:amazon-dynamodb": {
+"label": "Amazon DynamoDB",
+"file": "aws/amazon-dynamodb.svg",
+"set": "aws"
+},
+"aws:amazon-ec2": {
+"label": "Amazon EC2",
+"file": "aws/amazon-ec2.svg",
+"set": "aws"
+},
+"aws:amazon-ec2-auto-scaling": {
+"label": "Amazon EC2 Auto Scaling",
+"file": "aws/amazon-ec2-auto-scaling.svg",
+"set": "aws"
+},
+"aws:amazon-ec2-image-builder": {
+"label": "Amazon EC2 Image Builder",
+"file": "aws/amazon-ec2-image-builder.svg",
+"set": "aws"
+},
+"aws:amazon-ecs-anywhere": {
+"label": "Amazon ECS Anywhere",
+"file": "aws/amazon-ecs-anywhere.svg",
+"set": "aws"
+},
+"aws:amazon-efs": {
+"label": "Amazon EFS",
+"file": "aws/amazon-efs.svg",
+"set": "aws"
+},
+"aws:amazon-eks-anywhere": {
+"label": "Amazon EKS Anywhere",
+"file": "aws/amazon-eks-anywhere.svg",
+"set": "aws"
+},
+"aws:amazon-eks-distro": {
+"label": "Amazon EKS Distro",
+"file": "aws/amazon-eks-distro.svg",
+"set": "aws"
+},
+"aws:amazon-elastic-block-store": {
+"label": "Amazon Elastic Block Store",
+"file": "aws/amazon-elastic-block-store.svg",
+"set": "aws"
+},
+"aws:amazon-elastic-container-registry": {
+"label": "Amazon Elastic Container Registry",
+"file": "aws/amazon-elastic-container-registry.svg",
+"set": "aws"
+},
+"aws:amazon-elastic-container-service": {
+"label": "Amazon Elastic Container Service",
+"file": "aws/amazon-elastic-container-service.svg",
+"set": "aws"
+},
+"aws:amazon-elastic-inference": {
+"label": "Amazon Elastic Inference",
+"file": "aws/amazon-elastic-inference.svg",
+"set": "aws"
+},
+"aws:amazon-elastic-kubernetes-service": {
+"label": "Amazon Elastic Kubernetes Service",
+"file": "aws/amazon-elastic-kubernetes-service.svg",
+"set": "aws"
+},
+"aws:amazon-elastic-vmware-service": {
+"label": "Amazon Elastic VMware Service",
+"file": "aws/amazon-elastic-vmware-service.svg",
+"set": "aws"
+},
+"aws:amazon-elasticache": {
+"label": "Amazon ElastiCache",
+"file": "aws/amazon-elasticache.svg",
+"set": "aws"
+},
+"aws:amazon-emr": {
+"label": "Amazon EMR",
+"file": "aws/amazon-emr.svg",
+"set": "aws"
+},
+"aws:amazon-eventbridge": {
+"label": "Amazon EventBridge",
+"file": "aws/amazon-eventbridge.svg",
+"set": "aws"
+},
+"aws:amazon-file-cache": {
+"label": "Amazon File Cache",
+"file": "aws/amazon-file-cache.svg",
+"set": "aws"
+},
+"aws:amazon-finspace": {
+"label": "Amazon FinSpace",
+"file": "aws/amazon-finspace.svg",
+"set": "aws"
+},
+"aws:amazon-forecast": {
+"label": "Amazon Forecast",
+"file": "aws/amazon-forecast.svg",
+"set": "aws"
+},
+"aws:amazon-fraud-detector": {
+"label": "Amazon Fraud Detector",
+"file": "aws/amazon-fraud-detector.svg",
+"set": "aws"
+},
+"aws:amazon-fsx": {
+"label": "Amazon FSx",
+"file": "aws/amazon-fsx.svg",
+"set": "aws"
+},
+"aws:amazon-fsx-for-lustre": {
+"label": "Amazon FSx for Lustre",
+"file": "aws/amazon-fsx-for-lustre.svg",
+"set": "aws"
+},
+"aws:amazon-fsx-for-netapp-ontap": {
+"label": "Amazon FSx for NetApp ONTAP",
+"file": "aws/amazon-fsx-for-netapp-ontap.svg",
+"set": "aws"
+},
+"aws:amazon-fsx-for-openzfs": {
+"label": "Amazon FSx for OpenZFS",
+"file": "aws/amazon-fsx-for-openzfs.svg",
+"set": "aws"
+},
+"aws:amazon-fsx-for-wfs": {
+"label": "Amazon FSx for WFS",
+"file": "aws/amazon-fsx-for-wfs.svg",
+"set": "aws"
+},
+"aws:amazon-gamelift-servers": {
+"label": "Amazon GameLift Servers",
+"file": "aws/amazon-gamelift-servers.svg",
+"set": "aws"
+},
+"aws:amazon-gamelift-streams": {
+"label": "Amazon GameLift Streams",
+"file": "aws/amazon-gamelift-streams.svg",
+"set": "aws"
+},
+"aws:amazon-guardduty": {
+"label": "Amazon GuardDuty",
+"file": "aws/amazon-guardduty.svg",
+"set": "aws"
+},
+"aws:amazon-inspector": {
+"label": "Amazon Inspector",
+"file": "aws/amazon-inspector.svg",
+"set": "aws"
+},
+"aws:amazon-interactive-video-service": {
+"label": "Amazon Interactive Video Service",
+"file": "aws/amazon-interactive-video-service.svg",
+"set": "aws"
+},
+"aws:amazon-kendra": {
+"label": "Amazon Kendra",
+"file": "aws/amazon-kendra.svg",
+"set": "aws"
+},
+"aws:amazon-keyspaces": {
+"label": "Amazon Keyspaces",
+"file": "aws/amazon-keyspaces.svg",
+"set": "aws"
+},
+"aws:amazon-kinesis": {
+"label": "Amazon Kinesis",
+"file": "aws/amazon-kinesis.svg",
+"set": "aws"
+},
+"aws:amazon-kinesis-data-streams": {
+"label": "Amazon Kinesis Data Streams",
+"file": "aws/amazon-kinesis-data-streams.svg",
+"set": "aws"
+},
+"aws:amazon-kinesis-video-streams": {
+"label": "Amazon Kinesis Video Streams",
+"file": "aws/amazon-kinesis-video-streams.svg",
+"set": "aws"
+},
+"aws:amazon-lex": {
+"label": "Amazon Lex",
+"file": "aws/amazon-lex.svg",
+"set": "aws"
+},
+"aws:amazon-lightsail": {
+"label": "Amazon Lightsail",
+"file": "aws/amazon-lightsail.svg",
+"set": "aws"
+},
+"aws:amazon-lightsail-for-research": {
+"label": "Amazon Lightsail for Research",
+"file": "aws/amazon-lightsail-for-research.svg",
+"set": "aws"
+},
+"aws:amazon-location-service": {
+"label": "Amazon Location Service",
+"file": "aws/amazon-location-service.svg",
+"set": "aws"
+},
+"aws:amazon-lookout-for-equipment": {
+"label": "Amazon Lookout for Equipment",
+"file": "aws/amazon-lookout-for-equipment.svg",
+"set": "aws"
+},
+"aws:amazon-lookout-for-vision": {
+"label": "Amazon Lookout for Vision",
+"file": "aws/amazon-lookout-for-vision.svg",
+"set": "aws"
+},
+"aws:amazon-macie": {
+"label": "Amazon Macie",
+"file": "aws/amazon-macie.svg",
+"set": "aws"
+},
+"aws:amazon-managed-blockchain": {
+"label": "Amazon Managed Blockchain",
+"file": "aws/amazon-managed-blockchain.svg",
+"set": "aws"
+},
+"aws:amazon-managed-grafana": {
+"label": "Amazon Managed Grafana",
+"file": "aws/amazon-managed-grafana.svg",
+"set": "aws"
+},
+"aws:amazon-managed-service-for-apache-flink": {
+"label": "Amazon Managed Service for Apache Flink",
+"file": "aws/amazon-managed-service-for-apache-flink.svg",
+"set": "aws"
+},
+"aws:amazon-managed-service-for-prometheus": {
+"label": "Amazon Managed Service for Prometheus",
+"file": "aws/amazon-managed-service-for-prometheus.svg",
+"set": "aws"
+},
+"aws:amazon-managed-streaming-for-apache-kafka": {
+"label": "Amazon Managed Streaming for Apache Kafka",
+"file": "aws/amazon-managed-streaming-for-apache-kafka.svg",
+"set": "aws"
+},
+"aws:amazon-managed-workflows-for-apache-airflow": {
+"label": "Amazon Managed Workflows for Apache Airflow",
+"file": "aws/amazon-managed-workflows-for-apache-airflow.svg",
+"set": "aws"
+},
+"aws:amazon-memorydb": {
+"label": "Amazon MemoryDB",
+"file": "aws/amazon-memorydb.svg",
+"set": "aws"
+},
+"aws:amazon-monitron": {
+"label": "Amazon Monitron",
+"file": "aws/amazon-monitron.svg",
+"set": "aws"
+},
+"aws:amazon-mq": {
+"label": "Amazon MQ",
+"file": "aws/amazon-mq.svg",
+"set": "aws"
+},
+"aws:amazon-neptune": {
+"label": "Amazon Neptune",
+"file": "aws/amazon-neptune.svg",
+"set": "aws"
+},
+"aws:amazon-nova": {
+"label": "Amazon Nova",
+"file": "aws/amazon-nova.svg",
+"set": "aws"
+},
+"aws:amazon-opensearch-service": {
+"label": "Amazon OpenSearch Service",
+"file": "aws/amazon-opensearch-service.svg",
+"set": "aws"
+},
+"aws:amazon-personalize": {
+"label": "Amazon Personalize",
+"file": "aws/amazon-personalize.svg",
+"set": "aws"
+},
+"aws:amazon-pinpoint": {
+"label": "Amazon Pinpoint",
+"file": "aws/amazon-pinpoint.svg",
+"set": "aws"
+},
+"aws:amazon-pinpoint-apis": {
+"label": "Amazon Pinpoint APIs",
+"file": "aws/amazon-pinpoint-apis.svg",
+"set": "aws"
+},
+"aws:amazon-polly": {
+"label": "Amazon Polly",
+"file": "aws/amazon-polly.svg",
+"set": "aws"
+},
+"aws:amazon-q": {
+"label": "Amazon Q",
+"file": "aws/amazon-q.svg",
+"set": "aws"
+},
+"aws:amazon-quick": {
+"label": "Amazon Quick",
+"file": "aws/amazon-quick.svg",
+"set": "aws"
+},
+"aws:amazon-rds": {
+"label": "Amazon RDS",
+"file": "aws/amazon-rds.svg",
+"set": "aws"
+},
+"aws:amazon-redshift": {
+"label": "Amazon Redshift",
+"file": "aws/amazon-redshift.svg",
+"set": "aws"
+},
+"aws:amazon-rekognition": {
+"label": "Amazon Rekognition",
+"file": "aws/amazon-rekognition.svg",
+"set": "aws"
+},
+"aws:amazon-route-53": {
+"label": "Amazon Route 53",
+"file": "aws/amazon-route-53.svg",
+"set": "aws"
+},
+"aws:amazon-s3-on-outposts": {
+"label": "Amazon S3 on Outposts",
+"file": "aws/amazon-s3-on-outposts.svg",
+"set": "aws"
+},
+"aws:amazon-sagemaker": {
+"label": "Amazon SageMaker",
+"file": "aws/amazon-sagemaker.svg",
+"set": "aws"
+},
+"aws:amazon-sagemaker-ai": {
+"label": "Amazon SageMaker AI",
+"file": "aws/amazon-sagemaker-ai.svg",
+"set": "aws"
+},
+"aws:amazon-sagemaker-ground-truth": {
+"label": "Amazon SageMaker Ground Truth",
+"file": "aws/amazon-sagemaker-ground-truth.svg",
+"set": "aws"
+},
+"aws:amazon-sagemaker-studio-lab": {
+"label": "Amazon SageMaker Studio Lab",
+"file": "aws/amazon-sagemaker-studio-lab.svg",
+"set": "aws"
+},
+"aws:amazon-security-lake": {
+"label": "Amazon Security Lake",
+"file": "aws/amazon-security-lake.svg",
+"set": "aws"
+},
+"aws:amazon-simple-email-service": {
+"label": "Amazon Simple Email Service",
+"file": "aws/amazon-simple-email-service.svg",
+"set": "aws"
+},
+"aws:amazon-simple-notification-service": {
+"label": "Amazon Simple Notification Service",
+"file": "aws/amazon-simple-notification-service.svg",
+"set": "aws"
+},
+"aws:amazon-simple-queue-service": {
+"label": "Amazon Simple Queue Service",
+"file": "aws/amazon-simple-queue-service.svg",
+"set": "aws"
+},
+"aws:amazon-simple-storage-service": {
+"label": "Amazon Simple Storage Service",
+"file": "aws/amazon-simple-storage-service.svg",
+"set": "aws"
+},
+"aws:amazon-simple-storage-service-glacier": {
+"label": "Amazon Simple Storage Service Glacier",
+"file": "aws/amazon-simple-storage-service-glacier.svg",
+"set": "aws"
+},
+"aws:amazon-textract": {
+"label": "Amazon Textract",
+"file": "aws/amazon-textract.svg",
+"set": "aws"
+},
+"aws:amazon-timestream": {
+"label": "Amazon Timestream",
+"file": "aws/amazon-timestream.svg",
+"set": "aws"
+},
+"aws:amazon-transcribe": {
+"label": "Amazon Transcribe",
+"file": "aws/amazon-transcribe.svg",
+"set": "aws"
+},
+"aws:amazon-translate": {
+"label": "Amazon Translate",
+"file": "aws/amazon-translate.svg",
+"set": "aws"
+},
+"aws:amazon-verified-permissions": {
+"label": "Amazon Verified Permissions",
+"file": "aws/amazon-verified-permissions.svg",
+"set": "aws"
+},
+"aws:amazon-virtual-private-cloud": {
+"label": "Amazon Virtual Private Cloud",
+"file": "aws/amazon-virtual-private-cloud.svg",
+"set": "aws"
+},
+"aws:amazon-vpc-lattice": {
+"label": "Amazon VPC Lattice",
+"file": "aws/amazon-vpc-lattice.svg",
+"set": "aws"
+},
+"aws:amazon-workdocs": {
+"label": "Amazon WorkDocs",
+"file": "aws/amazon-workdocs.svg",
+"set": "aws"
+},
+"aws:amazon-workdocs-sdk": {
+"label": "Amazon WorkDocs SDK",
+"file": "aws/amazon-workdocs-sdk.svg",
+"set": "aws"
+},
+"aws:amazon-workmail": {
+"label": "Amazon WorkMail",
+"file": "aws/amazon-workmail.svg",
+"set": "aws"
+},
+"aws:amazon-workspaces": {
+"label": "Amazon WorkSpaces",
+"file": "aws/amazon-workspaces.svg",
+"set": "aws"
+},
+"aws:apache-mxnet-on-aws": {
+"label": "Apache MXNet on AWS",
+"file": "aws/apache-mxnet-on-aws.svg",
+"set": "aws"
+},
+"aws:aws-activate": {
+"label": "AWS Activate",
+"file": "aws/aws-activate.svg",
+"set": "aws"
+},
+"aws:aws-amplify": {
+"label": "AWS Amplify",
+"file": "aws/aws-amplify.svg",
+"set": "aws"
+},
+"aws:aws-app-mesh": {
+"label": "AWS App Mesh",
+"file": "aws/aws-app-mesh.svg",
+"set": "aws"
+},
+"aws:aws-app-runner": {
+"label": "AWS App Runner",
+"file": "aws/aws-app-runner.svg",
+"set": "aws"
+},
+"aws:aws-app-studio": {
+"label": "AWS App Studio",
+"file": "aws/aws-app-studio.svg",
+"set": "aws"
+},
+"aws:aws-appconfig": {
+"label": "AWS AppConfig",
+"file": "aws/aws-appconfig.svg",
+"set": "aws"
+},
+"aws:aws-appfabric": {
+"label": "AWS AppFabric",
+"file": "aws/aws-appfabric.svg",
+"set": "aws"
+},
+"aws:aws-application-auto-scaling": {
+"label": "AWS Application Auto Scaling",
+"file": "aws/aws-application-auto-scaling.svg",
+"set": "aws"
+},
+"aws:aws-application-discovery-service": {
+"label": "AWS Application Discovery Service",
+"file": "aws/aws-application-discovery-service.svg",
+"set": "aws"
+},
+"aws:aws-application-migration-service": {
+"label": "AWS Application Migration Service",
+"file": "aws/aws-application-migration-service.svg",
+"set": "aws"
+},
+"aws:aws-appsync": {
+"label": "AWS AppSync",
+"file": "aws/aws-appsync.svg",
+"set": "aws"
+},
+"aws:aws-artifact": {
+"label": "AWS Artifact",
+"file": "aws/aws-artifact.svg",
+"set": "aws"
+},
+"aws:aws-audit-manager": {
+"label": "AWS Audit Manager",
+"file": "aws/aws-audit-manager.svg",
+"set": "aws"
+},
+"aws:aws-auto-scaling": {
+"label": "AWS Auto Scaling",
+"file": "aws/aws-auto-scaling.svg",
+"set": "aws"
+},
+"aws:aws-b2b-data-interchange": {
+"label": "AWS B2B Data Interchange",
+"file": "aws/aws-b2b-data-interchange.svg",
+"set": "aws"
+},
+"aws:aws-backint-agent": {
+"label": "AWS Backint Agent",
+"file": "aws/aws-backint-agent.svg",
+"set": "aws"
+},
+"aws:aws-backup": {
+"label": "AWS Backup",
+"file": "aws/aws-backup.svg",
+"set": "aws"
+},
+"aws:aws-batch": {
+"label": "AWS Batch",
+"file": "aws/aws-batch.svg",
+"set": "aws"
+},
+"aws:aws-billing-conductor": {
+"label": "AWS Billing Conductor",
+"file": "aws/aws-billing-conductor.svg",
+"set": "aws"
+},
+"aws:aws-budgets": {
+"label": "AWS Budgets",
+"file": "aws/aws-budgets.svg",
+"set": "aws"
+},
+"aws:aws-certificate-manager": {
+"label": "AWS Certificate Manager",
+"file": "aws/aws-certificate-manager.svg",
+"set": "aws"
+},
+"aws:aws-chatbot": {
+"label": "AWS Chatbot",
+"file": "aws/aws-chatbot.svg",
+"set": "aws"
+},
+"aws:aws-clean-rooms": {
+"label": "AWS Clean Rooms",
+"file": "aws/aws-clean-rooms.svg",
+"set": "aws"
+},
+"aws:aws-client-vpn": {
+"label": "AWS Client VPN",
+"file": "aws/aws-client-vpn.svg",
+"set": "aws"
+},
+"aws:aws-cloud-control-api": {
+"label": "AWS Cloud Control API",
+"file": "aws/aws-cloud-control-api.svg",
+"set": "aws"
+},
+"aws:aws-cloud-development-kit": {
+"label": "AWS Cloud Development Kit",
+"file": "aws/aws-cloud-development-kit.svg",
+"set": "aws"
+},
+"aws:aws-cloud-map": {
+"label": "AWS Cloud Map",
+"file": "aws/aws-cloud-map.svg",
+"set": "aws"
+},
+"aws:aws-cloud-wan": {
+"label": "AWS Cloud WAN",
+"file": "aws/aws-cloud-wan.svg",
+"set": "aws"
+},
+"aws:aws-cloud9": {
+"label": "AWS Cloud9",
+"file": "aws/aws-cloud9.svg",
+"set": "aws"
+},
+"aws:aws-cloudformation": {
+"label": "AWS CloudFormation",
+"file": "aws/aws-cloudformation.svg",
+"set": "aws"
+},
+"aws:aws-cloudhsm": {
+"label": "AWS CloudHSM",
+"file": "aws/aws-cloudhsm.svg",
+"set": "aws"
+},
+"aws:aws-cloudshell": {
+"label": "AWS CloudShell",
+"file": "aws/aws-cloudshell.svg",
+"set": "aws"
+},
+"aws:aws-cloudtrail": {
+"label": "AWS CloudTrail",
+"file": "aws/aws-cloudtrail.svg",
+"set": "aws"
+},
+"aws:aws-codeartifact": {
+"label": "AWS CodeArtifact",
+"file": "aws/aws-codeartifact.svg",
+"set": "aws"
+},
+"aws:aws-codebuild": {
+"label": "AWS CodeBuild",
+"file": "aws/aws-codebuild.svg",
+"set": "aws"
+},
+"aws:aws-codecommit": {
+"label": "AWS CodeCommit",
+"file": "aws/aws-codecommit.svg",
+"set": "aws"
+},
+"aws:aws-codedeploy": {
+"label": "AWS CodeDeploy",
+"file": "aws/aws-codedeploy.svg",
+"set": "aws"
+},
+"aws:aws-codepipeline": {
+"label": "AWS CodePipeline",
+"file": "aws/aws-codepipeline.svg",
+"set": "aws"
+},
+"aws:aws-command-line-interface": {
+"label": "AWS Command Line Interface",
+"file": "aws/aws-command-line-interface.svg",
+"set": "aws"
+},
+"aws:aws-compute-optimizer": {
+"label": "AWS Compute Optimizer",
+"file": "aws/aws-compute-optimizer.svg",
+"set": "aws"
+},
+"aws:aws-config": {
+"label": "AWS Config",
+"file": "aws/aws-config.svg",
+"set": "aws"
+},
+"aws:aws-console-mobile-application": {
+"label": "AWS Console Mobile Application",
+"file": "aws/aws-console-mobile-application.svg",
+"set": "aws"
+},
+"aws:aws-control-tower": {
+"label": "AWS Control Tower",
+"file": "aws/aws-control-tower.svg",
+"set": "aws"
+},
+"aws:aws-cost-and-usage-report": {
+"label": "AWS Cost and Usage Report",
+"file": "aws/aws-cost-and-usage-report.svg",
+"set": "aws"
+},
+"aws:aws-cost-explorer": {
+"label": "AWS Cost Explorer",
+"file": "aws/aws-cost-explorer.svg",
+"set": "aws"
+},
+"aws:aws-data-exchange": {
+"label": "AWS Data Exchange",
+"file": "aws/aws-data-exchange.svg",
+"set": "aws"
+},
+"aws:aws-data-transfer-terminal": {
+"label": "AWS Data Transfer Terminal",
+"file": "aws/aws-data-transfer-terminal.svg",
+"set": "aws"
+},
+"aws:aws-database-migration-service": {
+"label": "AWS Database Migration Service",
+"file": "aws/aws-database-migration-service.svg",
+"set": "aws"
+},
+"aws:aws-datasync": {
+"label": "AWS DataSync",
+"file": "aws/aws-datasync.svg",
+"set": "aws"
+},
+"aws:aws-deadline-cloud": {
+"label": "AWS Deadline Cloud",
+"file": "aws/aws-deadline-cloud.svg",
+"set": "aws"
+},
+"aws:aws-deep-learning-amis": {
+"label": "AWS Deep Learning AMIs",
+"file": "aws/aws-deep-learning-amis.svg",
+"set": "aws"
+},
+"aws:aws-deep-learning-containers": {
+"label": "AWS Deep Learning Containers",
+"file": "aws/aws-deep-learning-containers.svg",
+"set": "aws"
+},
+"aws:aws-deepracer": {
+"label": "AWS DeepRacer",
+"file": "aws/aws-deepracer.svg",
+"set": "aws"
+},
+"aws:aws-device-farm": {
+"label": "AWS Device Farm",
+"file": "aws/aws-device-farm.svg",
+"set": "aws"
+},
+"aws:aws-devops-agent": {
+"label": "AWS DevOps Agent",
+"file": "aws/aws-devops-agent.svg",
+"set": "aws"
+},
+"aws:aws-direct-connect": {
+"label": "AWS Direct Connect",
+"file": "aws/aws-direct-connect.svg",
+"set": "aws"
+},
+"aws:aws-directory-service": {
+"label": "AWS Directory Service",
+"file": "aws/aws-directory-service.svg",
+"set": "aws"
+},
+"aws:aws-distro-for-opentelemetry": {
+"label": "AWS Distro for OpenTelemetry",
+"file": "aws/aws-distro-for-opentelemetry.svg",
+"set": "aws"
+},
+"aws:aws-elastic-beanstalk": {
+"label": "AWS Elastic Beanstalk",
+"file": "aws/aws-elastic-beanstalk.svg",
+"set": "aws"
+},
+"aws:aws-elastic-disaster-recovery": {
+"label": "AWS Elastic Disaster Recovery",
+"file": "aws/aws-elastic-disaster-recovery.svg",
+"set": "aws"
+},
+"aws:aws-elemental-appliances-software": {
+"label": "AWS Elemental Appliances & Software",
+"file": "aws/aws-elemental-appliances-software.svg",
+"set": "aws"
+},
+"aws:aws-elemental-conductor": {
+"label": "AWS Elemental Conductor",
+"file": "aws/aws-elemental-conductor.svg",
+"set": "aws"
+},
+"aws:aws-elemental-delta": {
+"label": "AWS Elemental Delta",
+"file": "aws/aws-elemental-delta.svg",
+"set": "aws"
+},
+"aws:aws-elemental-inference": {
+"label": "AWS Elemental Inference",
+"file": "aws/aws-elemental-inference.svg",
+"set": "aws"
+},
+"aws:aws-elemental-link": {
+"label": "AWS Elemental Link",
+"file": "aws/aws-elemental-link.svg",
+"set": "aws"
+},
+"aws:aws-elemental-live": {
+"label": "AWS Elemental Live",
+"file": "aws/aws-elemental-live.svg",
+"set": "aws"
+},
+"aws:aws-elemental-mediaconnect": {
+"label": "AWS Elemental MediaConnect",
+"file": "aws/aws-elemental-mediaconnect.svg",
+"set": "aws"
+},
+"aws:aws-elemental-mediaconvert": {
+"label": "AWS Elemental MediaConvert",
+"file": "aws/aws-elemental-mediaconvert.svg",
+"set": "aws"
+},
+"aws:aws-elemental-medialive": {
+"label": "AWS Elemental MediaLive",
+"file": "aws/aws-elemental-medialive.svg",
+"set": "aws"
+},
+"aws:aws-elemental-mediapackage": {
+"label": "AWS Elemental MediaPackage",
+"file": "aws/aws-elemental-mediapackage.svg",
+"set": "aws"
+},
+"aws:aws-elemental-mediastore": {
+"label": "AWS Elemental MediaStore",
+"file": "aws/aws-elemental-mediastore.svg",
+"set": "aws"
+},
+"aws:aws-elemental-mediatailor": {
+"label": "AWS Elemental MediaTailor",
+"file": "aws/aws-elemental-mediatailor.svg",
+"set": "aws"
+},
+"aws:aws-elemental-server": {
+"label": "AWS Elemental Server",
+"file": "aws/aws-elemental-server.svg",
+"set": "aws"
+},
+"aws:aws-end-user-messaging": {
+"label": "AWS End User Messaging",
+"file": "aws/aws-end-user-messaging.svg",
+"set": "aws"
+},
+"aws:aws-entity-resolution": {
+"label": "AWS Entity Resolution",
+"file": "aws/aws-entity-resolution.svg",
+"set": "aws"
+},
+"aws:aws-express-workflows": {
+"label": "AWS Express Workflows",
+"file": "aws/aws-express-workflows.svg",
+"set": "aws"
+},
+"aws:aws-fargate": {
+"label": "AWS Fargate",
+"file": "aws/aws-fargate.svg",
+"set": "aws"
+},
+"aws:aws-fault-injection-service": {
+"label": "AWS Fault Injection Service",
+"file": "aws/aws-fault-injection-service.svg",
+"set": "aws"
+},
+"aws:aws-finops-agent": {
+"label": "AWS FinOps Agent",
+"file": "aws/aws-finops-agent.svg",
+"set": "aws"
+},
+"aws:aws-firewall-manager": {
+"label": "AWS Firewall Manager",
+"file": "aws/aws-firewall-manager.svg",
+"set": "aws"
+},
+"aws:aws-global-accelerator": {
+"label": "AWS Global Accelerator",
+"file": "aws/aws-global-accelerator.svg",
+"set": "aws"
+},
+"aws:aws-glue": {
+"label": "AWS Glue",
+"file": "aws/aws-glue.svg",
+"set": "aws"
+},
+"aws:aws-glue-databrew": {
+"label": "AWS Glue DataBrew",
+"file": "aws/aws-glue-databrew.svg",
+"set": "aws"
+},
+"aws:aws-ground-station": {
+"label": "AWS Ground Station",
+"file": "aws/aws-ground-station.svg",
+"set": "aws"
+},
+"aws:aws-health-dashboard": {
+"label": "AWS Health Dashboard",
+"file": "aws/aws-health-dashboard.svg",
+"set": "aws"
+},
+"aws:aws-healthimaging": {
+"label": "AWS HealthImaging",
+"file": "aws/aws-healthimaging.svg",
+"set": "aws"
+},
+"aws:aws-healthlake": {
+"label": "AWS HealthLake",
+"file": "aws/aws-healthlake.svg",
+"set": "aws"
+},
+"aws:aws-healthomics": {
+"label": "AWS HealthOmics",
+"file": "aws/aws-healthomics.svg",
+"set": "aws"
+},
+"aws:aws-healthscribe": {
+"label": "AWS HealthScribe",
+"file": "aws/aws-healthscribe.svg",
+"set": "aws"
+},
+"aws:aws-iam-identity-center": {
+"label": "AWS IAM Identity Center",
+"file": "aws/aws-iam-identity-center.svg",
+"set": "aws"
+},
+"aws:aws-identity-and-access-management": {
+"label": "AWS Identity and Access Management",
+"file": "aws/aws-identity-and-access-management.svg",
+"set": "aws"
+},
+"aws:aws-infrastructure-composer": {
+"label": "AWS Infrastructure Composer",
+"file": "aws/aws-infrastructure-composer.svg",
+"set": "aws"
+},
+"aws:aws-interconnect": {
+"label": "AWS Interconnect",
+"file": "aws/aws-interconnect.svg",
+"set": "aws"
+},
+"aws:aws-iot-core": {
+"label": "AWS IoT Core",
+"file": "aws/aws-iot-core.svg",
+"set": "aws"
+},
+"aws:aws-iot-device-defender": {
+"label": "AWS IoT Device Defender",
+"file": "aws/aws-iot-device-defender.svg",
+"set": "aws"
+},
+"aws:aws-iot-device-management": {
+"label": "AWS IoT Device Management",
+"file": "aws/aws-iot-device-management.svg",
+"set": "aws"
+},
+"aws:aws-iot-events": {
+"label": "AWS IoT Events",
+"file": "aws/aws-iot-events.svg",
+"set": "aws"
+},
+"aws:aws-iot-expresslink": {
+"label": "AWS IoT ExpressLink",
+"file": "aws/aws-iot-expresslink.svg",
+"set": "aws"
+},
+"aws:aws-iot-fleetwise": {
+"label": "AWS IoT FleetWise",
+"file": "aws/aws-iot-fleetwise.svg",
+"set": "aws"
+},
+"aws:aws-iot-greengrass": {
+"label": "AWS IoT Greengrass",
+"file": "aws/aws-iot-greengrass.svg",
+"set": "aws"
+},
+"aws:aws-iot-sitewise": {
+"label": "AWS IoT SiteWise",
+"file": "aws/aws-iot-sitewise.svg",
+"set": "aws"
+},
+"aws:aws-iot-twinmaker": {
+"label": "AWS IoT TwinMaker",
+"file": "aws/aws-iot-twinmaker.svg",
+"set": "aws"
+},
+"aws:aws-iq": {
+"label": "AWS IQ",
+"file": "aws/aws-iq.svg",
+"set": "aws"
+},
+"aws:aws-key-management-service": {
+"label": "AWS Key Management Service",
+"file": "aws/aws-key-management-service.svg",
+"set": "aws"
+},
+"aws:aws-lake-formation": {
+"label": "AWS Lake Formation",
+"file": "aws/aws-lake-formation.svg",
+"set": "aws"
+},
+"aws:aws-lambda": {
+"label": "AWS Lambda",
+"file": "aws/aws-lambda.svg",
+"set": "aws"
+},
+"aws:aws-launch-wizard": {
+"label": "AWS Launch Wizard",
+"file": "aws/aws-launch-wizard.svg",
+"set": "aws"
+},
+"aws:aws-license-manager": {
+"label": "AWS License Manager",
+"file": "aws/aws-license-manager.svg",
+"set": "aws"
+},
+"aws:aws-local-zones": {
+"label": "AWS Local Zones",
+"file": "aws/aws-local-zones.svg",
+"set": "aws"
+},
+"aws:aws-mainframe-modernization": {
+"label": "AWS Mainframe Modernization",
+"file": "aws/aws-mainframe-modernization.svg",
+"set": "aws"
+},
+"aws:aws-managed-services": {
+"label": "AWS Managed Services",
+"file": "aws/aws-managed-services.svg",
+"set": "aws"
+},
+"aws:aws-management-console": {
+"label": "AWS Management Console",
+"file": "aws/aws-management-console.svg",
+"set": "aws"
+},
+"aws:aws-marketplace-dark": {
+"label": "AWS Marketplace Dark",
+"file": "aws/aws-marketplace-dark.svg",
+"set": "aws"
+},
+"aws:aws-marketplace-light": {
+"label": "AWS Marketplace Light",
+"file": "aws/aws-marketplace-light.svg",
+"set": "aws"
+},
+"aws:aws-migration-evaluator": {
+"label": "AWS Migration Evaluator",
+"file": "aws/aws-migration-evaluator.svg",
+"set": "aws"
+},
+"aws:aws-network-firewall": {
+"label": "AWS Network Firewall",
+"file": "aws/aws-network-firewall.svg",
+"set": "aws"
+},
+"aws:aws-neuron": {
+"label": "AWS Neuron",
+"file": "aws/aws-neuron.svg",
+"set": "aws"
+},
+"aws:aws-nitro-enclaves": {
+"label": "AWS Nitro Enclaves",
+"file": "aws/aws-nitro-enclaves.svg",
+"set": "aws"
+},
+"aws:aws-organizations": {
+"label": "AWS Organizations",
+"file": "aws/aws-organizations.svg",
+"set": "aws"
+},
+"aws:aws-outposts-family": {
+"label": "AWS Outposts family",
+"file": "aws/aws-outposts-family.svg",
+"set": "aws"
+},
+"aws:aws-outposts-rack": {
+"label": "AWS Outposts rack",
+"file": "aws/aws-outposts-rack.svg",
+"set": "aws"
+},
+"aws:aws-outposts-servers": {
+"label": "AWS Outposts servers",
+"file": "aws/aws-outposts-servers.svg",
+"set": "aws"
+},
+"aws:aws-panorama": {
+"label": "AWS Panorama",
+"file": "aws/aws-panorama.svg",
+"set": "aws"
+},
+"aws:aws-parallel-cluster": {
+"label": "AWS Parallel Cluster",
+"file": "aws/aws-parallel-cluster.svg",
+"set": "aws"
+},
+"aws:aws-parallel-computing-service": {
+"label": "AWS Parallel Computing Service",
+"file": "aws/aws-parallel-computing-service.svg",
+"set": "aws"
+},
+"aws:aws-partner-central": {
+"label": "AWS Partner Central",
+"file": "aws/aws-partner-central.svg",
+"set": "aws"
+},
+"aws:aws-payment-cryptography": {
+"label": "AWS Payment Cryptography",
+"file": "aws/aws-payment-cryptography.svg",
+"set": "aws"
+},
+"aws:aws-private-certificate-authority": {
+"label": "AWS Private Certificate Authority",
+"file": "aws/aws-private-certificate-authority.svg",
+"set": "aws"
+},
+"aws:aws-privatelink": {
+"label": "AWS PrivateLink",
+"file": "aws/aws-privatelink.svg",
+"set": "aws"
+},
+"aws:aws-professional-services": {
+"label": "AWS Professional Services",
+"file": "aws/aws-professional-services.svg",
+"set": "aws"
+},
+"aws:aws-proton": {
+"label": "AWS Proton",
+"file": "aws/aws-proton.svg",
+"set": "aws"
+},
+"aws:aws-repost": {
+"label": "AWS rePost",
+"file": "aws/aws-repost.svg",
+"set": "aws"
+},
+"aws:aws-repost-private": {
+"label": "AWS rePost Private",
+"file": "aws/aws-repost-private.svg",
+"set": "aws"
+},
+"aws:aws-resilience-hub": {
+"label": "AWS Resilience Hub",
+"file": "aws/aws-resilience-hub.svg",
+"set": "aws"
+},
+"aws:aws-resource-access-manager": {
+"label": "AWS Resource Access Manager",
+"file": "aws/aws-resource-access-manager.svg",
+"set": "aws"
+},
+"aws:aws-resource-explorer": {
+"label": "AWS Resource Explorer",
+"file": "aws/aws-resource-explorer.svg",
+"set": "aws"
+},
+"aws:aws-rtb-fabric": {
+"label": "AWS RTB Fabric",
+"file": "aws/aws-rtb-fabric.svg",
+"set": "aws"
+},
+"aws:aws-secrets-manager": {
+"label": "AWS Secrets Manager",
+"file": "aws/aws-secrets-manager.svg",
+"set": "aws"
+},
+"aws:aws-security-agent": {
+"label": "AWS Security Agent",
+"file": "aws/aws-security-agent.svg",
+"set": "aws"
+},
+"aws:aws-security-hub": {
+"label": "AWS Security Hub",
+"file": "aws/aws-security-hub.svg",
+"set": "aws"
+},
+"aws:aws-security-incident-response": {
+"label": "AWS Security Incident Response",
+"file": "aws/aws-security-incident-response.svg",
+"set": "aws"
+},
+"aws:aws-serverless-application-repository": {
+"label": "AWS Serverless Application Repository",
+"file": "aws/aws-serverless-application-repository.svg",
+"set": "aws"
+},
+"aws:aws-service-catalog": {
+"label": "AWS Service Catalog",
+"file": "aws/aws-service-catalog.svg",
+"set": "aws"
+},
+"aws:aws-service-management-connector": {
+"label": "AWS Service Management Connector",
+"file": "aws/aws-service-management-connector.svg",
+"set": "aws"
+},
+"aws:aws-shield": {
+"label": "AWS Shield",
+"file": "aws/aws-shield.svg",
+"set": "aws"
+},
+"aws:aws-signer": {
+"label": "AWS Signer",
+"file": "aws/aws-signer.svg",
+"set": "aws"
+},
+"aws:aws-simspace-weaver": {
+"label": "AWS SimSpace Weaver",
+"file": "aws/aws-simspace-weaver.svg",
+"set": "aws"
+},
+"aws:aws-site-to-site-vpn": {
+"label": "AWS Site to Site VPN",
+"file": "aws/aws-site-to-site-vpn.svg",
+"set": "aws"
+},
+"aws:aws-snowball": {
+"label": "AWS Snowball",
+"file": "aws/aws-snowball.svg",
+"set": "aws"
+},
+"aws:aws-snowball-edge": {
+"label": "AWS Snowball Edge",
+"file": "aws/aws-snowball-edge.svg",
+"set": "aws"
+},
+"aws:aws-step-functions": {
+"label": "AWS Step Functions",
+"file": "aws/aws-step-functions.svg",
+"set": "aws"
+},
+"aws:aws-storage-gateway": {
+"label": "AWS Storage Gateway",
+"file": "aws/aws-storage-gateway.svg",
+"set": "aws"
+},
+"aws:aws-supply-chain": {
+"label": "AWS Supply Chain",
+"file": "aws/aws-supply-chain.svg",
+"set": "aws"
+},
+"aws:aws-support": {
+"label": "AWS Support",
+"file": "aws/aws-support.svg",
+"set": "aws"
+},
+"aws:aws-sustainability": {
+"label": "AWS Sustainability",
+"file": "aws/aws-sustainability.svg",
+"set": "aws"
+},
+"aws:aws-systems-manager": {
+"label": "AWS Systems Manager",
+"file": "aws/aws-systems-manager.svg",
+"set": "aws"
+},
+"aws:aws-telco-network-builder": {
+"label": "AWS Telco Network Builder",
+"file": "aws/aws-telco-network-builder.svg",
+"set": "aws"
+},
+"aws:aws-thinkbox-deadline": {
+"label": "AWS Thinkbox Deadline",
+"file": "aws/aws-thinkbox-deadline.svg",
+"set": "aws"
+},
+"aws:aws-thinkbox-frost": {
+"label": "AWS Thinkbox Frost",
+"file": "aws/aws-thinkbox-frost.svg",
+"set": "aws"
+},
+"aws:aws-thinkbox-krakatoa": {
+"label": "AWS Thinkbox Krakatoa",
+"file": "aws/aws-thinkbox-krakatoa.svg",
+"set": "aws"
+},
+"aws:aws-thinkbox-stoke": {
+"label": "AWS Thinkbox Stoke",
+"file": "aws/aws-thinkbox-stoke.svg",
+"set": "aws"
+},
+"aws:aws-thinkbox-xmesh": {
+"label": "AWS Thinkbox XMesh",
+"file": "aws/aws-thinkbox-xmesh.svg",
+"set": "aws"
+},
+"aws:aws-tools-and-sdks": {
+"label": "AWS Tools and SDKs",
+"file": "aws/aws-tools-and-sdks.svg",
+"set": "aws"
+},
+"aws:aws-training-certification": {
+"label": "AWS Training Certification",
+"file": "aws/aws-training-certification.svg",
+"set": "aws"
+},
+"aws:aws-transfer-family": {
+"label": "AWS Transfer Family",
+"file": "aws/aws-transfer-family.svg",
+"set": "aws"
+},
+"aws:aws-transform": {
+"label": "AWS Transform",
+"file": "aws/aws-transform.svg",
+"set": "aws"
+},
+"aws:aws-transit-gateway": {
+"label": "AWS Transit Gateway",
+"file": "aws/aws-transit-gateway.svg",
+"set": "aws"
+},
+"aws:aws-trusted-advisor": {
+"label": "AWS Trusted Advisor",
+"file": "aws/aws-trusted-advisor.svg",
+"set": "aws"
+},
+"aws:aws-user-notifications": {
+"label": "AWS User Notifications",
+"file": "aws/aws-user-notifications.svg",
+"set": "aws"
+},
+"aws:aws-verified-access": {
+"label": "AWS Verified Access",
+"file": "aws/aws-verified-access.svg",
+"set": "aws"
+},
+"aws:aws-waf": {
+"label": "AWS WAF",
+"file": "aws/aws-waf.svg",
+"set": "aws"
+},
+"aws:aws-wavelength": {
+"label": "AWS Wavelength",
+"file": "aws/aws-wavelength.svg",
+"set": "aws"
+},
+"aws:aws-well-architected-tool": {
+"label": "AWS Well Architected Tool",
+"file": "aws/aws-well-architected-tool.svg",
+"set": "aws"
+},
+"aws:aws-wickr": {
+"label": "AWS Wickr",
+"file": "aws/aws-wickr.svg",
+"set": "aws"
+},
+"aws:aws-x-ray": {
+"label": "AWS X Ray",
+"file": "aws/aws-x-ray.svg",
+"set": "aws"
+},
+"aws:bottlerocket": {
+"label": "Bottlerocket",
+"file": "aws/bottlerocket.svg",
+"set": "aws"
+},
+"aws:elastic-fabric-adapter": {
+"label": "Elastic Fabric Adapter",
+"file": "aws/elastic-fabric-adapter.svg",
+"set": "aws"
+},
+"aws:elastic-load-balancing": {
+"label": "Elastic Load Balancing",
+"file": "aws/elastic-load-balancing.svg",
+"set": "aws"
+},
+"aws:freertos": {
+"label": "FreeRTOS",
+"file": "aws/freertos.svg",
+"set": "aws"
+},
+"aws:open-3d-engine": {
+"label": "Open 3D Engine",
+"file": "aws/open-3d-engine.svg",
+"set": "aws"
+},
+"aws:oracle-database-at-aws": {
+"label": "Oracle Database at AWS",
+"file": "aws/oracle-database-at-aws.svg",
+"set": "aws"
+},
+"aws:pytorch-on-aws": {
+"label": "PyTorch on AWS",
+"file": "aws/pytorch-on-aws.svg",
+"set": "aws"
+},
+"aws:red-hat-openshift-service-on-aws": {
+"label": "Red Hat OpenShift Service on AWS",
+"file": "aws/red-hat-openshift-service-on-aws.svg",
+"set": "aws"
+},
+"aws:reserved-instance-reporting": {
+"label": "Reserved Instance Reporting",
+"file": "aws/reserved-instance-reporting.svg",
+"set": "aws"
+},
+"aws:savings-plans": {
+"label": "Savings Plans",
+"file": "aws/savings-plans.svg",
+"set": "aws"
+},
+"aws:tensorflow-on-aws": {
+"label": "TensorFlow on AWS",
+"file": "aws/tensorflow-on-aws.svg",
+"set": "aws"
+},
+"azure:030777508-icon-service-service-group-relationships": {
+"label": "030777508 icon service Service Group Relationships",
+"file": "azure/030777508-icon-service-service-group-relationships.svg",
+"set": "azure"
+},
+"azure:abs-member": {
+"label": "ABS Member",
+"file": "azure/abs-member.svg",
+"set": "azure"
+},
+"azure:aca-sandboxes": {
+"label": "ACA Sandboxes",
+"file": "azure/aca-sandboxes.svg",
+"set": "azure"
+},
+"azure:active-directory-connect-health": {
+"label": "Active Directory Connect Health",
+"file": "azure/active-directory-connect-health.svg",
+"set": "azure"
+},
+"azure:activity-log": {
+"label": "Activity Log",
+"file": "azure/activity-log.svg",
+"set": "azure"
+},
+"azure:administrative-units": {
+"label": "Administrative Units",
+"file": "azure/administrative-units.svg",
+"set": "azure"
+},
+"azure:advisor": {
+"label": "Advisor",
+"file": "azure/advisor.svg",
+"set": "azure"
+},
+"azure:agentic-web-apps": {
+"label": "Agentic Web Apps",
+"file": "azure/agentic-web-apps.svg",
+"set": "azure"
+},
+"azure:ai-at-edge": {
+"label": "AI at Edge",
+"file": "azure/ai-at-edge.svg",
+"set": "azure"
+},
+"azure:ai-foundry": {
+"label": "AI Foundry",
+"file": "azure/ai-foundry.svg",
+"set": "azure"
+},
+"azure:ai-gateway": {
+"label": "AI Gateway",
+"file": "azure/ai-gateway.svg",
+"set": "azure"
+},
+"azure:ai-manager": {
+"label": "AI Manager",
+"file": "azure/ai-manager.svg",
+"set": "azure"
+},
+"azure:ai-studio": {
+"label": "AI Studio",
+"file": "azure/ai-studio.svg",
+"set": "azure"
+},
+"azure:aks-automatic": {
+"label": "AKS Automatic",
+"file": "azure/aks-automatic.svg",
+"set": "azure"
+},
+"azure:aks-istio": {
+"label": "AKS Istio",
+"file": "azure/aks-istio.svg",
+"set": "azure"
+},
+"azure:aks-network-policy": {
+"label": "AKS Network Policy",
+"file": "azure/aks-network-policy.svg",
+"set": "azure"
+},
+"azure:alerts": {
+"label": "Alerts",
+"file": "azure/alerts.svg",
+"set": "azure"
+},
+"azure:all-resources": {
+"label": "All Resources",
+"file": "azure/all-resources.svg",
+"set": "azure"
+},
+"azure:analysis-services": {
+"label": "Analysis Services",
+"file": "azure/analysis-services.svg",
+"set": "azure"
+},
+"azure:anomaly-detector": {
+"label": "Anomaly Detector",
+"file": "azure/anomaly-detector.svg",
+"set": "azure"
+},
+"azure:api-center": {
+"label": "API Center",
+"file": "azure/api-center.svg",
+"set": "azure"
+},
+"azure:api-connections": {
+"label": "API Connections",
+"file": "azure/api-connections.svg",
+"set": "azure"
+},
+"azure:api-management-services": {
+"label": "API Management Services",
+"file": "azure/api-management-services.svg",
+"set": "azure"
+},
+"azure:api-proxy": {
+"label": "API Proxy",
+"file": "azure/api-proxy.svg",
+"set": "azure"
+},
+"azure:app-compliance-automation": {
+"label": "App Compliance Automation",
+"file": "azure/app-compliance-automation.svg",
+"set": "azure"
+},
+"azure:app-configuration": {
+"label": "App Configuration",
+"file": "azure/app-configuration.svg",
+"set": "azure"
+},
+"azure:app-registrations": {
+"label": "App Registrations",
+"file": "azure/app-registrations.svg",
+"set": "azure"
+},
+"azure:app-service-builder": {
+"label": "App Service Builder",
+"file": "azure/app-service-builder.svg",
+"set": "azure"
+},
+"azure:app-service-certificates": {
+"label": "App Service Certificates",
+"file": "azure/app-service-certificates.svg",
+"set": "azure"
+},
+"azure:app-service-domains": {
+"label": "App Service Domains",
+"file": "azure/app-service-domains.svg",
+"set": "azure"
+},
+"azure:app-service-environments": {
+"label": "App Service Environments",
+"file": "azure/app-service-environments.svg",
+"set": "azure"
+},
+"azure:app-service-plans": {
+"label": "App Service Plans",
+"file": "azure/app-service-plans.svg",
+"set": "azure"
+},
+"azure:app-services": {
+"label": "App Services",
+"file": "azure/app-services.svg",
+"set": "azure"
+},
+"azure:app-space": {
+"label": "App Space",
+"file": "azure/app-space.svg",
+"set": "azure"
+},
+"azure:app-space-component": {
+"label": "App Space Component",
+"file": "azure/app-space-component.svg",
+"set": "azure"
+},
+"azure:applens": {
+"label": "Applens",
+"file": "azure/applens.svg",
+"set": "azure"
+},
+"azure:application-gateway-containers": {
+"label": "Application Gateway Containers",
+"file": "azure/application-gateway-containers.svg",
+"set": "azure"
+},
+"azure:application-gateways": {
+"label": "Application Gateways",
+"file": "azure/application-gateways.svg",
+"set": "azure"
+},
+"azure:application-group": {
+"label": "Application Group",
+"file": "azure/application-group.svg",
+"set": "azure"
+},
+"azure:application-insights": {
+"label": "Application Insights",
+"file": "azure/application-insights.svg",
+"set": "azure"
+},
+"azure:application-security-groups": {
+"label": "Application Security Groups",
+"file": "azure/application-security-groups.svg",
+"set": "azure"
+},
+"azure:aquila": {
+"label": "Aquila",
+"file": "azure/aquila.svg",
+"set": "azure"
+},
+"azure:arc-data-services": {
+"label": "Arc Data services",
+"file": "azure/arc-data-services.svg",
+"set": "azure"
+},
+"azure:arc-kubernetes": {
+"label": "Arc Kubernetes",
+"file": "azure/arc-kubernetes.svg",
+"set": "azure"
+},
+"azure:arc-machines": {
+"label": "Arc Machines",
+"file": "azure/arc-machines.svg",
+"set": "azure"
+},
+"azure:arc-postgresql": {
+"label": "Arc PostgreSQL",
+"file": "azure/arc-postgresql.svg",
+"set": "azure"
+},
+"azure:arc-sql-managed-instance": {
+"label": "Arc SQL Managed Instance",
+"file": "azure/arc-sql-managed-instance.svg",
+"set": "azure"
+},
+"azure:arc-sql-server": {
+"label": "Arc SQL Server",
+"file": "azure/arc-sql-server.svg",
+"set": "azure"
+},
+"azure:atm-multistack": {
+"label": "ATM Multistack",
+"file": "azure/atm-multistack.svg",
+"set": "azure"
+},
+"azure:auto-scale": {
+"label": "Auto Scale",
+"file": "azure/auto-scale.svg",
+"set": "azure"
+},
+"azure:automanaged-vm": {
+"label": "Automanaged VM",
+"file": "azure/automanaged-vm.svg",
+"set": "azure"
+},
+"azure:automation-accounts": {
+"label": "Automation Accounts",
+"file": "azure/automation-accounts.svg",
+"set": "azure"
+},
+"azure:availability-sets": {
+"label": "Availability Sets",
+"file": "azure/availability-sets.svg",
+"set": "azure"
+},
+"azure:avs-vm": {
+"label": "AVS VM",
+"file": "azure/avs-vm.svg",
+"set": "azure"
+},
+"azure:azure-a": {
+"label": "Azure A",
+"file": "azure/azure-a.svg",
+"set": "azure"
+},
+"azure:azure-access-point": {
+"label": "Azure Access Point",
+"file": "azure/azure-access-point.svg",
+"set": "azure"
+},
+"azure:azure-ad-b2c": {
+"label": "Azure AD B2C",
+"file": "azure/azure-ad-b2c.svg",
+"set": "azure"
+},
+"azure:azure-ai-foundry-iq": {
+"label": "Azure AI Foundry IQ",
+"file": "azure/azure-ai-foundry-iq.svg",
+"set": "azure"
+},
+"azure:azure-api-for-fhir": {
+"label": "Azure API for FHIR",
+"file": "azure/azure-api-for-fhir.svg",
+"set": "azure"
+},
+"azure:azure-app-testing": {
+"label": "Azure App Testing",
+"file": "azure/azure-app-testing.svg",
+"set": "azure"
+},
+"azure:azure-applied-ai-services": {
+"label": "Azure Applied AI Services",
+"file": "azure/azure-applied-ai-services.svg",
+"set": "azure"
+},
+"azure:azure-arc": {
+"label": "Azure Arc",
+"file": "azure/azure-arc.svg",
+"set": "azure"
+},
+"azure:azure-backup-center": {
+"label": "Azure Backup Center",
+"file": "azure/azure-backup-center.svg",
+"set": "azure"
+},
+"azure:azure-blockchain-service": {
+"label": "Azure Blockchain Service",
+"file": "azure/azure-blockchain-service.svg",
+"set": "azure"
+},
+"azure:azure-center-for-sap": {
+"label": "Azure Center for SAP",
+"file": "azure/azure-center-for-sap.svg",
+"set": "azure"
+},
+"azure:azure-chaos-studio": {
+"label": "Azure Chaos Studio",
+"file": "azure/azure-chaos-studio.svg",
+"set": "azure"
+},
+"azure:azure-cloud-shell": {
+"label": "Azure Cloud Shell",
+"file": "azure/azure-cloud-shell.svg",
+"set": "azure"
+},
+"azure:azure-communication-services": {
+"label": "Azure Communication Services",
+"file": "azure/azure-communication-services.svg",
+"set": "azure"
+},
+"azure:azure-communications-gateway": {
+"label": "Azure Communications Gateway",
+"file": "azure/azure-communications-gateway.svg",
+"set": "azure"
+},
+"azure:azure-compute-galleries": {
+"label": "Azure Compute Galleries",
+"file": "azure/azure-compute-galleries.svg",
+"set": "azure"
+},
+"azure:azure-confidential-clean-rooms": {
+"label": "Azure Confidential Clean Rooms",
+"file": "azure/azure-confidential-clean-rooms.svg",
+"set": "azure"
+},
+"azure:azure-consumption-commitment": {
+"label": "Azure Consumption Commitment",
+"file": "azure/azure-consumption-commitment.svg",
+"set": "azure"
+},
+"azure:azure-container-storage": {
+"label": "Azure Container Storage",
+"file": "azure/azure-container-storage.svg",
+"set": "azure"
+},
+"azure:azure-cosmos-db": {
+"label": "Azure Cosmos DB",
+"file": "azure/azure-cosmos-db.svg",
+"set": "azure"
+},
+"azure:azure-data-catalog": {
+"label": "Azure Data Catalog",
+"file": "azure/azure-data-catalog.svg",
+"set": "azure"
+},
+"azure:azure-data-explorer-clusters": {
+"label": "Azure Data Explorer Clusters",
+"file": "azure/azure-data-explorer-clusters.svg",
+"set": "azure"
+},
+"azure:azure-data-sharing": {
+"label": "Azure Data Sharing",
+"file": "azure/azure-data-sharing.svg",
+"set": "azure"
+},
+"azure:azure-data-transfer": {
+"label": "Azure Data Transfer",
+"file": "azure/azure-data-transfer.svg",
+"set": "azure"
+},
+"azure:azure-database-mariadb-server": {
+"label": "Azure Database MariaDB Server",
+"file": "azure/azure-database-mariadb-server.svg",
+"set": "azure"
+},
+"azure:azure-database-migration-services": {
+"label": "Azure Database Migration Services",
+"file": "azure/azure-database-migration-services.svg",
+"set": "azure"
+},
+"azure:azure-database-mysql-server": {
+"label": "Azure Database MySQL Server",
+"file": "azure/azure-database-mysql-server.svg",
+"set": "azure"
+},
+"azure:azure-database-postgresql-server": {
+"label": "Azure Database PostgreSQL Server",
+"file": "azure/azure-database-postgresql-server.svg",
+"set": "azure"
+},
+"azure:azure-database-postgresql-server-group": {
+"label": "Azure Database PostgreSQL Server Group",
+"file": "azure/azure-database-postgresql-server-group.svg",
+"set": "azure"
+},
+"azure:azure-databox-gateway": {
+"label": "Azure Databox Gateway",
+"file": "azure/azure-databox-gateway.svg",
+"set": "azure"
+},
+"azure:azure-databricks": {
+"label": "Azure Databricks",
+"file": "azure/azure-databricks.svg",
+"set": "azure"
+},
+"azure:azure-deployment-environments": {
+"label": "Azure Deployment Environments",
+"file": "azure/azure-deployment-environments.svg",
+"set": "azure"
+},
+"azure:azure-dev-tunnels": {
+"label": "Azure Dev Tunnels",
+"file": "azure/azure-dev-tunnels.svg",
+"set": "azure"
+},
+"azure:azure-device-registry": {
+"label": "Azure Device Registry",
+"file": "azure/azure-device-registry.svg",
+"set": "azure"
+},
+"azure:azure-devops": {
+"label": "Azure DevOps",
+"file": "azure/azure-devops.svg",
+"set": "azure"
+},
+"azure:azure-documentdb": {
+"label": "Azure DocumentDB",
+"file": "azure/azure-documentdb.svg",
+"set": "azure"
+},
+"azure:azure-edge-hardware-center": {
+"label": "Azure Edge Hardware Center",
+"file": "azure/azure-edge-hardware-center.svg",
+"set": "azure"
+},
+"azure:azure-enclaves": {
+"label": "Azure Enclaves",
+"file": "azure/azure-enclaves.svg",
+"set": "azure"
+},
+"azure:azure-encrypted-transport": {
+"label": "Azure Encrypted Transport",
+"file": "azure/azure-encrypted-transport.svg",
+"set": "azure"
+},
+"azure:azure-experimentation-studio": {
+"label": "Azure Experimentation Studio",
+"file": "azure/azure-experimentation-studio.svg",
+"set": "azure"
+},
+"azure:azure-fileshares": {
+"label": "Azure Fileshares",
+"file": "azure/azure-fileshares.svg",
+"set": "azure"
+},
+"azure:azure-firewall-manager": {
+"label": "Azure Firewall Manager",
+"file": "azure/azure-firewall-manager.svg",
+"set": "azure"
+},
+"azure:azure-firewall-policy": {
+"label": "Azure Firewall Policy",
+"file": "azure/azure-firewall-policy.svg",
+"set": "azure"
+},
+"azure:azure-hcp-cache": {
+"label": "Azure HCP Cache",
+"file": "azure/azure-hcp-cache.svg",
+"set": "azure"
+},
+"azure:azure-horizondb": {
+"label": "Azure HorizonDB",
+"file": "azure/azure-horizondb.svg",
+"set": "azure"
+},
+"azure:azure-hpc-workbenches": {
+"label": "Azure HPC Workbenches",
+"file": "azure/azure-hpc-workbenches.svg",
+"set": "azure"
+},
+"azure:azure-hybrid-center": {
+"label": "Azure Hybrid Center",
+"file": "azure/azure-hybrid-center.svg",
+"set": "azure"
+},
+"azure:azure-information-protection": {
+"label": "Azure Information Protection",
+"file": "azure/azure-information-protection.svg",
+"set": "azure"
+},
+"azure:azure-iot-operations": {
+"label": "Azure IoT Operations",
+"file": "azure/azure-iot-operations.svg",
+"set": "azure"
+},
+"azure:azure-lighthouse": {
+"label": "Azure Lighthouse",
+"file": "azure/azure-lighthouse.svg",
+"set": "azure"
+},
+"azure:azure-linux": {
+"label": "Azure Linux",
+"file": "azure/azure-linux.svg",
+"set": "azure"
+},
+"azure:azure-load-testing": {
+"label": "Azure Load Testing",
+"file": "azure/azure-load-testing.svg",
+"set": "azure"
+},
+"azure:azure-local": {
+"label": "Azure Local",
+"file": "azure/azure-local.svg",
+"set": "azure"
+},
+"azure:azure-machine-learning": {
+"label": "Azure Machine Learning",
+"file": "azure/azure-machine-learning.svg",
+"set": "azure"
+},
+"azure:azure-managed-grafana": {
+"label": "Azure Managed Grafana",
+"file": "azure/azure-managed-grafana.svg",
+"set": "azure"
+},
+"azure:azure-managed-redis": {
+"label": "Azure Managed Redis",
+"file": "azure/azure-managed-redis.svg",
+"set": "azure"
+},
+"azure:azure-maps-accounts": {
+"label": "Azure Maps Accounts",
+"file": "azure/azure-maps-accounts.svg",
+"set": "azure"
+},
+"azure:azure-media-service": {
+"label": "Azure Media Service",
+"file": "azure/azure-media-service.svg",
+"set": "azure"
+},
+"azure:azure-migrate": {
+"label": "Azure Migrate",
+"file": "azure/azure-migrate.svg",
+"set": "azure"
+},
+"azure:azure-monitor-dashboard": {
+"label": "Azure Monitor Dashboard",
+"file": "azure/azure-monitor-dashboard.svg",
+"set": "azure"
+},
+"azure:azure-monitor-pipeline": {
+"label": "Azure Monitor Pipeline",
+"file": "azure/azure-monitor-pipeline.svg",
+"set": "azure"
+},
+"azure:azure-monitors-for-sap-solutions": {
+"label": "Azure Monitors for SAP Solutions",
+"file": "azure/azure-monitors-for-sap-solutions.svg",
+"set": "azure"
+},
+"azure:azure-netapp-files": {
+"label": "Azure NetApp Files",
+"file": "azure/azure-netapp-files.svg",
+"set": "azure"
+},
+"azure:azure-network-function-manager": {
+"label": "Azure Network Function Manager",
+"file": "azure/azure-network-function-manager.svg",
+"set": "azure"
+},
+"azure:azure-network-function-manager-functions": {
+"label": "Azure Network Function Manager Functions",
+"file": "azure/azure-network-function-manager-functions.svg",
+"set": "azure"
+},
+"azure:azure-object-understanding": {
+"label": "Azure Object Understanding",
+"file": "azure/azure-object-understanding.svg",
+"set": "azure"
+},
+"azure:azure-openai": {
+"label": "Azure OpenAI",
+"file": "azure/azure-openai.svg",
+"set": "azure"
+},
+"azure:azure-operator-5g-core": {
+"label": "Azure Operator 5G Core",
+"file": "azure/azure-operator-5g-core.svg",
+"set": "azure"
+},
+"azure:azure-operator-insights": {
+"label": "Azure Operator Insights",
+"file": "azure/azure-operator-insights.svg",
+"set": "azure"
+},
+"azure:azure-operator-nexus": {
+"label": "Azure Operator Nexus",
+"file": "azure/azure-operator-nexus.svg",
+"set": "azure"
+},
+"azure:azure-operator-service-manager": {
+"label": "Azure Operator Service Manager",
+"file": "azure/azure-operator-service-manager.svg",
+"set": "azure"
+},
+"azure:azure-orbital": {
+"label": "Azure Orbital",
+"file": "azure/azure-orbital.svg",
+"set": "azure"
+},
+"azure:azure-programmable-connectivity": {
+"label": "Azure Programmable Connectivity",
+"file": "azure/azure-programmable-connectivity.svg",
+"set": "azure"
+},
+"azure:azure-quotas": {
+"label": "Azure Quotas",
+"file": "azure/azure-quotas.svg",
+"set": "azure"
+},
+"azure:azure-red-hat-openshift": {
+"label": "Azure Red Hat OpenShift",
+"file": "azure/azure-red-hat-openshift.svg",
+"set": "azure"
+},
+"azure:azure-sentinel": {
+"label": "Azure Sentinel",
+"file": "azure/azure-sentinel.svg",
+"set": "azure"
+},
+"azure:azure-service-bus": {
+"label": "Azure Service Bus",
+"file": "azure/azure-service-bus.svg",
+"set": "azure"
+},
+"azure:azure-sphere": {
+"label": "Azure Sphere",
+"file": "azure/azure-sphere.svg",
+"set": "azure"
+},
+"azure:azure-spring-apps": {
+"label": "Azure Spring Apps",
+"file": "azure/azure-spring-apps.svg",
+"set": "azure"
+},
+"azure:azure-sql": {
+"label": "Azure SQL",
+"file": "azure/azure-sql.svg",
+"set": "azure"
+},
+"azure:azure-sql-edge": {
+"label": "Azure SQL Edge",
+"file": "azure/azure-sql-edge.svg",
+"set": "azure"
+},
+"azure:azure-sql-server-stretch-databases": {
+"label": "Azure SQL Server Stretch Databases",
+"file": "azure/azure-sql-server-stretch-databases.svg",
+"set": "azure"
+},
+"azure:azure-sql-vm": {
+"label": "Azure SQL VM",
+"file": "azure/azure-sql-vm.svg",
+"set": "azure"
+},
+"azure:azure-stack-hci-sizer": {
+"label": "Azure Stack HCI Sizer",
+"file": "azure/azure-stack-hci-sizer.svg",
+"set": "azure"
+},
+"azure:azure-storage-mover": {
+"label": "Azure Storage Mover",
+"file": "azure/azure-storage-mover.svg",
+"set": "azure"
+},
+"azure:azure-support-center-blue": {
+"label": "Azure Support Center Blue",
+"file": "azure/azure-support-center-blue.svg",
+"set": "azure"
+},
+"azure:azure-sustainability": {
+"label": "Azure Sustainability",
+"file": "azure/azure-sustainability.svg",
+"set": "azure"
+},
+"azure:azure-synapse-analytics": {
+"label": "Azure Synapse Analytics",
+"file": "azure/azure-synapse-analytics.svg",
+"set": "azure"
+},
+"azure:azure-token-service": {
+"label": "Azure Token Service",
+"file": "azure/azure-token-service.svg",
+"set": "azure"
+},
+"azure:azure-video-indexer": {
+"label": "Azure Video Indexer",
+"file": "azure/azure-video-indexer.svg",
+"set": "azure"
+},
+"azure:azure-virtual-desktop": {
+"label": "Azure Virtual Desktop",
+"file": "azure/azure-virtual-desktop.svg",
+"set": "azure"
+},
+"azure:azure-vmware-solution": {
+"label": "Azure VMware Solution",
+"file": "azure/azure-vmware-solution.svg",
+"set": "azure"
+},
+"azure:azure-workbooks": {
+"label": "Azure Workbooks",
+"file": "azure/azure-workbooks.svg",
+"set": "azure"
+},
+"azure:azureattestation": {
+"label": "AzureAttestation",
+"file": "azure/azureattestation.svg",
+"set": "azure"
+},
+"azure:azurite": {
+"label": "Azurite",
+"file": "azure/azurite.svg",
+"set": "azure"
+},
+"azure:backlog": {
+"label": "Backlog",
+"file": "azure/backlog.svg",
+"set": "azure"
+},
+"azure:backup-vault": {
+"label": "Backup Vault",
+"file": "azure/backup-vault.svg",
+"set": "azure"
+},
+"azure:bare-metal-infrastructure": {
+"label": "Bare Metal Infrastructure",
+"file": "azure/bare-metal-infrastructure.svg",
+"set": "azure"
+},
+"azure:bastions": {
+"label": "Bastions",
+"file": "azure/bastions.svg",
+"set": "azure"
+},
+"azure:batch-accounts": {
+"label": "Batch Accounts",
+"file": "azure/batch-accounts.svg",
+"set": "azure"
+},
+"azure:batch-ai": {
+"label": "Batch AI",
+"file": "azure/batch-ai.svg",
+"set": "azure"
+},
+"azure:biz-talk": {
+"label": "Biz Talk",
+"file": "azure/biz-talk.svg",
+"set": "azure"
+},
+"azure:blob-block": {
+"label": "Blob Block",
+"file": "azure/blob-block.svg",
+"set": "azure"
+},
+"azure:blob-page": {
+"label": "Blob Page",
+"file": "azure/blob-page.svg",
+"set": "azure"
+},
+"azure:blockchain-applications": {
+"label": "Blockchain Applications",
+"file": "azure/blockchain-applications.svg",
+"set": "azure"
+},
+"azure:blueprints": {
+"label": "Blueprints",
+"file": "azure/blueprints.svg",
+"set": "azure"
+},
+"azure:bonsai": {
+"label": "Bonsai",
+"file": "azure/bonsai.svg",
+"set": "azure"
+},
+"azure:bot-services": {
+"label": "Bot Services",
+"file": "azure/bot-services.svg",
+"set": "azure"
+},
+"azure:branch": {
+"label": "Branch",
+"file": "azure/branch.svg",
+"set": "azure"
+},
+"azure:breeze": {
+"label": "Breeze",
+"file": "azure/breeze.svg",
+"set": "azure"
+},
+"azure:browser": {
+"label": "Browser",
+"file": "azure/browser.svg",
+"set": "azure"
+},
+"azure:bug": {
+"label": "Bug",
+"file": "azure/bug.svg",
+"set": "azure"
+},
+"azure:builds": {
+"label": "Builds",
+"file": "azure/builds.svg",
+"set": "azure"
+},
+"azure:business-process-tracking": {
+"label": "Business Process Tracking",
+"file": "azure/business-process-tracking.svg",
+"set": "azure"
+},
+"azure:cache": {
+"label": "Cache",
+"file": "azure/cache.svg",
+"set": "azure"
+},
+"azure:cache-redis": {
+"label": "Cache Redis",
+"file": "azure/cache-redis.svg",
+"set": "azure"
+},
+"azure:capacity-reservation-groups": {
+"label": "Capacity Reservation Groups",
+"file": "azure/capacity-reservation-groups.svg",
+"set": "azure"
+},
+"azure:cdn-profiles": {
+"label": "CDN Profiles",
+"file": "azure/cdn-profiles.svg",
+"set": "azure"
+},
+"azure:central-service-instance-for-sap": {
+"label": "Central Service Instance For SAP",
+"file": "azure/central-service-instance-for-sap.svg",
+"set": "azure"
+},
+"azure:ceres": {
+"label": "Ceres",
+"file": "azure/ceres.svg",
+"set": "azure"
+},
+"azure:change-analysis": {
+"label": "Change Analysis",
+"file": "azure/change-analysis.svg",
+"set": "azure"
+},
+"azure:client-apps": {
+"label": "Client Apps",
+"file": "azure/client-apps.svg",
+"set": "azure"
+},
+"azure:cloud-services-classic": {
+"label": "Cloud Services (Classic)",
+"file": "azure/cloud-services-classic.svg",
+"set": "azure"
+},
+"azure:cloud-services-extended-support": {
+"label": "Cloud Services (extended support)",
+"file": "azure/cloud-services-extended-support.svg",
+"set": "azure"
+},
+"azure:cloudtest": {
+"label": "CloudTest",
+"file": "azure/cloudtest.svg",
+"set": "azure"
+},
+"azure:code": {
+"label": "Code",
+"file": "azure/code.svg",
+"set": "azure"
+},
+"azure:code-optimization": {
+"label": "Code Optimization",
+"file": "azure/code-optimization.svg",
+"set": "azure"
+},
+"azure:cognitive-search": {
+"label": "Cognitive Search",
+"file": "azure/cognitive-search.svg",
+"set": "azure"
+},
+"azure:cognitive-services": {
+"label": "Cognitive Services",
+"file": "azure/cognitive-services.svg",
+"set": "azure"
+},
+"azure:cognitive-services-decisions": {
+"label": "Cognitive Services Decisions",
+"file": "azure/cognitive-services-decisions.svg",
+"set": "azure"
+},
+"azure:collaborative-service": {
+"label": "Collaborative Service",
+"file": "azure/collaborative-service.svg",
+"set": "azure"
+},
+"azure:commit": {
+"label": "Commit",
+"file": "azure/commit.svg",
+"set": "azure"
+},
+"azure:community-images": {
+"label": "Community Images",
+"file": "azure/community-images.svg",
+"set": "azure"
+},
+"azure:compliance": {
+"label": "Compliance",
+"file": "azure/compliance.svg",
+"set": "azure"
+},
+"azure:compliance-center": {
+"label": "Compliance Center",
+"file": "azure/compliance-center.svg",
+"set": "azure"
+},
+"azure:compute-fleet": {
+"label": "Compute Fleet",
+"file": "azure/compute-fleet.svg",
+"set": "azure"
+},
+"azure:computer-vision": {
+"label": "Computer Vision",
+"file": "azure/computer-vision.svg",
+"set": "azure"
+},
+"azure:conditional-access": {
+"label": "Conditional Access",
+"file": "azure/conditional-access.svg",
+"set": "azure"
+},
+"azure:confidential-ledgers": {
+"label": "Confidential Ledgers",
+"file": "azure/confidential-ledgers.svg",
+"set": "azure"
+},
+"azure:connected-cache": {
+"label": "Connected Cache",
+"file": "azure/connected-cache.svg",
+"set": "azure"
+},
+"azure:connected-vehicle-platform": {
+"label": "Connected Vehicle Platform",
+"file": "azure/connected-vehicle-platform.svg",
+"set": "azure"
+},
+"azure:connections": {
+"label": "Connections",
+"file": "azure/connections.svg",
+"set": "azure"
+},
+"azure:consortium": {
+"label": "Consortium",
+"file": "azure/consortium.svg",
+"set": "azure"
+},
+"azure:container-apps-environments": {
+"label": "Container Apps Environments",
+"file": "azure/container-apps-environments.svg",
+"set": "azure"
+},
+"azure:container-instances": {
+"label": "Container Instances",
+"file": "azure/container-instances.svg",
+"set": "azure"
+},
+"azure:container-registries": {
+"label": "Container Registries",
+"file": "azure/container-registries.svg",
+"set": "azure"
+},
+"azure:container-services-deprecated": {
+"label": "Container Services (Deprecated)",
+"file": "azure/container-services-deprecated.svg",
+"set": "azure"
+},
+"azure:content-moderators": {
+"label": "Content Moderators",
+"file": "azure/content-moderators.svg",
+"set": "azure"
+},
+"azure:content-safety": {
+"label": "Content Safety",
+"file": "azure/content-safety.svg",
+"set": "azure"
+},
+"azure:controls": {
+"label": "Controls",
+"file": "azure/controls.svg",
+"set": "azure"
+},
+"azure:controls-horizontal": {
+"label": "Controls Horizontal",
+"file": "azure/controls-horizontal.svg",
+"set": "azure"
+},
+"azure:cost-alerts": {
+"label": "Cost Alerts",
+"file": "azure/cost-alerts.svg",
+"set": "azure"
+},
+"azure:cost-analysis": {
+"label": "Cost Analysis",
+"file": "azure/cost-analysis.svg",
+"set": "azure"
+},
+"azure:cost-budgets": {
+"label": "Cost Budgets",
+"file": "azure/cost-budgets.svg",
+"set": "azure"
+},
+"azure:cost-export": {
+"label": "Cost Export",
+"file": "azure/cost-export.svg",
+"set": "azure"
+},
+"azure:cost-management": {
+"label": "Cost Management",
+"file": "azure/cost-management.svg",
+"set": "azure"
+},
+"azure:cost-management-and-billing": {
+"label": "Cost Management and Billing",
+"file": "azure/cost-management-and-billing.svg",
+"set": "azure"
+},
+"azure:counter": {
+"label": "Counter",
+"file": "azure/counter.svg",
+"set": "azure"
+},
+"azure:cubes": {
+"label": "Cubes",
+"file": "azure/cubes.svg",
+"set": "azure"
+},
+"azure:custom-ip-prefix": {
+"label": "Custom IP Prefix",
+"file": "azure/custom-ip-prefix.svg",
+"set": "azure"
+},
+"azure:custom-vision": {
+"label": "Custom Vision",
+"file": "azure/custom-vision.svg",
+"set": "azure"
+},
+"azure:customer-lockbox-for-microsoft-azure": {
+"label": "Customer Lockbox for Microsoft Azure",
+"file": "azure/customer-lockbox-for-microsoft-azure.svg",
+"set": "azure"
+},
+"azure:dashboard": {
+"label": "Dashboard",
+"file": "azure/dashboard.svg",
+"set": "azure"
+},
+"azure:dashboard-hub": {
+"label": "Dashboard Hub",
+"file": "azure/dashboard-hub.svg",
+"set": "azure"
+},
+"azure:data-box": {
+"label": "Data Box",
+"file": "azure/data-box.svg",
+"set": "azure"
+},
+"azure:data-collection-rules": {
+"label": "Data Collection Rules",
+"file": "azure/data-collection-rules.svg",
+"set": "azure"
+},
+"azure:data-factories": {
+"label": "Data Factories",
+"file": "azure/data-factories.svg",
+"set": "azure"
+},
+"azure:data-lake-analytics": {
+"label": "Data Lake Analytics",
+"file": "azure/data-lake-analytics.svg",
+"set": "azure"
+},
+"azure:data-lake-storage-gen1": {
+"label": "Data Lake Storage Gen1",
+"file": "azure/data-lake-storage-gen1.svg",
+"set": "azure"
+},
+"azure:data-lake-store-gen1": {
+"label": "Data Lake Store Gen1",
+"file": "azure/data-lake-store-gen1.svg",
+"set": "azure"
+},
+"azure:data-share-invitations": {
+"label": "Data Share Invitations",
+"file": "azure/data-share-invitations.svg",
+"set": "azure"
+},
+"azure:data-shares": {
+"label": "Data Shares",
+"file": "azure/data-shares.svg",
+"set": "azure"
+},
+"azure:data-virtualization": {
+"label": "Data Virtualization",
+"file": "azure/data-virtualization.svg",
+"set": "azure"
+},
+"azure:database-instance-for-sap": {
+"label": "Database Instance For SAP",
+"file": "azure/database-instance-for-sap.svg",
+"set": "azure"
+},
+"azure:ddos-custom-policy": {
+"label": "DDoS Custom Policy",
+"file": "azure/ddos-custom-policy.svg",
+"set": "azure"
+},
+"azure:ddos-protection-plans": {
+"label": "DDoS Protection Plans",
+"file": "azure/ddos-protection-plans.svg",
+"set": "azure"
+},
+"azure:dedicated-hsm": {
+"label": "Dedicated HSM",
+"file": "azure/dedicated-hsm.svg",
+"set": "azure"
+},
+"azure:defender-cm-local-manager": {
+"label": "Defender CM Local Manager",
+"file": "azure/defender-cm-local-manager.svg",
+"set": "azure"
+},
+"azure:defender-dcs-controller": {
+"label": "Defender DCS Controller",
+"file": "azure/defender-dcs-controller.svg",
+"set": "azure"
+},
+"azure:defender-distributer-control-system": {
+"label": "Defender Distributer Control System",
+"file": "azure/defender-distributer-control-system.svg",
+"set": "azure"
+},
+"azure:defender-engineering-station": {
+"label": "Defender Engineering Station",
+"file": "azure/defender-engineering-station.svg",
+"set": "azure"
+},
+"azure:defender-external-management": {
+"label": "Defender External Management",
+"file": "azure/defender-external-management.svg",
+"set": "azure"
+},
+"azure:defender-freezer-monitor": {
+"label": "Defender Freezer Monitor",
+"file": "azure/defender-freezer-monitor.svg",
+"set": "azure"
+},
+"azure:defender-historian": {
+"label": "Defender Historian",
+"file": "azure/defender-historian.svg",
+"set": "azure"
+},
+"azure:defender-hmi": {
+"label": "Defender HMI",
+"file": "azure/defender-hmi.svg",
+"set": "azure"
+},
+"azure:defender-industrial-packaging-system": {
+"label": "Defender Industrial Packaging System",
+"file": "azure/defender-industrial-packaging-system.svg",
+"set": "azure"
+},
+"azure:defender-industrial-printer": {
+"label": "Defender Industrial Printer",
+"file": "azure/defender-industrial-printer.svg",
+"set": "azure"
+},
+"azure:defender-industrial-robot": {
+"label": "Defender Industrial Robot",
+"file": "azure/defender-industrial-robot.svg",
+"set": "azure"
+},
+"azure:defender-industrial-scale-system": {
+"label": "Defender Industrial Scale System",
+"file": "azure/defender-industrial-scale-system.svg",
+"set": "azure"
+},
+"azure:defender-marquee": {
+"label": "Defender Marquee",
+"file": "azure/defender-marquee.svg",
+"set": "azure"
+},
+"azure:defender-meter": {
+"label": "Defender Meter",
+"file": "azure/defender-meter.svg",
+"set": "azure"
+},
+"azure:defender-plc": {
+"label": "Defender PLC",
+"file": "azure/defender-plc.svg",
+"set": "azure"
+},
+"azure:defender-pneumatic-device": {
+"label": "Defender Pneumatic Device",
+"file": "azure/defender-pneumatic-device.svg",
+"set": "azure"
+},
+"azure:defender-programable-board": {
+"label": "Defender Programable Board",
+"file": "azure/defender-programable-board.svg",
+"set": "azure"
+},
+"azure:defender-relay": {
+"label": "Defender Relay",
+"file": "azure/defender-relay.svg",
+"set": "azure"
+},
+"azure:defender-robot-controller": {
+"label": "Defender Robot Controller",
+"file": "azure/defender-robot-controller.svg",
+"set": "azure"
+},
+"azure:defender-rtu": {
+"label": "Defender RTU",
+"file": "azure/defender-rtu.svg",
+"set": "azure"
+},
+"azure:defender-sensor": {
+"label": "Defender Sensor",
+"file": "azure/defender-sensor.svg",
+"set": "azure"
+},
+"azure:defender-slot": {
+"label": "Defender Slot",
+"file": "azure/defender-slot.svg",
+"set": "azure"
+},
+"azure:defender-web-guiding-system": {
+"label": "Defender Web Guiding System",
+"file": "azure/defender-web-guiding-system.svg",
+"set": "azure"
+},
+"azure:detonation": {
+"label": "Detonation",
+"file": "azure/detonation.svg",
+"set": "azure"
+},
+"azure:dev-console": {
+"label": "Dev Console",
+"file": "azure/dev-console.svg",
+"set": "azure"
+},
+"azure:device-compliance": {
+"label": "Device Compliance",
+"file": "azure/device-compliance.svg",
+"set": "azure"
+},
+"azure:device-configuration": {
+"label": "Device Configuration",
+"file": "azure/device-configuration.svg",
+"set": "azure"
+},
+"azure:device-enrollment": {
+"label": "Device Enrollment",
+"file": "azure/device-enrollment.svg",
+"set": "azure"
+},
+"azure:device-provisioning-services": {
+"label": "Device Provisioning Services",
+"file": "azure/device-provisioning-services.svg",
+"set": "azure"
+},
+"azure:device-security-apple": {
+"label": "Device Security Apple",
+"file": "azure/device-security-apple.svg",
+"set": "azure"
+},
+"azure:device-security-google": {
+"label": "Device Security Google",
+"file": "azure/device-security-google.svg",
+"set": "azure"
+},
+"azure:device-security-windows": {
+"label": "Device Security Windows",
+"file": "azure/device-security-windows.svg",
+"set": "azure"
+},
+"azure:device-update-iot-hub": {
+"label": "Device Update IoT Hub",
+"file": "azure/device-update-iot-hub.svg",
+"set": "azure"
+},
+"azure:devices": {
+"label": "Devices",
+"file": "azure/devices.svg",
+"set": "azure"
+},
+"azure:devops-starter": {
+"label": "DevOps Starter",
+"file": "azure/devops-starter.svg",
+"set": "azure"
+},
+"azure:devtest-labs": {
+"label": "DevTest Labs",
+"file": "azure/devtest-labs.svg",
+"set": "azure"
+},
+"azure:diagnostics-settings": {
+"label": "Diagnostics Settings",
+"file": "azure/diagnostics-settings.svg",
+"set": "azure"
+},
+"azure:digital-twins": {
+"label": "Digital Twins",
+"file": "azure/digital-twins.svg",
+"set": "azure"
+},
+"azure:disconnected-operations": {
+"label": "Disconnected Operations",
+"file": "azure/disconnected-operations.svg",
+"set": "azure"
+},
+"azure:disk-encryption-sets": {
+"label": "Disk Encryption Sets",
+"file": "azure/disk-encryption-sets.svg",
+"set": "azure"
+},
+"azure:disk-pool": {
+"label": "Disk Pool",
+"file": "azure/disk-pool.svg",
+"set": "azure"
+},
+"azure:disks": {
+"label": "Disks",
+"file": "azure/disks.svg",
+"set": "azure"
+},
+"azure:disks-classic": {
+"label": "Disks (Classic)",
+"file": "azure/disks-classic.svg",
+"set": "azure"
+},
+"azure:disks-snapshots": {
+"label": "Disks Snapshots",
+"file": "azure/disks-snapshots.svg",
+"set": "azure"
+},
+"azure:dns-multistack": {
+"label": "DNS Multistack",
+"file": "azure/dns-multistack.svg",
+"set": "azure"
+},
+"azure:dns-private-resolver": {
+"label": "DNS Private Resolver",
+"file": "azure/dns-private-resolver.svg",
+"set": "azure"
+},
+"azure:dns-security-policy": {
+"label": "DNS Security Policy",
+"file": "azure/dns-security-policy.svg",
+"set": "azure"
+},
+"azure:dns-zones": {
+"label": "DNS Zones",
+"file": "azure/dns-zones.svg",
+"set": "azure"
+},
+"azure:download": {
+"label": "Download",
+"file": "azure/download.svg",
+"set": "azure"
+},
+"azure:ebooks": {
+"label": "eBooks",
+"file": "azure/ebooks.svg",
+"set": "azure"
+},
+"azure:edge-actions": {
+"label": "Edge Actions",
+"file": "azure/edge-actions.svg",
+"set": "azure"
+},
+"azure:edge-management": {
+"label": "Edge Management",
+"file": "azure/edge-management.svg",
+"set": "azure"
+},
+"azure:edge-storage-accelerator": {
+"label": "Edge Storage Accelerator",
+"file": "azure/edge-storage-accelerator.svg",
+"set": "azure"
+},
+"azure:education": {
+"label": "Education",
+"file": "azure/education.svg",
+"set": "azure"
+},
+"azure:elastic-job-agents": {
+"label": "Elastic Job Agents",
+"file": "azure/elastic-job-agents.svg",
+"set": "azure"
+},
+"azure:elastic-san": {
+"label": "Elastic SAN",
+"file": "azure/elastic-san.svg",
+"set": "azure"
+},
+"azure:endpoint-analytics": {
+"label": "Endpoint Analytics",
+"file": "azure/endpoint-analytics.svg",
+"set": "azure"
+},
+"azure:engage-center-connect": {
+"label": "Engage Center Connect",
+"file": "azure/engage-center-connect.svg",
+"set": "azure"
+},
+"azure:enterprise-applications": {
+"label": "Enterprise Applications",
+"file": "azure/enterprise-applications.svg",
+"set": "azure"
+},
+"azure:entra-connect": {
+"label": "Entra Connect",
+"file": "azure/entra-connect.svg",
+"set": "azure"
+},
+"azure:entra-connect-health": {
+"label": "Entra Connect Health",
+"file": "azure/entra-connect-health.svg",
+"set": "azure"
+},
+"azure:entra-connect-sync": {
+"label": "Entra Connect Sync",
+"file": "azure/entra-connect-sync.svg",
+"set": "azure"
+},
+"azure:entra-domain-services": {
+"label": "Entra Domain Services",
+"file": "azure/entra-domain-services.svg",
+"set": "azure"
+},
+"azure:entra-global-secure-access": {
+"label": "Entra Global Secure Access",
+"file": "azure/entra-global-secure-access.svg",
+"set": "azure"
+},
+"azure:entra-id-protection": {
+"label": "Entra ID Protection",
+"file": "azure/entra-id-protection.svg",
+"set": "azure"
+},
+"azure:entra-identity-custom-roles": {
+"label": "Entra Identity Custom Roles",
+"file": "azure/entra-identity-custom-roles.svg",
+"set": "azure"
+},
+"azure:entra-identity-licenses": {
+"label": "Entra Identity Licenses",
+"file": "azure/entra-identity-licenses.svg",
+"set": "azure"
+},
+"azure:entra-identity-risky-signins": {
+"label": "Entra Identity Risky Signins",
+"file": "azure/entra-identity-risky-signins.svg",
+"set": "azure"
+},
+"azure:entra-identity-risky-users": {
+"label": "Entra Identity Risky Users",
+"file": "azure/entra-identity-risky-users.svg",
+"set": "azure"
+},
+"azure:entra-identity-roles-and-administrators": {
+"label": "Entra Identity Roles and Administrators",
+"file": "azure/entra-identity-roles-and-administrators.svg",
+"set": "azure"
+},
+"azure:entra-internet-access": {
+"label": "Entra Internet Access",
+"file": "azure/entra-internet-access.svg",
+"set": "azure"
+},
+"azure:entra-managed-identities": {
+"label": "Entra Managed Identities",
+"file": "azure/entra-managed-identities.svg",
+"set": "azure"
+},
+"azure:entra-private-access": {
+"label": "Entra Private Access",
+"file": "azure/entra-private-access.svg",
+"set": "azure"
+},
+"azure:entra-privleged-identity-management": {
+"label": "Entra Privleged Identity Management",
+"file": "azure/entra-privleged-identity-management.svg",
+"set": "azure"
+},
+"azure:entra-verified-id": {
+"label": "Entra Verified ID",
+"file": "azure/entra-verified-id.svg",
+"set": "azure"
+},
+"azure:error": {
+"label": "Error",
+"file": "azure/error.svg",
+"set": "azure"
+},
+"azure:event-grid-domains": {
+"label": "Event Grid Domains",
+"file": "azure/event-grid-domains.svg",
+"set": "azure"
+},
+"azure:event-grid-subscriptions": {
+"label": "Event Grid Subscriptions",
+"file": "azure/event-grid-subscriptions.svg",
+"set": "azure"
+},
+"azure:event-grid-topics": {
+"label": "Event Grid Topics",
+"file": "azure/event-grid-topics.svg",
+"set": "azure"
+},
+"azure:event-hub-clusters": {
+"label": "Event Hub Clusters",
+"file": "azure/event-hub-clusters.svg",
+"set": "azure"
+},
+"azure:event-hubs": {
+"label": "Event Hubs",
+"file": "azure/event-hubs.svg",
+"set": "azure"
+},
+"azure:exchange-access": {
+"label": "Exchange Access",
+"file": "azure/exchange-access.svg",
+"set": "azure"
+},
+"azure:exchange-on-premises-access": {
+"label": "Exchange On Premises Access",
+"file": "azure/exchange-on-premises-access.svg",
+"set": "azure"
+},
+"azure:express-route-traffic-collector": {
+"label": "Express Route Traffic Collector",
+"file": "azure/express-route-traffic-collector.svg",
+"set": "azure"
+},
+"azure:expressroute-circuits": {
+"label": "ExpressRoute Circuits",
+"file": "azure/expressroute-circuits.svg",
+"set": "azure"
+},
+"azure:expressroute-direct": {
+"label": "ExpressRoute Direct",
+"file": "azure/expressroute-direct.svg",
+"set": "azure"
+},
+"azure:extendedsecurityupdates": {
+"label": "ExtendedSecurityUpdates",
+"file": "azure/extendedsecurityupdates.svg",
+"set": "azure"
+},
+"azure:extensions": {
+"label": "Extensions",
+"file": "azure/extensions.svg",
+"set": "azure"
+},
+"azure:external-id": {
+"label": "external id",
+"file": "azure/external-id.svg",
+"set": "azure"
+},
+"azure:external-id-modified": {
+"label": "external id modified",
+"file": "azure/external-id-modified.svg",
+"set": "azure"
+},
+"azure:external-identities": {
+"label": "External Identities",
+"file": "azure/external-identities.svg",
+"set": "azure"
+},
+"azure:face-apis": {
+"label": "Face APIs",
+"file": "azure/face-apis.svg",
+"set": "azure"
+},
+"azure:feature-previews": {
+"label": "Feature Previews",
+"file": "azure/feature-previews.svg",
+"set": "azure"
+},
+"azure:fhir-service": {
+"label": "FHIR Service",
+"file": "azure/fhir-service.svg",
+"set": "azure"
+},
+"azure:fiji": {
+"label": "Fiji",
+"file": "azure/fiji.svg",
+"set": "azure"
+},
+"azure:file": {
+"label": "File",
+"file": "azure/file.svg",
+"set": "azure"
+},
+"azure:files": {
+"label": "Files",
+"file": "azure/files.svg",
+"set": "azure"
+},
+"azure:firewalls": {
+"label": "Firewalls",
+"file": "azure/firewalls.svg",
+"set": "azure"
+},
+"azure:folder-blank": {
+"label": "Folder Blank",
+"file": "azure/folder-blank.svg",
+"set": "azure"
+},
+"azure:folder-website": {
+"label": "Folder Website",
+"file": "azure/folder-website.svg",
+"set": "azure"
+},
+"azure:form-recognizers": {
+"label": "Form Recognizers",
+"file": "azure/form-recognizers.svg",
+"set": "azure"
+},
+"azure:foundry-agent-service": {
+"label": "Foundry Agent Service",
+"file": "azure/foundry-agent-service.svg",
+"set": "azure"
+},
+"azure:foundry-application": {
+"label": "Foundry Application",
+"file": "azure/foundry-application.svg",
+"set": "azure"
+},
+"azure:foundry-control-plane": {
+"label": "Foundry Control Plane",
+"file": "azure/foundry-control-plane.svg",
+"set": "azure"
+},
+"azure:foundry-labs": {
+"label": "Foundry Labs",
+"file": "azure/foundry-labs.svg",
+"set": "azure"
+},
+"azure:foundry-local": {
+"label": "Foundry Local",
+"file": "azure/foundry-local.svg",
+"set": "azure"
+},
+"azure:foundry-models": {
+"label": "Foundry Models",
+"file": "azure/foundry-models.svg",
+"set": "azure"
+},
+"azure:foundry-project": {
+"label": "Foundry Project",
+"file": "azure/foundry-project.svg",
+"set": "azure"
+},
+"azure:frd-qa": {
+"label": "FRD QA",
+"file": "azure/frd-qa.svg",
+"set": "azure"
+},
+"azure:free-services": {
+"label": "Free Services",
+"file": "azure/free-services.svg",
+"set": "azure"
+},
+"azure:front-door-and-cdn-profiles": {
+"label": "Front Door and CDN Profiles",
+"file": "azure/front-door-and-cdn-profiles.svg",
+"set": "azure"
+},
+"azure:ftp": {
+"label": "FTP",
+"file": "azure/ftp.svg",
+"set": "azure"
+},
+"azure:function-apps": {
+"label": "Function Apps",
+"file": "azure/function-apps.svg",
+"set": "azure"
+},
+"azure:gear": {
+"label": "Gear",
+"file": "azure/gear.svg",
+"set": "azure"
+},
+"azure:genomics": {
+"label": "Genomics",
+"file": "azure/genomics.svg",
+"set": "azure"
+},
+"azure:genomics-accounts": {
+"label": "Genomics Accounts",
+"file": "azure/genomics-accounts.svg",
+"set": "azure"
+},
+"azure:globe-error": {
+"label": "Globe Error",
+"file": "azure/globe-error.svg",
+"set": "azure"
+},
+"azure:globe-success": {
+"label": "Globe Success",
+"file": "azure/globe-success.svg",
+"set": "azure"
+},
+"azure:globe-warning": {
+"label": "Globe Warning",
+"file": "azure/globe-warning.svg",
+"set": "azure"
+},
+"azure:groups": {
+"label": "Groups",
+"file": "azure/groups.svg",
+"set": "azure"
+},
+"azure:guide": {
+"label": "Guide",
+"file": "azure/guide.svg",
+"set": "azure"
+},
+"azure:hd-insight-clusters": {
+"label": "HD Insight Clusters",
+"file": "azure/hd-insight-clusters.svg",
+"set": "azure"
+},
+"azure:hdi-aks-cluster": {
+"label": "HDI AKS Cluster",
+"file": "azure/hdi-aks-cluster.svg",
+"set": "azure"
+},
+"azure:heart": {
+"label": "Heart",
+"file": "azure/heart.svg",
+"set": "azure"
+},
+"azure:help-and-support": {
+"label": "Help and Support",
+"file": "azure/help-and-support.svg",
+"set": "azure"
+},
+"azure:host-groups": {
+"label": "Host Groups",
+"file": "azure/host-groups.svg",
+"set": "azure"
+},
+"azure:host-pools": {
+"label": "Host Pools",
+"file": "azure/host-pools.svg",
+"set": "azure"
+},
+"azure:hosts": {
+"label": "Hosts",
+"file": "azure/hosts.svg",
+"set": "azure"
+},
+"azure:hybrid-connectivity-hub": {
+"label": "Hybrid Connectivity Hub",
+"file": "azure/hybrid-connectivity-hub.svg",
+"set": "azure"
+},
+"azure:icm-troubleshooting": {
+"label": "IcM Troubleshooting",
+"file": "azure/icm-troubleshooting.svg",
+"set": "azure"
+},
+"azure:identity-governance": {
+"label": "Identity Governance",
+"file": "azure/identity-governance.svg",
+"set": "azure"
+},
+"azure:identity-secure-score": {
+"label": "Identity Secure Score",
+"file": "azure/identity-secure-score.svg",
+"set": "azure"
+},
+"azure:image": {
+"label": "Image",
+"file": "azure/image.svg",
+"set": "azure"
+},
+"azure:image-definitions": {
+"label": "Image Definitions",
+"file": "azure/image-definitions.svg",
+"set": "azure"
+},
+"azure:image-templates": {
+"label": "Image Templates",
+"file": "azure/image-templates.svg",
+"set": "azure"
+},
+"azure:image-versions": {
+"label": "Image Versions",
+"file": "azure/image-versions.svg",
+"set": "azure"
+},
+"azure:images": {
+"label": "Images",
+"file": "azure/images.svg",
+"set": "azure"
+},
+"azure:immersive-readers": {
+"label": "Immersive Readers",
+"file": "azure/immersive-readers.svg",
+"set": "azure"
+},
+"azure:import-export-jobs": {
+"label": "Import Export Jobs",
+"file": "azure/import-export-jobs.svg",
+"set": "azure"
+},
+"azure:industrial-iot": {
+"label": "Industrial IoT",
+"file": "azure/industrial-iot.svg",
+"set": "azure"
+},
+"azure:information": {
+"label": "Information",
+"file": "azure/information.svg",
+"set": "azure"
+},
+"azure:input-output": {
+"label": "Input Output",
+"file": "azure/input-output.svg",
+"set": "azure"
+},
+"azure:instance-pools": {
+"label": "Instance Pools",
+"file": "azure/instance-pools.svg",
+"set": "azure"
+},
+"azure:integration-accounts": {
+"label": "Integration Accounts",
+"file": "azure/integration-accounts.svg",
+"set": "azure"
+},
+"azure:integration-environments": {
+"label": "Integration Environments",
+"file": "azure/integration-environments.svg",
+"set": "azure"
+},
+"azure:integration-service-environments": {
+"label": "Integration Service Environments",
+"file": "azure/integration-service-environments.svg",
+"set": "azure"
+},
+"azure:internet-analyzer-profiles": {
+"label": "Internet Analyzer Profiles",
+"file": "azure/internet-analyzer-profiles.svg",
+"set": "azure"
+},
+"azure:intune": {
+"label": "Intune",
+"file": "azure/intune.svg",
+"set": "azure"
+},
+"azure:intune-app-protection": {
+"label": "Intune App Protection",
+"file": "azure/intune-app-protection.svg",
+"set": "azure"
+},
+"azure:intune-for-education": {
+"label": "Intune For Education",
+"file": "azure/intune-for-education.svg",
+"set": "azure"
+},
+"azure:intune-trends": {
+"label": "Intune Trends",
+"file": "azure/intune-trends.svg",
+"set": "azure"
+},
+"azure:iot-central-applications": {
+"label": "IoT Central Applications",
+"file": "azure/iot-central-applications.svg",
+"set": "azure"
+},
+"azure:iot-edge": {
+"label": "IoT Edge",
+"file": "azure/iot-edge.svg",
+"set": "azure"
+},
+"azure:iot-hub": {
+"label": "IoT Hub",
+"file": "azure/iot-hub.svg",
+"set": "azure"
+},
+"azure:ip-address-manager": {
+"label": "IP Address manager",
+"file": "azure/ip-address-manager.svg",
+"set": "azure"
+},
+"azure:ip-groups": {
+"label": "IP Groups",
+"file": "azure/ip-groups.svg",
+"set": "azure"
+},
+"azure:journey-hub": {
+"label": "Journey Hub",
+"file": "azure/journey-hub.svg",
+"set": "azure"
+},
+"azure:key-vaults": {
+"label": "Key Vaults",
+"file": "azure/key-vaults.svg",
+"set": "azure"
+},
+"azure:keys": {
+"label": "Keys",
+"file": "azure/keys.svg",
+"set": "azure"
+},
+"azure:kubernetes-fleet-manager": {
+"label": "Kubernetes Fleet Manager",
+"file": "azure/kubernetes-fleet-manager.svg",
+"set": "azure"
+},
+"azure:kubernetes-hub": {
+"label": "Kubernetes Hub",
+"file": "azure/kubernetes-hub.svg",
+"set": "azure"
+},
+"azure:kubernetes-services": {
+"label": "Kubernetes Services",
+"file": "azure/kubernetes-services.svg",
+"set": "azure"
+},
+"azure:lab-accounts": {
+"label": "Lab Accounts",
+"file": "azure/lab-accounts.svg",
+"set": "azure"
+},
+"azure:lab-services": {
+"label": "Lab Services",
+"file": "azure/lab-services.svg",
+"set": "azure"
+},
+"azure:landing-zone": {
+"label": "Landing Zone",
+"file": "azure/landing-zone.svg",
+"set": "azure"
+},
+"azure:language": {
+"label": "Language",
+"file": "azure/language.svg",
+"set": "azure"
+},
+"azure:language-understanding": {
+"label": "Language Understanding",
+"file": "azure/language-understanding.svg",
+"set": "azure"
+},
+"azure:launch-portal": {
+"label": "Launch Portal",
+"file": "azure/launch-portal.svg",
+"set": "azure"
+},
+"azure:learn": {
+"label": "Learn",
+"file": "azure/learn.svg",
+"set": "azure"
+},
+"azure:load-balancer-hub": {
+"label": "Load Balancer Hub",
+"file": "azure/load-balancer-hub.svg",
+"set": "azure"
+},
+"azure:load-balancers": {
+"label": "Load Balancers",
+"file": "azure/load-balancers.svg",
+"set": "azure"
+},
+"azure:load-test": {
+"label": "Load Test",
+"file": "azure/load-test.svg",
+"set": "azure"
+},
+"azure:load-testing": {
+"label": "Load Testing",
+"file": "azure/load-testing.svg",
+"set": "azure"
+},
+"azure:local-network-gateways": {
+"label": "Local Network Gateways",
+"file": "azure/local-network-gateways.svg",
+"set": "azure"
+},
+"azure:location": {
+"label": "Location",
+"file": "azure/location.svg",
+"set": "azure"
+},
+"azure:log-analytics-query-pack": {
+"label": "Log Analytics Query Pack",
+"file": "azure/log-analytics-query-pack.svg",
+"set": "azure"
+},
+"azure:log-analytics-workspaces": {
+"label": "Log Analytics Workspaces",
+"file": "azure/log-analytics-workspaces.svg",
+"set": "azure"
+},
+"azure:log-streaming": {
+"label": "Log Streaming",
+"file": "azure/log-streaming.svg",
+"set": "azure"
+},
+"azure:logic-apps": {
+"label": "Logic Apps",
+"file": "azure/logic-apps.svg",
+"set": "azure"
+},
+"azure:logic-apps-custom-connector": {
+"label": "Logic Apps Custom Connector",
+"file": "azure/logic-apps-custom-connector.svg",
+"set": "azure"
+},
+"azure:logic-apps-template": {
+"label": "Logic Apps Template",
+"file": "azure/logic-apps-template.svg",
+"set": "azure"
+},
+"azure:machine-learning": {
+"label": "Machine Learning",
+"file": "azure/machine-learning.svg",
+"set": "azure"
+},
+"azure:machine-learning-studio-classic-web-services": {
+"label": "Machine Learning Studio (Classic) Web Services",
+"file": "azure/machine-learning-studio-classic-web-services.svg",
+"set": "azure"
+},
+"azure:machine-learning-studio-web-service-plans": {
+"label": "Machine Learning Studio Web Service Plans",
+"file": "azure/machine-learning-studio-web-service-plans.svg",
+"set": "azure"
+},
+"azure:machine-learning-studio-workspaces": {
+"label": "Machine Learning Studio Workspaces",
+"file": "azure/machine-learning-studio-workspaces.svg",
+"set": "azure"
+},
+"azure:machinesazurearc": {
+"label": "MachinesAzureArc",
+"file": "azure/machinesazurearc.svg",
+"set": "azure"
+},
+"azure:maintenance-configuration": {
+"label": "Maintenance Configuration",
+"file": "azure/maintenance-configuration.svg",
+"set": "azure"
+},
+"azure:managed-applications-center": {
+"label": "Managed Applications Center",
+"file": "azure/managed-applications-center.svg",
+"set": "azure"
+},
+"azure:managed-database": {
+"label": "Managed Database",
+"file": "azure/managed-database.svg",
+"set": "azure"
+},
+"azure:managed-desktop": {
+"label": "Managed Desktop",
+"file": "azure/managed-desktop.svg",
+"set": "azure"
+},
+"azure:managed-devops-pools": {
+"label": "Managed DevOps Pools",
+"file": "azure/managed-devops-pools.svg",
+"set": "azure"
+},
+"azure:managed-file-shares": {
+"label": "Managed File Shares",
+"file": "azure/managed-file-shares.svg",
+"set": "azure"
+},
+"azure:managed-identities": {
+"label": "Managed Identities",
+"file": "azure/managed-identities.svg",
+"set": "azure"
+},
+"azure:managed-instance-apache-cassandra": {
+"label": "Managed Instance Apache Cassandra",
+"file": "azure/managed-instance-apache-cassandra.svg",
+"set": "azure"
+},
+"azure:managed-service-fabric": {
+"label": "Managed Service Fabric",
+"file": "azure/managed-service-fabric.svg",
+"set": "azure"
+},
+"azure:management-groups": {
+"label": "Management Groups",
+"file": "azure/management-groups.svg",
+"set": "azure"
+},
+"azure:management-portal": {
+"label": "Management Portal",
+"file": "azure/management-portal.svg",
+"set": "azure"
+},
+"azure:marketplace": {
+"label": "Marketplace",
+"file": "azure/marketplace.svg",
+"set": "azure"
+},
+"azure:marketplace-management": {
+"label": "Marketplace Management",
+"file": "azure/marketplace-management.svg",
+"set": "azure"
+},
+"azure:media": {
+"label": "Media",
+"file": "azure/media.svg",
+"set": "azure"
+},
+"azure:media-file": {
+"label": "Media File",
+"file": "azure/media-file.svg",
+"set": "azure"
+},
+"azure:medtech-service": {
+"label": "MedTech Service",
+"file": "azure/medtech-service.svg",
+"set": "azure"
+},
+"azure:mesh-applications": {
+"label": "Mesh Applications",
+"file": "azure/mesh-applications.svg",
+"set": "azure"
+},
+"azure:metrics": {
+"label": "Metrics",
+"file": "azure/metrics.svg",
+"set": "azure"
+},
+"azure:metrics-advisor": {
+"label": "Metrics Advisor",
+"file": "azure/metrics-advisor.svg",
+"set": "azure"
+},
+"azure:microsoft-defender-easm": {
+"label": "Microsoft Defender EASM",
+"file": "azure/microsoft-defender-easm.svg",
+"set": "azure"
+},
+"azure:microsoft-defender-for-cloud": {
+"label": "Microsoft Defender for Cloud",
+"file": "azure/microsoft-defender-for-cloud.svg",
+"set": "azure"
+},
+"azure:microsoft-defender-for-iot": {
+"label": "Microsoft Defender for IoT",
+"file": "azure/microsoft-defender-for-iot.svg",
+"set": "azure"
+},
+"azure:microsoft-dev-box": {
+"label": "Microsoft Dev Box",
+"file": "azure/microsoft-dev-box.svg",
+"set": "azure"
+},
+"azure:microsoft-discovery": {
+"label": "Microsoft Discovery",
+"file": "azure/microsoft-discovery.svg",
+"set": "azure"
+},
+"azure:mindaro": {
+"label": "Mindaro",
+"file": "azure/mindaro.svg",
+"set": "azure"
+},
+"azure:mission-landing-zone": {
+"label": "Mission Landing Zone",
+"file": "azure/mission-landing-zone.svg",
+"set": "azure"
+},
+"azure:mobile": {
+"label": "Mobile",
+"file": "azure/mobile.svg",
+"set": "azure"
+},
+"azure:mobile-engagement": {
+"label": "Mobile Engagement",
+"file": "azure/mobile-engagement.svg",
+"set": "azure"
+},
+"azure:mobile-networks": {
+"label": "Mobile Networks",
+"file": "azure/mobile-networks.svg",
+"set": "azure"
+},
+"azure:modular-data-center": {
+"label": "Modular Data Center",
+"file": "azure/modular-data-center.svg",
+"set": "azure"
+},
+"azure:module": {
+"label": "Module",
+"file": "azure/module.svg",
+"set": "azure"
+},
+"azure:monitor": {
+"label": "Monitor",
+"file": "azure/monitor.svg",
+"set": "azure"
+},
+"azure:monitor-health-models": {
+"label": "Monitor Health Models",
+"file": "azure/monitor-health-models.svg",
+"set": "azure"
+},
+"azure:multi-factor-authentication": {
+"label": "Multi Factor Authentication",
+"file": "azure/multi-factor-authentication.svg",
+"set": "azure"
+},
+"azure:multi-tenancy": {
+"label": "Multi Tenancy",
+"file": "azure/multi-tenancy.svg",
+"set": "azure"
+},
+"azure:multifactor-authentication": {
+"label": "Multifactor Authentication",
+"file": "azure/multifactor-authentication.svg",
+"set": "azure"
+},
+"azure:my-customers": {
+"label": "My Customers",
+"file": "azure/my-customers.svg",
+"set": "azure"
+},
+"azure:nat": {
+"label": "NAT",
+"file": "azure/nat.svg",
+"set": "azure"
+},
+"azure:network-foundation-hub": {
+"label": "Network Foundation Hub",
+"file": "azure/network-foundation-hub.svg",
+"set": "azure"
+},
+"azure:network-interfaces": {
+"label": "Network Interfaces",
+"file": "azure/network-interfaces.svg",
+"set": "azure"
+},
+"azure:network-managers": {
+"label": "Network Managers",
+"file": "azure/network-managers.svg",
+"set": "azure"
+},
+"azure:network-security-groups": {
+"label": "Network Security Groups",
+"file": "azure/network-security-groups.svg",
+"set": "azure"
+},
+"azure:network-security-hub": {
+"label": "Network Security Hub",
+"file": "azure/network-security-hub.svg",
+"set": "azure"
+},
+"azure:network-security-perimeters": {
+"label": "Network Security Perimeters",
+"file": "azure/network-security-perimeters.svg",
+"set": "azure"
+},
+"azure:network-watcher": {
+"label": "Network Watcher",
+"file": "azure/network-watcher.svg",
+"set": "azure"
+},
+"azure:notification-hub-namespaces": {
+"label": "Notification Hub Namespaces",
+"file": "azure/notification-hub-namespaces.svg",
+"set": "azure"
+},
+"azure:notification-hubs": {
+"label": "Notification Hubs",
+"file": "azure/notification-hubs.svg",
+"set": "azure"
+},
+"azure:on-premises-data-gateways": {
+"label": "On Premises Data Gateways",
+"file": "azure/on-premises-data-gateways.svg",
+"set": "azure"
+},
+"azure:open-supply-chain-platform": {
+"label": "Open Supply Chain Platform",
+"file": "azure/open-supply-chain-platform.svg",
+"set": "azure"
+},
+"azure:operation-log-classic": {
+"label": "Operation Log (Classic)",
+"file": "azure/operation-log-classic.svg",
+"set": "azure"
+},
+"azure:oracle-database": {
+"label": "Oracle Database",
+"file": "azure/oracle-database.svg",
+"set": "azure"
+},
+"azure:os-images-classic": {
+"label": "OS Images (Classic)",
+"file": "azure/os-images-classic.svg",
+"set": "azure"
+},
+"azure:osconfig": {
+"label": "OSConfig",
+"file": "azure/osconfig.svg",
+"set": "azure"
+},
+"azure:outbound-connection": {
+"label": "Outbound Connection",
+"file": "azure/outbound-connection.svg",
+"set": "azure"
+},
+"azure:partner-namespace": {
+"label": "Partner Namespace",
+"file": "azure/partner-namespace.svg",
+"set": "azure"
+},
+"azure:partner-registration": {
+"label": "Partner Registration",
+"file": "azure/partner-registration.svg",
+"set": "azure"
+},
+"azure:partner-topic": {
+"label": "Partner Topic",
+"file": "azure/partner-topic.svg",
+"set": "azure"
+},
+"azure:peering-service": {
+"label": "Peering Service",
+"file": "azure/peering-service.svg",
+"set": "azure"
+},
+"azure:peerings": {
+"label": "Peerings",
+"file": "azure/peerings.svg",
+"set": "azure"
+},
+"azure:personalizers": {
+"label": "Personalizers",
+"file": "azure/personalizers.svg",
+"set": "azure"
+},
+"azure:planetary-computer-pro": {
+"label": "Planetary Computer Pro",
+"file": "azure/planetary-computer-pro.svg",
+"set": "azure"
+},
+"azure:policy": {
+"label": "Policy",
+"file": "azure/policy.svg",
+"set": "azure"
+},
+"azure:power": {
+"label": "Power",
+"file": "azure/power.svg",
+"set": "azure"
+},
+"azure:power-bi-embedded": {
+"label": "Power BI Embedded",
+"file": "azure/power-bi-embedded.svg",
+"set": "azure"
+},
+"azure:power-platform": {
+"label": "Power Platform",
+"file": "azure/power-platform.svg",
+"set": "azure"
+},
+"azure:power-up": {
+"label": "Power Up",
+"file": "azure/power-up.svg",
+"set": "azure"
+},
+"azure:powershell": {
+"label": "Powershell",
+"file": "azure/powershell.svg",
+"set": "azure"
+},
+"azure:preview-features": {
+"label": "Preview Features",
+"file": "azure/preview-features.svg",
+"set": "azure"
+},
+"azure:private-endpoints": {
+"label": "Private Endpoints",
+"file": "azure/private-endpoints.svg",
+"set": "azure"
+},
+"azure:private-link": {
+"label": "Private Link",
+"file": "azure/private-link.svg",
+"set": "azure"
+},
+"azure:private-link-service": {
+"label": "Private Link Service",
+"file": "azure/private-link-service.svg",
+"set": "azure"
+},
+"azure:private-link-services": {
+"label": "Private Link Services",
+"file": "azure/private-link-services.svg",
+"set": "azure"
+},
+"azure:process-explorer": {
+"label": "Process Explorer",
+"file": "azure/process-explorer.svg",
+"set": "azure"
+},
+"azure:production-ready-database": {
+"label": "Production Ready Database",
+"file": "azure/production-ready-database.svg",
+"set": "azure"
+},
+"azure:promethus": {
+"label": "promethus",
+"file": "azure/promethus.svg",
+"set": "azure"
+},
+"azure:proximity-placement-groups": {
+"label": "Proximity Placement Groups",
+"file": "azure/proximity-placement-groups.svg",
+"set": "azure"
+},
+"azure:public-ip-addresses": {
+"label": "Public IP Addresses",
+"file": "azure/public-ip-addresses.svg",
+"set": "azure"
+},
+"azure:public-ip-addresses-classic": {
+"label": "Public IP Addresses (Classic)",
+"file": "azure/public-ip-addresses-classic.svg",
+"set": "azure"
+},
+"azure:public-ip-prefixes": {
+"label": "Public IP Prefixes",
+"file": "azure/public-ip-prefixes.svg",
+"set": "azure"
+},
+"azure:pubsub": {
+"label": "pubsub",
+"file": "azure/pubsub.svg",
+"set": "azure"
+},
+"azure:qna-makers": {
+"label": "QnA Makers",
+"file": "azure/qna-makers.svg",
+"set": "azure"
+},
+"azure:quickstart-center": {
+"label": "Quickstart Center",
+"file": "azure/quickstart-center.svg",
+"set": "azure"
+},
+"azure:recent": {
+"label": "Recent",
+"file": "azure/recent.svg",
+"set": "azure"
+},
+"azure:recovery-services-vaults": {
+"label": "Recovery Services Vaults",
+"file": "azure/recovery-services-vaults.svg",
+"set": "azure"
+},
+"azure:region-management": {
+"label": "Region Management",
+"file": "azure/region-management.svg",
+"set": "azure"
+},
+"azure:relays": {
+"label": "Relays",
+"file": "azure/relays.svg",
+"set": "azure"
+},
+"azure:remote-rendering": {
+"label": "Remote Rendering",
+"file": "azure/remote-rendering.svg",
+"set": "azure"
+},
+"azure:reservations": {
+"label": "Reservations",
+"file": "azure/reservations.svg",
+"set": "azure"
+},
+"azure:reserved-capacity": {
+"label": "Reserved Capacity",
+"file": "azure/reserved-capacity.svg",
+"set": "azure"
+},
+"azure:reserved-ip-addresses-classic": {
+"label": "Reserved IP Addresses (Classic)",
+"file": "azure/reserved-ip-addresses-classic.svg",
+"set": "azure"
+},
+"azure:resiliency": {
+"label": "Resiliency",
+"file": "azure/resiliency.svg",
+"set": "azure"
+},
+"azure:resource-explorer": {
+"label": "Resource Explorer",
+"file": "azure/resource-explorer.svg",
+"set": "azure"
+},
+"azure:resource-graph-explorer": {
+"label": "Resource Graph Explorer",
+"file": "azure/resource-graph-explorer.svg",
+"set": "azure"
+},
+"azure:resource-group-list": {
+"label": "Resource Group List",
+"file": "azure/resource-group-list.svg",
+"set": "azure"
+},
+"azure:resource-groups": {
+"label": "Resource Groups",
+"file": "azure/resource-groups.svg",
+"set": "azure"
+},
+"azure:resource-guard": {
+"label": "Resource Guard",
+"file": "azure/resource-guard.svg",
+"set": "azure"
+},
+"azure:resource-linked": {
+"label": "Resource Linked",
+"file": "azure/resource-linked.svg",
+"set": "azure"
+},
+"azure:resource-management-private-link": {
+"label": "Resource Management Private Link",
+"file": "azure/resource-management-private-link.svg",
+"set": "azure"
+},
+"azure:resource-mover": {
+"label": "Resource Mover",
+"file": "azure/resource-mover.svg",
+"set": "azure"
+},
+"azure:resources-provider": {
+"label": "Resources Provider",
+"file": "azure/resources-provider.svg",
+"set": "azure"
+},
+"azure:restore-points": {
+"label": "Restore Points",
+"file": "azure/restore-points.svg",
+"set": "azure"
+},
+"azure:restore-points-collections": {
+"label": "Restore Points Collections",
+"file": "azure/restore-points-collections.svg",
+"set": "azure"
+},
+"azure:route-filters": {
+"label": "Route Filters",
+"file": "azure/route-filters.svg",
+"set": "azure"
+},
+"azure:route-tables": {
+"label": "Route Tables",
+"file": "azure/route-tables.svg",
+"set": "azure"
+},
+"azure:rtos": {
+"label": "RTOS",
+"file": "azure/rtos.svg",
+"set": "azure"
+},
+"azure:savings-plans": {
+"label": "Savings Plans",
+"file": "azure/savings-plans.svg",
+"set": "azure"
+},
+"azure:scheduled-actions": {
+"label": "Scheduled Actions",
+"file": "azure/scheduled-actions.svg",
+"set": "azure"
+},
+"azure:scheduler": {
+"label": "Scheduler",
+"file": "azure/scheduler.svg",
+"set": "azure"
+},
+"azure:scheduler-job-collections": {
+"label": "Scheduler Job Collections",
+"file": "azure/scheduler-job-collections.svg",
+"set": "azure"
+},
+"azure:scvmm-management-servers": {
+"label": "SCVMM Management Servers",
+"file": "azure/scvmm-management-servers.svg",
+"set": "azure"
+},
+"azure:search": {
+"label": "Search",
+"file": "azure/search.svg",
+"set": "azure"
+},
+"azure:search-grid": {
+"label": "Search Grid",
+"file": "azure/search-grid.svg",
+"set": "azure"
+},
+"azure:security": {
+"label": "Security",
+"file": "azure/security.svg",
+"set": "azure"
+},
+"azure:security-baselines": {
+"label": "Security Baselines",
+"file": "azure/security-baselines.svg",
+"set": "azure"
+},
+"azure:sendgrid-accounts": {
+"label": "SendGrid Accounts",
+"file": "azure/sendgrid-accounts.svg",
+"set": "azure"
+},
+"azure:server-farm": {
+"label": "Server Farm",
+"file": "azure/server-farm.svg",
+"set": "azure"
+},
+"azure:serverless-search": {
+"label": "Serverless Search",
+"file": "azure/serverless-search.svg",
+"set": "azure"
+},
+"azure:service-catalog-mad": {
+"label": "Service Catalog MAD",
+"file": "azure/service-catalog-mad.svg",
+"set": "azure"
+},
+"azure:service-endpoint-policies": {
+"label": "Service Endpoint Policies",
+"file": "azure/service-endpoint-policies.svg",
+"set": "azure"
+},
+"azure:service-fabric-clusters": {
+"label": "Service Fabric Clusters",
+"file": "azure/service-fabric-clusters.svg",
+"set": "azure"
+},
+"azure:service-group-relationships": {
+"label": "Service Group Relationships",
+"file": "azure/service-group-relationships.svg",
+"set": "azure"
+},
+"azure:service-groups": {
+"label": "Service Groups",
+"file": "azure/service-groups.svg",
+"set": "azure"
+},
+"azure:service-health": {
+"label": "Service Health",
+"file": "azure/service-health.svg",
+"set": "azure"
+},
+"azure:service-providers": {
+"label": "Service Providers",
+"file": "azure/service-providers.svg",
+"set": "azure"
+},
+"azure:shared-image-galleries": {
+"label": "Shared Image Galleries",
+"file": "azure/shared-image-galleries.svg",
+"set": "azure"
+},
+"azure:signalr": {
+"label": "SignalR",
+"file": "azure/signalr.svg",
+"set": "azure"
+},
+"azure:software-as-a-service": {
+"label": "Software as a Service",
+"file": "azure/software-as-a-service.svg",
+"set": "azure"
+},
+"azure:software-updates": {
+"label": "Software Updates",
+"file": "azure/software-updates.svg",
+"set": "azure"
+},
+"azure:solutions": {
+"label": "Solutions",
+"file": "azure/solutions.svg",
+"set": "azure"
+},
+"azure:sonic-dash": {
+"label": "Sonic Dash",
+"file": "azure/sonic-dash.svg",
+"set": "azure"
+},
+"azure:spatial-anchor-accounts": {
+"label": "Spatial Anchor Accounts",
+"file": "azure/spatial-anchor-accounts.svg",
+"set": "azure"
+},
+"azure:speech-services": {
+"label": "Speech Services",
+"file": "azure/speech-services.svg",
+"set": "azure"
+},
+"azure:spot-vm": {
+"label": "Spot VM",
+"file": "azure/spot-vm.svg",
+"set": "azure"
+},
+"azure:spot-vmss": {
+"label": "Spot VMSS",
+"file": "azure/spot-vmss.svg",
+"set": "azure"
+},
+"azure:sql-data-warehouses": {
+"label": "SQL Data Warehouses",
+"file": "azure/sql-data-warehouses.svg",
+"set": "azure"
+},
+"azure:sql-database": {
+"label": "SQL Database",
+"file": "azure/sql-database.svg",
+"set": "azure"
+},
+"azure:sql-database-fleet-manager": {
+"label": "SQL Database Fleet Manager",
+"file": "azure/sql-database-fleet-manager.svg",
+"set": "azure"
+},
+"azure:sql-elastic-pools": {
+"label": "SQL Elastic Pools",
+"file": "azure/sql-elastic-pools.svg",
+"set": "azure"
+},
+"azure:sql-managed-instance": {
+"label": "SQL Managed Instance",
+"file": "azure/sql-managed-instance.svg",
+"set": "azure"
+},
+"azure:sql-server": {
+"label": "SQL Server",
+"file": "azure/sql-server.svg",
+"set": "azure"
+},
+"azure:sql-server-registries": {
+"label": "SQL Server Registries",
+"file": "azure/sql-server-registries.svg",
+"set": "azure"
+},
+"azure:ssd": {
+"label": "SSD",
+"file": "azure/ssd.svg",
+"set": "azure"
+},
+"azure:ssh-keys": {
+"label": "SSH Keys",
+"file": "azure/ssh-keys.svg",
+"set": "azure"
+},
+"azure:ssis-lift-and-shift-ir": {
+"label": "SSIS Lift And Shift IR",
+"file": "azure/ssis-lift-and-shift-ir.svg",
+"set": "azure"
+},
+"azure:stack-hci-premium": {
+"label": "Stack HCI Premium",
+"file": "azure/stack-hci-premium.svg",
+"set": "azure"
+},
+"azure:stage-maps": {
+"label": "Stage Maps",
+"file": "azure/stage-maps.svg",
+"set": "azure"
+},
+"azure:static-apps": {
+"label": "Static Apps",
+"file": "azure/static-apps.svg",
+"set": "azure"
+},
+"azure:storage-accounts": {
+"label": "Storage Accounts",
+"file": "azure/storage-accounts.svg",
+"set": "azure"
+},
+"azure:storage-accounts-classic": {
+"label": "Storage Accounts (Classic)",
+"file": "azure/storage-accounts-classic.svg",
+"set": "azure"
+},
+"azure:storage-actions": {
+"label": "Storage Actions",
+"file": "azure/storage-actions.svg",
+"set": "azure"
+},
+"azure:storage-azure-files": {
+"label": "Storage Azure Files",
+"file": "azure/storage-azure-files.svg",
+"set": "azure"
+},
+"azure:storage-container": {
+"label": "Storage Container",
+"file": "azure/storage-container.svg",
+"set": "azure"
+},
+"azure:storage-explorer": {
+"label": "Storage Explorer",
+"file": "azure/storage-explorer.svg",
+"set": "azure"
+},
+"azure:storage-functions": {
+"label": "Storage Functions",
+"file": "azure/storage-functions.svg",
+"set": "azure"
+},
+"azure:storage-hubs": {
+"label": "Storage Hubs",
+"file": "azure/storage-hubs.svg",
+"set": "azure"
+},
+"azure:storage-queue": {
+"label": "Storage Queue",
+"file": "azure/storage-queue.svg",
+"set": "azure"
+},
+"azure:storage-sync-services": {
+"label": "Storage Sync Services",
+"file": "azure/storage-sync-services.svg",
+"set": "azure"
+},
+"azure:storsimple-data-managers": {
+"label": "StorSimple Data Managers",
+"file": "azure/storsimple-data-managers.svg",
+"set": "azure"
+},
+"azure:storsimple-device-managers": {
+"label": "StorSimple Device Managers",
+"file": "azure/storsimple-device-managers.svg",
+"set": "azure"
+},
+"azure:stream-analytics-jobs": {
+"label": "Stream Analytics Jobs",
+"file": "azure/stream-analytics-jobs.svg",
+"set": "azure"
+},
+"azure:subnet": {
+"label": "Subnet",
+"file": "azure/subnet.svg",
+"set": "azure"
+},
+"azure:subscriptions": {
+"label": "Subscriptions",
+"file": "azure/subscriptions.svg",
+"set": "azure"
+},
+"azure:system-topic": {
+"label": "System Topic",
+"file": "azure/system-topic.svg",
+"set": "azure"
+},
+"azure:table": {
+"label": "Table",
+"file": "azure/table.svg",
+"set": "azure"
+},
+"azure:tag": {
+"label": "Tag",
+"file": "azure/tag.svg",
+"set": "azure"
+},
+"azure:tags": {
+"label": "Tags",
+"file": "azure/tags.svg",
+"set": "azure"
+},
+"azure:targets-management": {
+"label": "Targets Management",
+"file": "azure/targets-management.svg",
+"set": "azure"
+},
+"azure:template-specs": {
+"label": "Template Specs",
+"file": "azure/template-specs.svg",
+"set": "azure"
+},
+"azure:templates": {
+"label": "Templates",
+"file": "azure/templates.svg",
+"set": "azure"
+},
+"azure:tenant-properties": {
+"label": "Tenant Properties",
+"file": "azure/tenant-properties.svg",
+"set": "azure"
+},
+"azure:tenant-status": {
+"label": "Tenant Status",
+"file": "azure/tenant-status.svg",
+"set": "azure"
+},
+"azure:test-base": {
+"label": "Test Base",
+"file": "azure/test-base.svg",
+"set": "azure"
+},
+"azure:tfs-vc-repository": {
+"label": "TFS VC Repository",
+"file": "azure/tfs-vc-repository.svg",
+"set": "azure"
+},
+"azure:time-series-data-sets": {
+"label": "Time Series Data Sets",
+"file": "azure/time-series-data-sets.svg",
+"set": "azure"
+},
+"azure:time-series-insights-access-policies": {
+"label": "Time Series Insights Access Policies",
+"file": "azure/time-series-insights-access-policies.svg",
+"set": "azure"
+},
+"azure:time-series-insights-environments": {
+"label": "Time Series Insights Environments",
+"file": "azure/time-series-insights-environments.svg",
+"set": "azure"
+},
+"azure:time-series-insights-event-sources": {
+"label": "Time Series Insights Event Sources",
+"file": "azure/time-series-insights-event-sources.svg",
+"set": "azure"
+},
+"azure:toolbox": {
+"label": "Toolbox",
+"file": "azure/toolbox.svg",
+"set": "azure"
+},
+"azure:toolchain-orchestrator": {
+"label": "Toolchain Orchestrator",
+"file": "azure/toolchain-orchestrator.svg",
+"set": "azure"
+},
+"azure:traffic-manager-profiles": {
+"label": "Traffic Manager Profiles",
+"file": "azure/traffic-manager-profiles.svg",
+"set": "azure"
+},
+"azure:translator-text": {
+"label": "Translator Text",
+"file": "azure/translator-text.svg",
+"set": "azure"
+},
+"azure:troubleshoot": {
+"label": "Troubleshoot",
+"file": "azure/troubleshoot.svg",
+"set": "azure"
+},
+"azure:universal-print": {
+"label": "Universal Print",
+"file": "azure/universal-print.svg",
+"set": "azure"
+},
+"azure:update-management-center": {
+"label": "Update Management Center",
+"file": "azure/update-management-center.svg",
+"set": "azure"
+},
+"azure:user-privacy": {
+"label": "User Privacy",
+"file": "azure/user-privacy.svg",
+"set": "azure"
+},
+"azure:user-settings": {
+"label": "User Settings",
+"file": "azure/user-settings.svg",
+"set": "azure"
+},
+"azure:user-subscriptions": {
+"label": "User Subscriptions",
+"file": "azure/user-subscriptions.svg",
+"set": "azure"
+},
+"azure:users": {
+"label": "Users",
+"file": "azure/users.svg",
+"set": "azure"
+},
+"azure:verifiable-credentials": {
+"label": "Verifiable Credentials",
+"file": "azure/verifiable-credentials.svg",
+"set": "azure"
+},
+"azure:verification-as-a-service": {
+"label": "Verification As A Service",
+"file": "azure/verification-as-a-service.svg",
+"set": "azure"
+},
+"azure:versions": {
+"label": "Versions",
+"file": "azure/versions.svg",
+"set": "azure"
+},
+"azure:video-analyzers": {
+"label": "Video Analyzers",
+"file": "azure/video-analyzers.svg",
+"set": "azure"
+},
+"azure:virtual-clusters": {
+"label": "Virtual Clusters",
+"file": "azure/virtual-clusters.svg",
+"set": "azure"
+},
+"azure:virtual-instance-for-sap": {
+"label": "Virtual Instance for SAP",
+"file": "azure/virtual-instance-for-sap.svg",
+"set": "azure"
+},
+"azure:virtual-machine": {
+"label": "Virtual Machine",
+"file": "azure/virtual-machine.svg",
+"set": "azure"
+},
+"azure:virtual-machines-classic": {
+"label": "Virtual Machines (Classic)",
+"file": "azure/virtual-machines-classic.svg",
+"set": "azure"
+},
+"azure:virtual-network-gateways": {
+"label": "Virtual Network Gateways",
+"file": "azure/virtual-network-gateways.svg",
+"set": "azure"
+},
+"azure:virtual-networks": {
+"label": "Virtual Networks",
+"file": "azure/virtual-networks.svg",
+"set": "azure"
+},
+"azure:virtual-networks-classic": {
+"label": "Virtual Networks (Classic)",
+"file": "azure/virtual-networks-classic.svg",
+"set": "azure"
+},
+"azure:virtual-router": {
+"label": "Virtual Router",
+"file": "azure/virtual-router.svg",
+"set": "azure"
+},
+"azure:virtual-visits-builder": {
+"label": "Virtual Visits Builder",
+"file": "azure/virtual-visits-builder.svg",
+"set": "azure"
+},
+"azure:virtual-wan-hub": {
+"label": "Virtual WAN Hub",
+"file": "azure/virtual-wan-hub.svg",
+"set": "azure"
+},
+"azure:virtual-wans": {
+"label": "Virtual WANs",
+"file": "azure/virtual-wans.svg",
+"set": "azure"
+},
+"azure:vm-app-definitions": {
+"label": "VM App Definitions",
+"file": "azure/vm-app-definitions.svg",
+"set": "azure"
+},
+"azure:vm-app-versions": {
+"label": "VM App Versions",
+"file": "azure/vm-app-versions.svg",
+"set": "azure"
+},
+"azure:vm-image-version": {
+"label": "VM Image Version",
+"file": "azure/vm-image-version.svg",
+"set": "azure"
+},
+"azure:vm-images-classic": {
+"label": "VM Images (Classic)",
+"file": "azure/vm-images-classic.svg",
+"set": "azure"
+},
+"azure:vm-scale-sets": {
+"label": "VM Scale Sets",
+"file": "azure/vm-scale-sets.svg",
+"set": "azure"
+},
+"azure:vnet-appliance": {
+"label": "VNet Appliance",
+"file": "azure/vnet-appliance.svg",
+"set": "azure"
+},
+"azure:vpnclientwindows": {
+"label": "VPNClientWindows",
+"file": "azure/vpnclientwindows.svg",
+"set": "azure"
+},
+"azure:wac": {
+"label": "WAC",
+"file": "azure/wac.svg",
+"set": "azure"
+},
+"azure:wac-installer": {
+"label": "WAC Installer",
+"file": "azure/wac-installer.svg",
+"set": "azure"
+},
+"azure:web-app-database": {
+"label": "Web App + Database",
+"file": "azure/web-app-database.svg",
+"set": "azure"
+},
+"azure:web-application-firewall-policies-waf": {
+"label": "Web Application Firewall Policies(WAF)",
+"file": "azure/web-application-firewall-policies-waf.svg",
+"set": "azure"
+},
+"azure:web-jobs": {
+"label": "Web Jobs",
+"file": "azure/web-jobs.svg",
+"set": "azure"
+},
+"azure:web-slots": {
+"label": "Web Slots",
+"file": "azure/web-slots.svg",
+"set": "azure"
+},
+"azure:web-test": {
+"label": "Web Test",
+"file": "azure/web-test.svg",
+"set": "azure"
+},
+"azure:website-power": {
+"label": "Website Power",
+"file": "azure/website-power.svg",
+"set": "azure"
+},
+"azure:website-staging": {
+"label": "Website Staging",
+"file": "azure/website-staging.svg",
+"set": "azure"
+},
+"azure:windows-notification-services": {
+"label": "Windows Notification Services",
+"file": "azure/windows-notification-services.svg",
+"set": "azure"
+},
+"azure:windows10-core-services": {
+"label": "Windows10 Core Services",
+"file": "azure/windows10-core-services.svg",
+"set": "azure"
+},
+"azure:workbooks": {
+"label": "Workbooks",
+"file": "azure/workbooks.svg",
+"set": "azure"
+},
+"azure:worker-container-app": {
+"label": "Worker Container App",
+"file": "azure/worker-container-app.svg",
+"set": "azure"
+},
+"azure:workflow": {
+"label": "Workflow",
+"file": "azure/workflow.svg",
+"set": "azure"
+},
+"azure:workload-orchestration": {
+"label": "Workload Orchestration",
+"file": "azure/workload-orchestration.svg",
+"set": "azure"
+},
+"azure:workspace-gateway": {
+"label": "Workspace Gateway",
+"file": "azure/workspace-gateway.svg",
+"set": "azure"
+},
+"azure:workspaces": {
+"label": "Workspaces",
+"file": "azure/workspaces.svg",
+"set": "azure"
+},
+"brand:airbyte": {
+"label": "Airbyte",
+"file": "brand/airbyte.svg",
+"set": "brand"
+},
+"brand:alpinelinux": {
+"label": "Alpine Linux",
+"file": "brand/alpinelinux.svg",
+"set": "brand"
+},
+"brand:ansible": {
+"label": "Ansible",
+"file": "brand/ansible.svg",
+"set": "brand"
+},
+"brand:anthropic": {
+"label": "Anthropic",
+"file": "brand/anthropic.svg",
+"set": "brand"
+},
+"brand:apacheairflow": {
+"label": "Apache Airflow",
+"file": "brand/apacheairflow.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apacheavro": {
+"label": "Apache Avro",
+"file": "brand/apacheavro.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachecassandra": {
+"label": "Apache Cassandra",
+"file": "brand/apachecassandra.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachecouchdb": {
+"label": "Apache CouchDB",
+"file": "brand/apachecouchdb.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachedruid": {
+"label": "Apache Druid",
+"file": "brand/apachedruid.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apacheflink": {
+"label": "Apache Flink",
+"file": "brand/apacheflink.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachehadoop": {
+"label": "Apache Hadoop",
+"file": "brand/apachehadoop.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachehive": {
+"label": "Apache Hive",
+"file": "brand/apachehive.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachekafka": {
+"label": "Apache Kafka",
+"file": "brand/apachekafka.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachenifi": {
+"label": "Apache NiFi",
+"file": "brand/apachenifi.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apacheparquet": {
+"label": "Apache Parquet",
+"file": "brand/apacheparquet.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachepulsar": {
+"label": "Apache Pulsar",
+"file": "brand/apachepulsar.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachesolr": {
+"label": "Apache Solr",
+"file": "brand/apachesolr.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachespark": {
+"label": "Apache Spark",
+"file": "brand/apachespark.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:apachesuperset": {
+"label": "Apache Superset",
+"file": "brand/apachesuperset.svg",
+"set": "brand",
+"license": "Apache-2.0"
+},
+"brand:argo": {
+"label": "Argo",
+"file": "brand/argo.svg",
+"set": "brand"
+},
+"brand:auth0": {
+"label": "Auth0",
+"file": "brand/auth0.svg",
+"set": "brand"
+},
+"brand:bitbucket": {
+"label": "Bitbucket",
+"file": "brand/bitbucket.svg",
+"set": "brand"
+},
+"brand:checkmarx": {
+"label": "Checkmarx",
+"file": "brand/checkmarx.svg",
+"set": "brand"
+},
+"brand:cilium": {
+"label": "Cilium",
+"file": "brand/cilium.svg",
+"set": "brand"
+},
+"brand:circleci": {
+"label": "CircleCI",
+"file": "brand/circleci.svg",
+"set": "brand"
+},
+"brand:claude": {
+"label": "Claude",
+"file": "brand/claude.svg",
+"set": "brand"
+},
+"brand:clickhouse": {
+"label": "ClickHouse",
+"file": "brand/clickhouse.svg",
+"set": "brand"
+},
+"brand:cloudera": {
+"label": "Cloudera",
+"file": "brand/cloudera.svg",
+"set": "brand"
+},
+"brand:cloudflare": {
+"label": "Cloudflare",
+"file": "brand/cloudflare.svg",
+"set": "brand"
+},
+"brand:confluence": {
+"label": "Confluence",
+"file": "brand/confluence.svg",
+"set": "brand"
+},
+"brand:consul": {
+"label": "Consul",
+"file": "brand/consul.svg",
+"set": "brand"
+},
+"brand:couchbase": {
+"label": "Couchbase",
+"file": "brand/couchbase.svg",
+"set": "brand"
+},
+"brand:dask": {
+"label": "Dask",
+"file": "brand/dask.svg",
+"set": "brand"
+},
+"brand:databricks": {
+"label": "Databricks",
+"file": "brand/databricks.svg",
+"set": "brand"
+},
+"brand:datadog": {
+"label": "Datadog",
+"file": "brand/datadog.svg",
+"set": "brand"
+},
+"brand:dataiku": {
+"label": "Dataiku",
+"file": "brand/dataiku.svg",
+"set": "brand"
+},
+"brand:debian": {
+"label": "Debian",
+"file": "brand/debian.svg",
+"set": "brand",
+"license": "CC-BY-SA-3.0"
+},
+"brand:dependabot": {
+"label": "Dependabot",
+"file": "brand/dependabot.svg",
+"set": "brand"
+},
+"brand:digitalocean": {
+"label": "DigitalOcean",
+"file": "brand/digitalocean.svg",
+"set": "brand"
+},
+"brand:docker": {
+"label": "Docker",
+"file": "brand/docker.svg",
+"set": "brand"
+},
+"brand:duckdb": {
+"label": "DuckDB",
+"file": "brand/duckdb.svg",
+"set": "brand"
+},
+"brand:dvc": {
+"label": "DVC",
+"file": "brand/dvc.svg",
+"set": "brand"
+},
+"brand:elastic": {
+"label": "Elastic",
+"file": "brand/elastic.svg",
+"set": "brand"
+},
+"brand:elasticsearch": {
+"label": "Elasticsearch",
+"file": "brand/elasticsearch.svg",
+"set": "brand"
+},
+"brand:envoyproxy": {
+"label": "Envoy Proxy",
+"file": "brand/envoyproxy.svg",
+"set": "brand"
+},
+"brand:fastapi": {
+"label": "FastAPI",
+"file": "brand/fastapi.svg",
+"set": "brand"
+},
+"brand:firebase": {
+"label": "Firebase",
+"file": "brand/firebase.svg",
+"set": "brand"
+},
+"brand:git": {
+"label": "Git",
+"file": "brand/git.svg",
+"set": "brand",
+"license": "CC-BY-3.0"
+},
+"brand:github": {
+"label": "GitHub",
+"file": "brand/github.svg",
+"set": "brand"
+},
+"brand:githubactions": {
+"label": "GitHub Actions",
+"file": "brand/githubactions.svg",
+"set": "brand"
+},
+"brand:githubcopilot": {
+"label": "GitHub Copilot",
+"file": "brand/githubcopilot.svg",
+"set": "brand",
+"license": "MIT"
+},
+"brand:gitlab": {
+"label": "GitLab",
+"file": "brand/gitlab.svg",
+"set": "brand"
+},
+"brand:go": {
+"label": "Go",
+"file": "brand/go.svg",
+"set": "brand"
+},
+"brand:googlebigquery": {
+"label": "Google BigQuery",
+"file": "brand/googlebigquery.svg",
+"set": "brand"
+},
+"brand:googlecloud": {
+"label": "Google Cloud",
+"file": "brand/googlecloud.svg",
+"set": "brand"
+},
+"brand:googlegemini": {
+"label": "Google Gemini",
+"file": "brand/googlegemini.svg",
+"set": "brand"
+},
+"brand:grafana": {
+"label": "Grafana",
+"file": "brand/grafana.svg",
+"set": "brand"
+},
+"brand:graphql": {
+"label": "GraphQL",
+"file": "brand/graphql.svg",
+"set": "brand"
+},
+"brand:hashicorp": {
+"label": "HashiCorp",
+"file": "brand/hashicorp.svg",
+"set": "brand"
+},
+"brand:helm": {
+"label": "Helm",
+"file": "brand/helm.svg",
+"set": "brand"
+},
+"brand:huggingface": {
+"label": "Hugging Face",
+"file": "brand/huggingface.svg",
+"set": "brand"
+},
+"brand:influxdb": {
+"label": "InfluxDB",
+"file": "brand/influxdb.svg",
+"set": "brand"
+},
+"brand:istio": {
+"label": "Istio",
+"file": "brand/istio.svg",
+"set": "brand"
+},
+"brand:javascript": {
+"label": "JavaScript",
+"file": "brand/javascript.svg",
+"set": "brand",
+"license": "MIT"
+},
+"brand:jenkins": {
+"label": "Jenkins",
+"file": "brand/jenkins.svg",
+"set": "brand",
+"license": "CC-BY-SA-3.0"
+},
+"brand:jira": {
+"label": "Jira",
+"file": "brand/jira.svg",
+"set": "brand"
+},
+"brand:julia": {
+"label": "Julia",
+"file": "brand/julia.svg",
+"set": "brand"
+},
+"brand:jupyter": {
+"label": "Jupyter",
+"file": "brand/jupyter.svg",
+"set": "brand"
+},
+"brand:keycloak": {
+"label": "Keycloak",
+"file": "brand/keycloak.svg",
+"set": "brand",
+"license": "custom"
+},
+"brand:kibana": {
+"label": "Kibana",
+"file": "brand/kibana.svg",
+"set": "brand"
+},
+"brand:kubernetes": {
+"label": "Kubernetes",
+"file": "brand/kubernetes.svg",
+"set": "brand"
+},
+"brand:langchain": {
+"label": "LangChain",
+"file": "brand/langchain.svg",
+"set": "brand"
+},
+"brand:linux": {
+"label": "Linux",
+"file": "brand/linux.svg",
+"set": "brand"
+},
+"brand:looker": {
+"label": "Looker",
+"file": "brand/looker.svg",
+"set": "brand"
+},
+"brand:mariadb": {
+"label": "MariaDB",
+"file": "brand/mariadb.svg",
+"set": "brand"
+},
+"brand:metabase": {
+"label": "Metabase",
+"file": "brand/metabase.svg",
+"set": "brand"
+},
+"brand:milvus": {
+"label": "Milvus",
+"file": "brand/milvus.svg",
+"set": "brand"
+},
+"brand:minio": {
+"label": "MinIO",
+"file": "brand/minio.svg",
+"set": "brand"
+},
+"brand:mistralai": {
+"label": "Mistral AI",
+"file": "brand/mistralai.svg",
+"set": "brand"
+},
+"brand:mlflow": {
+"label": "MLflow",
+"file": "brand/mlflow.svg",
+"set": "brand"
+},
+"brand:modelcontextprotocol": {
+"label": "Model Context Protocol",
+"file": "brand/modelcontextprotocol.svg",
+"set": "brand"
+},
+"brand:mongodb": {
+"label": "MongoDB",
+"file": "brand/mongodb.svg",
+"set": "brand"
+},
+"brand:mysql": {
+"label": "MySQL",
+"file": "brand/mysql.svg",
+"set": "brand"
+},
+"brand:natsdotio": {
+"label": "NATS.io",
+"file": "brand/natsdotio.svg",
+"set": "brand"
+},
+"brand:neo4j": {
+"label": "Neo4j",
+"file": "brand/neo4j.svg",
+"set": "brand"
+},
+"brand:neon": {
+"label": "Neon",
+"file": "brand/neon.svg",
+"set": "brand"
+},
+"brand:newrelic": {
+"label": "New Relic",
+"file": "brand/newrelic.svg",
+"set": "brand"
+},
+"brand:nginx": {
+"label": "NGINX",
+"file": "brand/nginx.svg",
+"set": "brand"
+},
+"brand:nodedotjs": {
+"label": "Node.js",
+"file": "brand/nodedotjs.svg",
+"set": "brand"
+},
+"brand:numpy": {
+"label": "NumPy",
+"file": "brand/numpy.svg",
+"set": "brand"
+},
+"brand:okta": {
+"label": "Okta",
+"file": "brand/okta.svg",
+"set": "brand"
+},
+"brand:ollama": {
+"label": "Ollama",
+"file": "brand/ollama.svg",
+"set": "brand"
+},
+"brand:openjdk": {
+"label": "OpenJDK",
+"file": "brand/openjdk.svg",
+"set": "brand",
+"license": "BSD-3-Clause"
+},
+"brand:opentelemetry": {
+"label": "OpenTelemetry",
+"file": "brand/opentelemetry.svg",
+"set": "brand",
+"license": "CC-BY-4.0"
+},
+"brand:pandas": {
+"label": "pandas",
+"file": "brand/pandas.svg",
+"set": "brand"
+},
+"brand:perplexity": {
+"label": "Perplexity",
+"file": "brand/perplexity.svg",
+"set": "brand"
+},
+"brand:podman": {
+"label": "Podman",
+"file": "brand/podman.svg",
+"set": "brand"
+},
+"brand:polars": {
+"label": "Polars",
+"file": "brand/polars.svg",
+"set": "brand"
+},
+"brand:postgresql": {
+"label": "PostgreSQL",
+"file": "brand/postgresql.svg",
+"set": "brand"
+},
+"brand:prefect": {
+"label": "Prefect",
+"file": "brand/prefect.svg",
+"set": "brand"
+},
+"brand:presto": {
+"label": "Presto",
+"file": "brand/presto.svg",
+"set": "brand"
+},
+"brand:prometheus": {
+"label": "Prometheus",
+"file": "brand/prometheus.svg",
+"set": "brand"
+},
+"brand:pulumi": {
+"label": "Pulumi",
+"file": "brand/pulumi.svg",
+"set": "brand"
+},
+"brand:python": {
+"label": "Python",
+"file": "brand/python.svg",
+"set": "brand"
+},
+"brand:pytorch": {
+"label": "PyTorch",
+"file": "brand/pytorch.svg",
+"set": "brand"
+},
+"brand:qdrant": {
+"label": "Qdrant",
+"file": "brand/qdrant.svg",
+"set": "brand"
+},
+"brand:qlik": {
+"label": "Qlik",
+"file": "brand/qlik.svg",
+"set": "brand"
+},
+"brand:r": {
+"label": "R",
+"file": "brand/r.svg",
+"set": "brand",
+"license": "CC-BY-SA-4.0"
+},
+"brand:rabbitmq": {
+"label": "RabbitMQ",
+"file": "brand/rabbitmq.svg",
+"set": "brand"
+},
+"brand:rancher": {
+"label": "Rancher",
+"file": "brand/rancher.svg",
+"set": "brand"
+},
+"brand:ray": {
+"label": "Ray",
+"file": "brand/ray.svg",
+"set": "brand"
+},
+"brand:redhat": {
+"label": "Red Hat",
+"file": "brand/redhat.svg",
+"set": "brand"
+},
+"brand:redis": {
+"label": "Redis",
+"file": "brand/redis.svg",
+"set": "brand"
+},
+"brand:rust": {
+"label": "Rust",
+"file": "brand/rust.svg",
+"set": "brand",
+"license": "CC-BY-SA-4.0"
+},
+"brand:sap": {
+"label": "SAP",
+"file": "brand/sap.svg",
+"set": "brand"
+},
+"brand:scala": {
+"label": "Scala",
+"file": "brand/scala.svg",
+"set": "brand"
+},
+"brand:scikitlearn": {
+"label": "scikit-learn",
+"file": "brand/scikitlearn.svg",
+"set": "brand"
+},
+"brand:sentry": {
+"label": "Sentry",
+"file": "brand/sentry.svg",
+"set": "brand"
+},
+"brand:snowflake": {
+"label": "Snowflake",
+"file": "brand/snowflake.svg",
+"set": "brand"
+},
+"brand:snyk": {
+"label": "Snyk",
+"file": "brand/snyk.svg",
+"set": "brand"
+},
+"brand:sonar": {
+"label": "Sonar",
+"file": "brand/sonar.svg",
+"set": "brand"
+},
+"brand:splunk": {
+"label": "Splunk",
+"file": "brand/splunk.svg",
+"set": "brand"
+},
+"brand:sqlite": {
+"label": "SQLite",
+"file": "brand/sqlite.svg",
+"set": "brand"
+},
+"brand:streamlit": {
+"label": "Streamlit",
+"file": "brand/streamlit.svg",
+"set": "brand"
+},
+"brand:supabase": {
+"label": "Supabase",
+"file": "brand/supabase.svg",
+"set": "brand"
+},
+"brand:talend": {
+"label": "Talend",
+"file": "brand/talend.svg",
+"set": "brand"
+},
+"brand:tensorflow": {
+"label": "TensorFlow",
+"file": "brand/tensorflow.svg",
+"set": "brand"
+},
+"brand:teradata": {
+"label": "Teradata",
+"file": "brand/teradata.svg",
+"set": "brand"
+},
+"brand:terraform": {
+"label": "Terraform",
+"file": "brand/terraform.svg",
+"set": "brand"
+},
+"brand:timescale": {
+"label": "Timescale",
+"file": "brand/timescale.svg",
+"set": "brand"
+},
+"brand:traefikproxy": {
+"label": "Traefik Proxy",
+"file": "brand/traefikproxy.svg",
+"set": "brand"
+},
+"brand:travisci": {
+"label": "Travis CI",
+"file": "brand/travisci.svg",
+"set": "brand"
+},
+"brand:trino": {
+"label": "Trino",
+"file": "brand/trino.svg",
+"set": "brand"
+},
+"brand:trivy": {
+"label": "Trivy",
+"file": "brand/trivy.svg",
+"set": "brand"
+},
+"brand:typescript": {
+"label": "TypeScript",
+"file": "brand/typescript.svg",
+"set": "brand"
+},
+"brand:ubuntu": {
+"label": "Ubuntu",
+"file": "brand/ubuntu.svg",
+"set": "brand"
+},
+"brand:vault": {
+"label": "Vault",
+"file": "brand/vault.svg",
+"set": "brand"
+},
+"brand:weightsandbiases": {
+"label": "Weights & Biases",
+"file": "brand/weightsandbiases.svg",
+"set": "brand"
+},
+"gcp:agents": {
+"label": "Agents",
+"file": "gcp/agents.svg",
+"set": "gcp"
+},
+"gcp:ai-hypercomputer": {
+"label": "AI Hypercomputer",
+"file": "gcp/ai-hypercomputer.svg",
+"set": "gcp"
+},
+"gcp:ai-machine-learning": {
+"label": "AI Machine Learning",
+"file": "gcp/ai-machine-learning.svg",
+"set": "gcp"
+},
+"gcp:alloydb": {
+"label": "AlloyDB",
+"file": "gcp/alloydb.svg",
+"set": "gcp"
+},
+"gcp:anthos": {
+"label": "Anthos",
+"file": "gcp/anthos.svg",
+"set": "gcp"
+},
+"gcp:apigee": {
+"label": "Apigee",
+"file": "gcp/apigee.svg",
+"set": "gcp"
+},
+"gcp:bigquery": {
+"label": "BigQuery",
+"file": "gcp/bigquery.svg",
+"set": "gcp"
+},
+"gcp:business-intelligence": {
+"label": "Business Intelligence",
+"file": "gcp/business-intelligence.svg",
+"set": "gcp"
+},
+"gcp:cloud-run": {
+"label": "Cloud Run",
+"file": "gcp/cloud-run.svg",
+"set": "gcp"
+},
+"gcp:cloud-spanner": {
+"label": "Cloud Spanner",
+"file": "gcp/cloud-spanner.svg",
+"set": "gcp"
+},
+"gcp:cloud-sql": {
+"label": "Cloud SQL",
+"file": "gcp/cloud-sql.svg",
+"set": "gcp"
+},
+"gcp:cloud-storage": {
+"label": "Cloud Storage",
+"file": "gcp/cloud-storage.svg",
+"set": "gcp"
+},
+"gcp:collaboration": {
+"label": "Collaboration",
+"file": "gcp/collaboration.svg",
+"set": "gcp"
+},
+"gcp:compute": {
+"label": "Compute",
+"file": "gcp/compute.svg",
+"set": "gcp"
+},
+"gcp:compute-engine": {
+"label": "Compute Engine",
+"file": "gcp/compute-engine.svg",
+"set": "gcp"
+},
+"gcp:containers": {
+"label": "Containers",
+"file": "gcp/containers.svg",
+"set": "gcp"
+},
+"gcp:data-analytics": {
+"label": "Data Analytics",
+"file": "gcp/data-analytics.svg",
+"set": "gcp"
+},
+"gcp:databases": {
+"label": "Databases",
+"file": "gcp/databases.svg",
+"set": "gcp"
+},
+"gcp:developer-tools": {
+"label": "Developer Tools",
+"file": "gcp/developer-tools.svg",
+"set": "gcp"
+},
+"gcp:devops": {
+"label": "DevOps",
+"file": "gcp/devops.svg",
+"set": "gcp"
+},
+"gcp:distributed-cloud": {
+"label": "Distributed Cloud",
+"file": "gcp/distributed-cloud.svg",
+"set": "gcp"
+},
+"gcp:gke": {
+"label": "GKE",
+"file": "gcp/gke.svg",
+"set": "gcp"
+},
+"gcp:hybrid-multicloud": {
+"label": "Hybrid & Multicloud",
+"file": "gcp/hybrid-multicloud.svg",
+"set": "gcp"
+},
+"gcp:hyperdisk": {
+"label": "Hyperdisk",
+"file": "gcp/hyperdisk.svg",
+"set": "gcp"
+},
+"gcp:integration-services": {
+"label": "Integration Services",
+"file": "gcp/integration-services.svg",
+"set": "gcp"
+},
+"gcp:looker": {
+"label": "Looker",
+"file": "gcp/looker.svg",
+"set": "gcp"
+},
+"gcp:management-tools": {
+"label": "Management Tools",
+"file": "gcp/management-tools.svg",
+"set": "gcp"
+},
+"gcp:mandiant": {
+"label": "Mandiant",
+"file": "gcp/mandiant.svg",
+"set": "gcp"
+},
+"gcp:maps-geospatial": {
+"label": "Maps & Geospatial",
+"file": "gcp/maps-geospatial.svg",
+"set": "gcp"
+},
+"gcp:marketplace": {
+"label": "Marketplace",
+"file": "gcp/marketplace.svg",
+"set": "gcp"
+},
+"gcp:media-services": {
+"label": "Media Services",
+"file": "gcp/media-services.svg",
+"set": "gcp"
+},
+"gcp:migration": {
+"label": "Migration",
+"file": "gcp/migration.svg",
+"set": "gcp"
+},
+"gcp:mixed-reality": {
+"label": "Mixed Reality",
+"file": "gcp/mixed-reality.svg",
+"set": "gcp"
+},
+"gcp:networking": {
+"label": "Networking",
+"file": "gcp/networking.svg",
+"set": "gcp"
+},
+"gcp:observability": {
+"label": "Observability",
+"file": "gcp/observability.svg",
+"set": "gcp"
+},
+"gcp:operations": {
+"label": "Operations",
+"file": "gcp/operations.svg",
+"set": "gcp"
+},
+"gcp:security-command-center": {
+"label": "Security Command Center",
+"file": "gcp/security-command-center.svg",
+"set": "gcp"
+},
+"gcp:security-identity": {
+"label": "Security Identity",
+"file": "gcp/security-identity.svg",
+"set": "gcp"
+},
+"gcp:security-operations": {
+"label": "Security Operations",
+"file": "gcp/security-operations.svg",
+"set": "gcp"
+},
+"gcp:serverless-computing": {
+"label": "Serverless Computing",
+"file": "gcp/serverless-computing.svg",
+"set": "gcp"
+},
+"gcp:storage": {
+"label": "Storage",
+"file": "gcp/storage.svg",
+"set": "gcp"
+},
+"gcp:threat-intelligence": {
+"label": "Threat Intelligence",
+"file": "gcp/threat-intelligence.svg",
+"set": "gcp"
+},
+"gcp:vertex-ai": {
+"label": "Vertex AI",
+"file": "gcp/vertex-ai.svg",
+"set": "gcp"
+},
+"gcp:web-mobile": {
+"label": "Web & Mobile",
+"file": "gcp/web-mobile.svg",
+"set": "gcp"
+},
+"gcp:web3": {
+"label": "Web3",
+"file": "gcp/web3.svg",
+"set": "gcp"
+}
+}

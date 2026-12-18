@@ -808,10 +808,10 @@ async function architectureView() {
   $("#view").innerHTML = head(t("nav_architecture"), t("a3Help"), `<span class="a3-live off"><i></i><span>${esc(t("loading"))}</span></span>`) + `
     <div class="a3">
       <div class="a3-stage"></div>
-      <nav class="a3-levels" aria-label="${esc(t("a3Levels"))}"></nav>
+      <div class="a3-side"><nav class="a3-levels" aria-label="${esc(t("a3Levels"))}"></nav><div class="a3-tech"></div></div>
       <div class="a3-tools">
         <div class="a3-search">${icon("search")}<input id="a3-search" placeholder="${esc(t("a3Search"))}" autocomplete="off"><div class="a3-results" hidden></div></div>
-        ${toggle("a3-trace", "a3Trace")}${toggle("a3-flows", "a3Flows")}${toggle("a3-labels", "a3Labels")}${toggle("a3-rotate", "a3Rotate", false)}
+        ${toggle("a3-trace", "a3Trace")}${toggle("a3-flows", "a3Flows")}${toggle("a3-labels", "a3Labels")}${toggle("a3-icons", "a3Icons")}${toggle("a3-rotate", "a3Rotate", false)}
         <button class="btn" type="button" id="a3-home" title="0">${icon("crosshair")}${esc(t("a3Overview"))}</button>
         <button class="btn" type="button" id="a3-full" title="${esc(t("a3Fullscreen"))}" aria-label="${esc(t("a3Fullscreen"))}">${icon("maximize")}</button>
       </div>

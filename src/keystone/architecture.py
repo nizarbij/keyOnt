@@ -18,6 +18,7 @@ from typing import Any
 from .catalog import AssetKind, Catalog, EdgeKind, fqn
 from .models import Ontology
 from .discovery.platform import CATEGORIES
+from .tech import icon_of, icon_of_source
 
 LEVELS = ("platform", "data", "semantic", "keystone", "ontology", "consumers")
 LIMITS = {"platform": 700, "table": 900, "measure": 400, "concept": 600, "metric": 500}
@@ -34,8 +35,10 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     links: list[dict[str, Any]] = []
     more: dict[str, int] = {}
 
-    def node(nid: str, label: str, level: str, zone: str, kind: str, **info: Any) -> None:
+    def node(nid: str, label: str, level: str, zone: str, kind: str, icon: tuple[str, str] | None = None,
+             **info: Any) -> None:
         nodes[nid] = {"id": nid, "label": label, "level": level, "zone": zone, "kind": kind,
+                      **({"icon": icon[0], "service": icon[1]} if icon else {}),
                       **{k: v for k, v in info.items() if v not in (None, [], {}, "")}}
 
     def link(src: str, dst: str, kind: str, **info: Any) -> None:
@@ -51,7 +54,10 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
                       key=lambda a: (a.properties.get("category") != "cicd", a.properties.get("technology", ""), a.name))
     for a in capped(platform, "platform"):
         p = a.properties
-        node(a.id, a.name, "platform", p.get("category", "other"), "platform", technology=p.get("technology"),
+        node(a.id, a.name, "platform", p.get("category", "other"), "platform",
+             icon=icon_of(p.get("technology"), p.get("type"), a.name,
+                          " ".join([*(p.get("images") or []), p.get("image") or "", *(p.get("base_images") or [])])),
+             technology=p.get("technology"),
              type=p.get("type"), file=p.get("file"), tools=p.get("tools"), triggers=p.get("triggers"),
              deploys_to=p.get("deploys_to"), images=p.get("images"), namespace=p.get("namespace"))
 
@@ -59,25 +65,31 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     for a in catalog.of_kind(AssetKind.policy)[:300]:
         p = a.properties
         role = p.get("type") == "access_role"
-        node(a.id, a.name, "platform", "security", "principal" if role else "policy",
+        kind_icon = (("azure:managed-identities", "Managed identity") if p.get("principal_type") == "managed identity"
+                     else icon_of(p.get("engine"), p.get("type"), None) if not role else None)
+        node(a.id, a.name, "platform", "security", "principal" if role else "policy", icon=kind_icon,
              principal_type=p.get("principal_type"), privileges=p.get("privileges"), type=None if role else p.get("type"),
              engine=p.get("engine"), groups=p.get("groups"), rule=(p.get("rule") or "")[:200] or None)
 
     # --- data: tables by medallion layer ----------------------------------------------------------
     tables = capped(catalog.tables()[::-1], "table")  # bronze first, so gold survives the cap
+    in_uc = {e.dst for e in catalog.edges_of(EdgeKind.contains) if e.src.startswith("platform:uc/")}
     for a in tables:
         node(a.id, a.properties.get("original_name") or a.name, "data", _zone_of_table(a.layer), "table",
+             icon=("brand:databricks", "Unity Catalog") if a.id in in_uc else icon_of_source(a.sources, a.id),
              fqn=fqn(a.id), layer=a.layer, description=a.description, owner=a.owner,
              columns=len(catalog.columns_of(a.id)), table_type=a.properties.get("table_type"),
              sources=a.sources[:4], classification=a.classification)
 
     # --- semantic: BI models, measures, dashboards ------------------------------------------------
     for a in catalog.of_kind(AssetKind.semantic_model):
-        node(a.id, a.name, "semantic", "models", "semantic_model", description=a.description)
+        node(a.id, a.name, "semantic", "models", "semantic_model", icon=icon_of_source(a.sources, a.id),
+             description=a.description)
     for a in catalog.of_kind(AssetKind.dashboard):
-        node(a.id, a.name, "semantic", "dashboards", "dashboard", description=a.description)
+        node(a.id, a.name, "semantic", "dashboards", "dashboard", icon=icon_of_source(a.sources, a.id),
+             description=a.description)
     for a in capped(catalog.of_kind(AssetKind.measure), "measure"):
-        node(a.id, a.name, "semantic", "measures", "measure", description=a.description,
+        node(a.id, a.name, "semantic", "measures", "measure", icon=icon_of_source(a.sources, a.id), description=a.description,
              expression=(a.properties.get("expression") or "")[:300] or None)
 
     # --- keystone: how the ontology is made ---------------------------------------------------------
@@ -112,7 +124,7 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
 
     # --- consumers ------------------------------------------------------------------------------------
     node("app:web", "Keystone web app", "consumers", "apps", "app")
-    node("app:mcp", "MCP server", "consumers", "agents", "app")
+    node("app:mcp", "MCP server", "consumers", "agents", "app", icon=("brand:modelcontextprotocol", "Model Context Protocol"))
     node("app:sharepoint", "SharePoint / Teams", "consumers", "apps", "app")
     link("level:ontology", "app:web", "serves")
     link("level:ontology", "app:mcp", "serves")
@@ -123,10 +135,11 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     if not clients:
         clients = {"GitHub Copilot": 0}
     for client, n in sorted(clients.items(), key=lambda kv: -kv[1])[:12]:
-        node(f"agent:{client}", client, "consumers", "agents", "agent", questions=n)
+        node(f"agent:{client}", client, "consumers", "agents", "agent", icon=icon_of(None, None, client), questions=n)
         link("app:mcp", f"agent:{client}", "answers")
     for t in targets or []:
-        node(f"output:{t}", t, "consumers", "outputs", "output")
+        node(f"output:{t}", t, "consumers", "outputs", "output",
+             icon=("brand:databricks", "Databricks metric views") if t == "databricks" else None)
         link("level:ontology", f"output:{t}", "compiles_to")
 
     # --- links from the catalog and the ontology ---------------------------------------------------
@@ -182,7 +195,15 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
         "consumers": [z for z in ("agents", "apps", "outputs") if any(n["zone"] == z for n in nodes.values()
                                                                        if n["level"] == "consumers")],
     }
+    tech: dict[str, dict[str, Any]] = {}
+    for n in nodes.values():
+        if n.get("icon"):
+            t = tech.setdefault(f'{n["icon"]}|{n["service"]}', {"icon": n["icon"], "service": n["service"], "count": 0, "levels": []})
+            t["count"] += 1
+            if n["level"] not in t["levels"]:
+                t["levels"].append(n["level"])
     return {
+        "technologies": sorted(tech.values(), key=lambda t: (LEVELS.index(t["levels"][0]), -t["count"], t["service"])),
         "levels": [{"id": lv, "zones": zones[lv], "count": sum(n["level"] == lv for n in nodes.values())}
                    for lv in LEVELS if lv in used],
         "nodes": list(nodes.values()),

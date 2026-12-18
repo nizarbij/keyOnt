@@ -78,6 +78,64 @@ function dotTexture() {
   return new THREE.CanvasTexture(c);
 }
 
+// --- technology icons: cloud service icons and brand logos (static/vendor/tech, see its index.json) ---
+let TECH = null;
+async function techIndex() {
+  if (!TECH) {
+    try { TECH = await (await fetch("/static/vendor/tech/index.json")).json(); } catch (_) { TECH = {}; }
+  }
+  return TECH;
+}
+const initials = (text) => (text || "?").replace(/[^\p{L}\p{N} ]/gu, " ").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+const iconTextures = new Map();
+/** A square tile with the icon drawn unchanged inside it, or the service's initials when there is no icon. */
+function iconTexture(key, service) {
+  const id = `${key}|${service}`;
+  if (iconTextures.has(id)) return iconTextures.get(id);
+  const size = 128, c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const tile = () => {
+    g.clearRect(0, 0, size, size);
+    g.fillStyle = "rgba(255,255,255,0.96)";
+    g.strokeStyle = "rgba(15,23,42,0.18)";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.roundRect(4, 4, size - 8, size - 8, 26);
+    g.fill();
+    g.stroke();
+  };
+  tile();
+  const entry = TECH && TECH[key];
+  if (entry) {
+    const img = new Image();
+    img.onload = () => {
+      const box = 84, ratio = Math.min(box / img.width, box / img.height);  // keep the icon's proportions
+      const w = img.width * ratio, h = img.height * ratio;
+      tile();
+      g.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      tex.needsUpdate = true;
+    };
+    img.src = `/static/vendor/tech/${entry.file}`;
+  } else {
+    g.fillStyle = "#334155";
+    g.font = "700 46px Segoe UI, system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(initials(service), size / 2, size / 2 + 2);
+  }
+  iconTextures.set(id, tex);
+  return tex;
+}
+function iconHtml(n, cls = "a3-ico") {
+  if (!n || !n.icon) return "";
+  const entry = TECH && TECH[n.icon];
+  const esc2 = (v) => String(v ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  return `<span class="${cls}" title="${esc2(n.service)}">${entry ? `<img src="/static/vendor/tech/${esc2(entry.file)}" alt="">` : `<b>${esc2(initials(n.service))}</b>`}</span>`;
+}
+
 /** Positions: zones side by side on each level, nodes in a grid filled from the zone's centre out. */
 function layout(data) {
   const pos = new Map();
@@ -148,7 +206,8 @@ export function mount(root, ctx) {
   let data = null, scene, camera, renderer, labels, controls, frame = 0, timer = null;
   let world = null;          // everything built from the data, rebuilt on refresh
   let selected = null, hovered = null, focusLevel = null, traced = null;
-  const opts = { flows: true, labels: true, rotate: false, hidden: new Set() };
+  const opts = { flows: true, labels: true, icons: true, rotate: false, hidden: new Set() };
+  let techFilter = null;  // the technology picked in the side panel: its nodes stay lit
 
   // --- renderer, camera, controls --------------------------------------------------------------
   try {
@@ -290,10 +349,28 @@ export function mount(root, ctx) {
     for (const n of data.nodes) {
       const p = pos.get(n.id);
       if (!p) continue;
-      const o = label(esc(nameOf(n)), `a3-node k-${n.kind}`, p.clone().add(new THREE.Vector3(0, 1.1 * nodeSize(n, degree.get(n.id) || 0) + 0.2, 0)), group);
+      const lift = 1.1 * nodeSize(n, degree.get(n.id) || 0) + 0.2 + (n.icon ? iconScale(n) * 1.05 : 0);
+      const o = label(esc(nameOf(n)), `a3-node k-${n.kind}`, p.clone().add(new THREE.Vector3(0, lift, 0)), group);
       o.visible = false;
       world.nodeLabels.set(n.id, o);
     }
+
+    // technology icons above the nodes, always facing the camera
+    world.sprites = new Map();
+    const icons = new THREE.Group();
+    for (const n of data.nodes) {
+      if (!n.icon || !pos.has(n.id)) continue;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: iconTexture(n.icon, n.service), transparent: true, depthWrite: false }));
+      const s = iconScale(n);
+      sp.scale.set(s, s, 1);
+      sp.position.copy(pos.get(n.id)).add(new THREE.Vector3(0, 0.9 * nodeSize(n, degree.get(n.id) || 0) + s * 0.55, 0));
+      sp.userData.id = n.id;
+      icons.add(sp);
+      world.sprites.set(n.id, sp);
+    }
+    icons.visible = opts.icons;
+    group.add(icons);
+    world.icons = icons;
 
     // links: arcs, one line-segments geometry; particles flow along the arcs that carry something
     const segs = [], cols = [], curves = [];
@@ -365,6 +442,10 @@ export function mount(root, ctx) {
     return world.pos.get(id)?.clone() || null;
   }
 
+  function iconScale(n) {
+    return n.kind === "table" || n.kind === "measure" ? 0.95 : n.kind === "app" || n.kind === "agent" ? 1.9 : 1.55;
+  }
+
   function nameOf(n) {
     if (n.kind === "engine" || n.kind === "app") {
       const key = `a3E_${n.id.split(":")[1]}`;
@@ -434,6 +515,8 @@ export function mount(root, ctx) {
       const lit = !traced || traced.nodes.has(id);
       e.mesh.setColorAt(e.i, lit ? base : base.lerp(bg, 0.82));
       e.mesh.instanceColor.needsUpdate = true;
+      const sp = world.sprites.get(id);
+      if (sp) { sp.visible = nodeVisible(e.n); sp.material.opacity = lit ? 1 : 0.15; }
     }
     const pc = world.particles.points.geometry.attributes.color;
     world.particles.parts.forEach((p, i) => {
@@ -496,6 +579,7 @@ export function mount(root, ctx) {
   const drawer = root.querySelector(".a3-drawer");
   function select(id, fly = true) {
     selected = id;
+    if (techFilter !== null) { techFilter = null; drawLevelList(); }
     const e = world.index.get(id);
     if (!e) return;
     traced = root.querySelector("#a3-trace").checked ? trace(id) : null;
@@ -517,7 +601,7 @@ export function mount(root, ctx) {
   }
 
   function info(n) {
-    const skip = new Set(["id", "label", "level", "zone", "kind", "labels"]);
+    const skip = new Set(["id", "label", "level", "zone", "kind", "labels", "icon", "service"]);
     return Object.entries(n).filter(([k, v]) => !skip.has(k) && v != null && v !== "")
       .map(([k, v]) => `<dt>${esc(t(`a3F_${k}`) === `a3F_${k}` ? k.replace(/_/g, " ") : t(`a3F_${k}`))}</dt><dd>${Array.isArray(v) ? v.map((x) => `<span class="chip">${esc(x)}</span>`).join(" ") : typeof v === "number" && v <= 1 && k === "confidence" ? `${Math.round(v * 100)}%` : esc(v)}</dd>`).join("");
   }
@@ -536,12 +620,13 @@ export function mount(root, ctx) {
       <div class="row between"><span class="a3-kind" style="--c:${colorOf(n)}">${esc(t(`a3N_${n.kind}`))} · ${esc(zoneName(n.level, n.zone))}</span>
         <button class="a3-x" type="button" aria-label="${esc(t("close"))}">×</button></div>
       <h3>${esc(name)}</h3>
+      ${n.icon ? `<p class="a3-svc big">${iconHtml(n)}${esc(n.service)}</p>` : ""}
       <p class="small muted">${esc(t(`a3L_${n.level}`))}</p>
       <dl class="a3-dl">${info(n)}</dl>
       ${open ? `<button class="btn primary a3-open" type="button">${esc(open)}</button>` : ""}
       <h4>${esc(t("a3Connections"))} (${conns.length})</h4>
       ${[...groups].map(([g, ids]) => `<div class="a3-group"><div class="small muted">${esc(g)} · ${ids.length}</div>
-        ${ids.slice(0, 40).map((x) => { const m = world.index.get(x)?.n; return m ? `<button type="button" class="a3-link" data-id="${esc(x)}"><i style="background:${colorOf(m)}"></i>${esc(nameOf(m))}</button>` : ""; }).join("")}
+        ${ids.slice(0, 40).map((x) => { const m = world.index.get(x)?.n; return m ? `<button type="button" class="a3-link" data-id="${esc(x)}">${iconHtml(m, "a3-ico sm") || `<i style="background:${colorOf(m)}"></i>`}${esc(nameOf(m))}</button>` : ""; }).join("")}
         ${ids.length > 40 ? `<span class="small muted">+${ids.length - 40}</span>` : ""}</div>`).join("") || `<p class="small muted">${esc(t("none"))}</p>`}`;
     drawer.hidden = false;
     drawer.querySelector(".a3-x").onclick = clearSelection;
@@ -602,9 +687,37 @@ export function mount(root, ctx) {
     root.querySelectorAll(".a3-levels [data-hide]").forEach((c) => {
       c.onchange = () => { c.checked ? opts.hidden.delete(c.dataset.hide) : opts.hidden.add(c.dataset.hide); applyVisibility(); refreshLabels(); };
     });
+    const tech = data.technologies || [];
+    root.querySelector(".a3-tech").innerHTML = tech.length ? `<div class="a3-tech-h">${esc(t("a3Tech"))} <b>${tech.length}</b></div>
+      <div class="a3-tech-list">${tech.map((x, i) => `<button type="button" data-tech="${i}" class="${techFilter === i ? "on" : ""}" title="${esc(x.service)}">
+        ${iconHtml(x)}<span>${esc(x.service)}</span><b>${x.count}</b></button>`).join("")}</div>` : "";
+    root.querySelectorAll(".a3-tech [data-tech]").forEach((b) => { b.onclick = () => pickTech(+b.dataset.tech); });
     const kinds = [...new Set(data.links.map((l) => l.kind))];
     root.querySelector(".a3-legend").innerHTML = kinds.map((k) => `<span><i style="background:${PALETTE.link[k] || "#64748b"}"></i>${esc(t(`a3K_${k}`))}</span>`).join("")
       + (Object.keys(data.truncated || {}).length ? `<span class="muted">${esc(t("a3Truncated", { list: Object.entries(data.truncated).map(([k, v]) => `${v} ${k}`).join(", ") }))}</span>` : "");
+  }
+
+  /** Light up every node of one technology, and fly to them. */
+  function pickTech(i) {
+    const x = (data.technologies || [])[i];
+    techFilter = techFilter === i || !x ? null : i;
+    selected = null;
+    drawer.hidden = true;
+    world.halo.visible = false;
+    if (techFilter === null) { traced = null; recolor(); refreshLabels(); drawLevelList(); return; }
+    const nodes = new Set(data.nodes.filter((n) => n.icon === x.icon && n.service === x.service).map((n) => n.id));
+    for (const n of data.nodes) if (nodes.has(n.id) && opts.hidden.has(n.level)) opts.hidden.delete(n.level);
+    const links = new Set(data.links.filter((l) => nodes.has(l.from) || nodes.has(l.to)));
+    traced = { nodes, links };
+    applyVisibility();
+    refreshLabels();
+    drawLevelList();
+    const pts = [...nodes].map((id) => world.pos.get(id)).filter(Boolean);
+    if (pts.length) {
+      const box = new THREE.Box3().setFromPoints(pts);
+      const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+      flyTo(c, Math.max(30, fitDistance(sz.x / 2 + 6, sz.y / 2 + 6, sz.z / 2 + 6)));
+    }
   }
 
   const search = root.querySelector("#a3-search");
@@ -613,7 +726,7 @@ export function mount(root, ctx) {
     const q = search.value.trim().toLowerCase();
     if (!q) { results.hidden = true; return; }
     const hits = data.nodes.filter((n) => n.label.toLowerCase().includes(q) || n.id.toLowerCase().includes(q)).slice(0, 12);
-    results.innerHTML = hits.map((n) => `<button type="button" data-id="${esc(n.id)}"><i style="background:${colorOf(n)}"></i>${esc(nameOf(n))}<span class="muted small">${esc(t(`a3N_${n.kind}`))}</span></button>`).join("")
+    results.innerHTML = hits.map((n) => `<button type="button" data-id="${esc(n.id)}">${iconHtml(n, "a3-ico sm") || `<i style="background:${colorOf(n)}"></i>`}${esc(nameOf(n))}<span class="muted small">${esc(t(`a3N_${n.kind}`))}</span></button>`).join("")
       || `<div class="small muted" style="padding:6px 10px">${esc(t("nothingFound"))}</div>`;
     results.hidden = false;
   };
@@ -628,6 +741,7 @@ export function mount(root, ctx) {
   };
   root.querySelector("#a3-flows").onchange = (e) => { opts.flows = e.target.checked; if (world) world.particles.points.visible = opts.flows; };
   root.querySelector("#a3-labels").onchange = (e) => { opts.labels = e.target.checked; refreshLabels(); };
+  root.querySelector("#a3-icons").onchange = (e) => { opts.icons = e.target.checked; if (world) world.icons.visible = opts.icons; };
   root.querySelector("#a3-rotate").onchange = (e) => { opts.rotate = e.target.checked; controls.autoRotate = opts.rotate; };
   root.querySelector("#a3-trace").onchange = () => { if (selected) select(selected, false); };
   root.querySelector("#a3-home").onclick = overview;
@@ -659,7 +773,7 @@ export function mount(root, ctx) {
     renderer.domElement.style.cursor = n ? "pointer" : "grab";
     if (n) {
       const r = host.getBoundingClientRect();
-      tip.innerHTML = `<b>${esc(nameOf(n))}</b><span>${esc(t(`a3N_${n.kind}`))} · ${esc(zoneName(n.level, n.zone))}</span>${n.technology ? `<span>${esc(n.technology)} · ${esc(n.type || "")}</span>` : ""}${n.fqn ? `<span>${esc(n.fqn)}</span>` : ""}`;
+      tip.innerHTML = `${n.icon ? `<span class="a3-svc">${iconHtml(n)}${esc(n.service)}</span>` : ""}<b>${esc(nameOf(n))}</b><span>${esc(t(`a3N_${n.kind}`))} · ${esc(zoneName(n.level, n.zone))}</span>${n.technology ? `<span>${esc(n.technology)} · ${esc(n.type || "")}</span>` : ""}${n.fqn ? `<span>${esc(n.fqn)}</span>` : ""}`;
       tip.style.left = `${ev.clientX - r.left + 14}px`;
       tip.style.top = `${ev.clientY - r.top + 14}px`;
       tip.hidden = false;
@@ -734,6 +848,7 @@ export function mount(root, ctx) {
       if (!first && data && next.version === data.version) return;
       const changed = !first && data;
       data = next;
+      await techIndex();
       drawLevelList();
       build();
       if (first) {
