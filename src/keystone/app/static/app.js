@@ -1651,7 +1651,7 @@ $("#connect-form").onsubmit = async (ev) => {
 
 // --- Claude: the discovery and question agent (Claude Code on the server, with ONTOGEN's tools only) ---
 
-const agent = { status: null, sessions: {}, live: null };
+const agent = { status: null, sessions: {}, live: null, models: {} };
 // Tools that change projects: the app reloads its project list and the page when they ran.
 const AGENT_CHANGES = new Set(["add_git_project", "add_folder_project", "run_discovery", "map_layout"]);
 
@@ -1678,14 +1678,43 @@ function agentPicker() {
   return `<div class="agent-pick" title="${esc(t("agentPickHelp"))}">
     <label class="small muted" for="agent-sel">${esc(t("agentLabel"))}</label>
     <select id="agent-sel">${list.map((x) => `<option value="${esc(x.id)}" ${x.id === a.id ? "selected" : ""}>${esc(x.label)}${x.available ? "" : ` (${esc(t("agentMissing"))})`}</option>`).join("")}</select>
-    <input id="agent-model" list="agent-models" placeholder="${esc(t("agentModelPh"))}" value="${esc(currentModel())}" aria-label="${esc(t("agentModel"))}">
-    <datalist id="agent-models">${(a.models || []).filter(Boolean).map((m) => `<option value="${esc(m)}">`).join("")}</datalist>
+    <select id="agent-model" aria-label="${esc(t("agentModel"))}">${modelOptions(a.id)}</select>
+    <input id="agent-model-other" placeholder="${esc(t("agentModelOtherPh"))}" aria-label="${esc(t("agentModel"))}" hidden>
     <span class="small muted agent-signin" title="${esc(t("agentSignin", { cmd: a.signin || "" }))}">${icon("circle-help")}</span></div>`;
+}
+/** The Model chooser: the agent's default, the models it offers (asked to the agent), or another one typed. */
+function modelOptions(id) {
+  const list = agent.models[id]?.models || [];
+  const chosen = pref(`ks.agentModel.${id}`, "");
+  const known = list.some((m) => m.id === chosen);
+  return `<option value="">${esc(t("agentModelDefault"))}</option>
+    ${chosen && !known ? `<option value="${esc(chosen)}" selected>${esc(chosen)}</option>` : ""}
+    ${list.map((m) => `<option value="${esc(m.id)}" ${m.id === chosen ? "selected" : ""} title="${esc(m.description || "")}">${esc(m.label || m.id)}</option>`).join("")}
+    <option value="__other">${esc(t("agentModelOther"))}</option>`;
+}
+async function loadModels(id) {
+  if (agent.models[id]) return;
+  try { agent.models[id] = await api(`/api/agent/models?agent_id=${encodeURIComponent(id)}`); } catch (_) { agent.models[id] = { models: [] }; }
+  const sel = $("#agent-model");
+  if (sel && currentAgent().id === id) sel.innerHTML = modelOptions(id);
 }
 function bindAgentPicker() {
   if (!$("#agent-sel")) return;
+  const id = currentAgent().id;
   $("#agent-sel").onchange = (ev) => { setPref("ks.agent", ev.target.value); render(); };
-  $("#agent-model").onchange = (ev) => setPref(`ks.agentModel.${currentAgent().id}`, ev.target.value.trim());
+  $("#agent-model").onchange = (ev) => {
+    if (ev.target.value === "__other") { $("#agent-model-other").hidden = false; $("#agent-model-other").focus(); return; }
+    $("#agent-model-other").hidden = true;
+    setPref(`ks.agentModel.${id}`, ev.target.value);
+  };
+  $("#agent-model-other").onchange = (ev) => {
+    const value = ev.target.value.trim();
+    if (!value) return;
+    setPref(`ks.agentModel.${id}`, value);
+    ev.target.hidden = true;
+    $("#agent-model").innerHTML = modelOptions(id);
+  };
+  loadModels(id);
 }
 const toolLabel = (name) => (t(`agentT_${name}`) === `agentT_${name}` ? name.replace(/_/g, " ") : t(`agentT_${name}`));
 /** What a step is about, in full: the meaningful arguments of each tool, without ids or the open project's name. */

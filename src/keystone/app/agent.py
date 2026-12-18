@@ -278,6 +278,17 @@ class Driver:
         """None when the agent may run on the subscription; else why not (nothing was sent to a model)."""
         return None
 
+    def list_models(self, cmd: list[str], env: dict[str, str]) -> list[dict[str, str]]:
+        """The models the agent offers: [{id, label, description}]. Empty when it cannot say."""
+        return []
+
+    def _output(self, args: list[str], env: dict[str, str]) -> str:
+        try:
+            out = subprocess.run(args, capture_output=True, text=True, timeout=90, env=env, encoding="utf-8", errors="replace")
+            return out.stdout or ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
     def build(self, cmd: list[str], workspace: Path, message: str, system: str, mcp: dict[str, Any],
               session: str | None, model: str | None) -> tuple[list[str], str]:
         raise NotImplementedError
@@ -289,7 +300,7 @@ class Driver:
 class Copilot(Driver):
     id, id_cli, label, vendor, env_var = "copilot", "copilot", "GitHub Copilot", "GitHub", "KEYSTONE_COPILOT"
     signin = "copilot  (then /login, with the GitHub account that has Copilot)"
-    models = ["auto", "gpt-5", "claude-sonnet-4.5", "gemini-2.5-pro"]
+    models = ["auto"]  # the real list comes from `copilot help config`
 
     def env(self) -> dict[str, str]:
         env = super().env()
@@ -298,6 +309,14 @@ class Copilot(Driver):
         Path(env["COPILOT_PROVIDERS_CONFIG"]).write_text("{}", encoding="utf-8")
         env["COPILOT_AUTO_UPDATE"] = "false"
         return env
+
+    def list_models(self, cmd, env):
+        # `copilot help config` lists the model ids Copilot accepts, under the `model` setting.
+        text = self._output([*cmd, "help", "config"], env)
+        block = re.search(r"`model`:.*?\n((?:\s+- \"[^\"]+\"\n?)+)", text, re.S)
+        ids = re.findall(r'- "([^"]+)"', block.group(1)) if block else []
+        return [{"id": "auto", "label": "Auto", "description": "Copilot picks the model"}] + \
+            [{"id": i, "label": i, "description": ""} for i in ids if i != "auto"]
 
     def build(self, cmd, workspace, message, system, mcp, session, model):
         server = mcp["mcpServers"]["keystone"]
@@ -315,7 +334,7 @@ class Copilot(Driver):
 class Codex(Driver):
     id, id_cli, label, vendor, env_var = "codex", "codex", "ChatGPT (Codex)", "OpenAI", "KEYSTONE_CODEX"
     signin = "codex login  (choose “Sign in with ChatGPT”)"
-    models = ["", "gpt-5", "gpt-5-codex"]
+    models: list[str] = []  # the real list comes from `codex debug models`
 
     def preflight(self, cmd, env):
         try:
@@ -329,6 +348,15 @@ class Codex(Driver):
             return ("Stopped: Codex is signed in with an API key. ONTOGEN only uses your ChatGPT plan: "
                     "run `codex logout`, then `codex login` and choose “Sign in with ChatGPT”.")
         return f"Codex is not signed in ({status or 'no status'}): run `codex login` once and sign in with ChatGPT."
+
+    def list_models(self, cmd, env):
+        # `codex debug models` prints the model catalog; the ones meant to be listed are shown.
+        try:
+            catalog = json.loads(self._output([*cmd, "debug", "models"], env) or "{}")
+        except json.JSONDecodeError:
+            return []
+        return [{"id": m["slug"], "label": m.get("display_name") or m["slug"], "description": m.get("description") or ""}
+                for m in catalog.get("models", []) if isinstance(m, dict) and m.get("slug") and m.get("visibility", "list") == "list"]
 
     def build(self, cmd, workspace, message, system, mcp, session, model):
         server = mcp["mcpServers"]["keystone"]
@@ -372,9 +400,19 @@ class Codex(Driver):
 class Gemini(Driver):
     id, id_cli, label, vendor, env_var = "gemini", "gemini", "Gemini", "Google", "KEYSTONE_GEMINI"
     signin = "gemini  (choose “Login with Google”)"
-    models = ["", "gemini-2.5-pro", "gemini-2.5-flash"]
+    models = ["auto"]  # the real list comes from `gemini models list`
     BUILTIN = ["run_shell_command", "write_file", "replace", "read_file", "read_many_files", "glob",
                "search_file_content", "list_directory", "web_fetch", "google_web_search", "save_memory", "write_todos"]
+
+    def list_models(self, cmd, env):
+        text = self._output([*cmd, "models", "list", "-o", "json"], env)
+        start = text.find("[")
+        try:
+            models = json.loads(text[start:]) if start >= 0 else []
+        except json.JSONDecodeError:
+            return []
+        return [{"id": m.get("id") or m.get("modelId"), "label": m.get("displayName") or m.get("name") or m.get("id"),
+                 "description": m.get("description") or ""} for m in models if isinstance(m, dict) and (m.get("id") or m.get("modelId"))]
 
     def build(self, cmd, workspace, message, system, mcp, session, model):
         # Gemini reads MCP servers and settings from the folder it runs in: the workspace's .gemini/.
@@ -472,6 +510,28 @@ def _generic(e: dict[str, Any], st: dict[str, Any]) -> Iterator[dict[str, Any]]:
         # A failed end says why on stderr (not signed in, a limit): the runner reports it with the sign-in hint.
         yield {"type": "done", "session_id": st.get("session"), "is_error": failed, "result": None,
                "usage": data.get("usage")}
+
+
+CLAUDE_MODELS = [{"id": "sonnet", "label": "Sonnet", "description": "Claude Code's latest Sonnet: the default here, lighter on the plan"},
+                 {"id": "opus", "label": "Opus", "description": "Claude Code's latest Opus: the most capable, uses more of the plan"},
+                 {"id": "haiku", "label": "Haiku", "description": "Claude Code's latest Haiku: the fastest"}]
+_MODELS: dict[str, list[dict[str, str]]] = {}
+
+
+def models_of(agent: str, refresh: bool = False) -> dict[str, Any]:
+    """The models an agent offers, asked to the agent itself (cached), for the app's Model chooser."""
+    if agent == "claude":
+        return {"agent": agent, "models": CLAUDE_MODELS, "source": "agent", "default": "sonnet"}
+    driver = DRIVERS.get(agent)
+    if driver is None:
+        raise ValueError(f"unknown agent {agent}")
+    if refresh or agent not in _MODELS:
+        cmd = driver.command()
+        _MODELS[agent] = driver.list_models(cmd, driver.env()) if cmd else []
+    listed = _MODELS[agent]
+    suggested = [{"id": m, "label": m, "description": ""} for m in driver.models if m]
+    return {"agent": agent, "models": listed or suggested, "source": "agent" if listed else "suggested",
+            "default": "auto" if agent == "copilot" else ""}
 
 
 def agents_status() -> list[dict[str, Any]]:

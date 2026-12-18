@@ -19,6 +19,18 @@ FAKE = textwrap.dedent('''
     assert not keys, keys  # never a key of any provider
     mode = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mode.txt")).read().strip()
     emit = lambda e: print(json.dumps(e), flush=True)
+    if args[:2] == ["help", "config"]:
+        for line in ("  `model`: AI model to use for Copilot CLI", '    - "claude-sonnet-5.5"', '    - "gpt-6.2-sol"', "", "  `other`: x"):
+            print(line)
+        sys.exit(0)
+    if args[:2] == ["debug", "models"]:
+        print(json.dumps({"models": [{"slug": "gpt-6.3-astra", "display_name": "GPT-6.3-Astra", "description": "Most capable", "visibility": "list"},
+                                     {"slug": "internal-x", "visibility": "hide"}]}))
+        sys.exit(0)
+    if args[:2] == ["models", "list"]:
+        print("Loaded cached credentials.")
+        print(json.dumps([{"id": "auto", "displayName": "Auto", "description": "Gemini decides"}, {"id": "gemini-2.5-pro", "displayName": "gemini-2.5-pro"}]))
+        sys.exit(0)
     if args[:2] == ["login", "status"]:
         print("Logged in using an API key - sk-***" if mode == "codex-apikey" else "Logged in using ChatGPT")
         sys.exit(0)
@@ -102,3 +114,17 @@ def test_the_app_lists_the_agents(tmp_path, fake):
     agents = TestClient(create_app(tmp_path / "ws")).get("/api/agent").json()["agents"]
     assert [a["id"] for a in agents] == ["claude", "copilot", "codex", "gemini"]
     assert all(a["signin"] for a in agents)
+
+
+def test_each_agent_lists_the_models_of_the_plan(tmp_path, fake):
+    """The Model chooser shows the models each agent offers, asked to the agent itself."""
+    fake("codex")
+    c = TestClient(create_app(tmp_path / "ws"))
+    agent._MODELS.clear()
+    ids = lambda a: [m["id"] for m in c.get(f"/api/agent/models?agent_id={a}").json()["models"]]  # noqa: E731
+    assert ids("copilot") == ["auto", "claude-sonnet-5.5", "gpt-6.2-sol"]
+    assert ids("codex") == ["gpt-6.3-astra"]  # hidden models are not offered
+    assert ids("gemini") == ["auto", "gemini-2.5-pro"]
+    assert ids("claude") == ["sonnet", "opus", "haiku"]
+    assert c.get("/api/agent/models?agent_id=nobody").status_code == 400
+    agent._MODELS.clear()

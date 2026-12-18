@@ -741,6 +741,11 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         return {"enabled": agent_allowed(), "available": any(a["available"] for a in agents), "version": agent.version(),
                 "agents": agents, "actions": list(agent.ACTIONS)}
 
+    @app.get("/api/agent/models")
+    def agent_models(agent_id: str = "claude", refresh: bool = False) -> dict[str, Any]:
+        """The models the chosen agent offers on the user's plan (asked to the agent, cached)."""
+        return agent.models_of(agent_id, refresh)
+
     @app.post("/api/agent/run")
     def agent_run(body: AgentTurn, request: Request) -> StreamingResponse:
         if not agent_allowed():
