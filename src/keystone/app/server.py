@@ -26,6 +26,7 @@ from ..models import Status
 from ..semantic import dimensions, metric_view_name
 from . import agent
 from .workspace import NotDiscovered, Project, Workspace
+from .workspace import now as workspace_now
 
 STATIC = Path(__file__).parent / "static"
 GUIDES = Path(__file__).parent / "guide"
@@ -201,7 +202,7 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         meta = p.meta()
         return {**p.summary(), "needs": meta.get("needs") or {}, "source_kind": meta.get("source_kind"),
                 "git": meta.get("git"), "files": meta.get("files") or {}, "log": meta.get("log") or [],
-                "findings": meta.get("findings") or []}
+                "findings": meta.get("findings") or [], "agent_report": meta.get("agent_report")}
 
     @app.put("/api/projects/{name}/needs")
     def set_needs(name: str, body: Needs) -> dict[str, Any]:
@@ -749,10 +750,28 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         app_url = str(request.base_url).rstrip("/")
 
         def stream():
+            texts: list[str] = []
+            steps: list[str] = []
             for event in agent.run(ws.root, message, app_url, body.project or None, body.session_id, body.lang):
+                if event["type"] == "text":
+                    texts.append(event["text"])
+                elif event["type"] == "tool":
+                    steps.append(event["name"])
+                elif event["type"] == "done" and body.action == "discover" and not event.get("is_error") and texts:
+                    _save_report(body.project or body.argument or "", texts[-1], steps)
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    def _save_report(name: str, text: str, steps: list[str]) -> None:
+        """Claude's discovery report stays with the project: the Discover page shows the last one."""
+        try:
+            p = project(name)
+        except (KeyError, ValueError):
+            return
+        meta = p.meta()
+        meta["agent_report"] = {"at": workspace_now(), "text": text, "steps": steps, "by": "Claude (discovery agent)"}
+        p.save_meta(meta)
 
     # --- the page -----------------------------------------------------------------------------
 

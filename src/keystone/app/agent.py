@@ -29,7 +29,8 @@ PROMPTS = Path(__file__).resolve().parents[3] / ".github" / "prompts"
 ACTIONS = {"discover": "keystone-discover", "platform": "keystone-check-platform",
            "security": "keystone-security-review", "layouts": "keystone-map-layouts"}
 _FALLBACK = {  # when the repository's prompt files are not there (an installed package)
-    "discover": "Plug in the source with add_git_project (a URL) or add_folder_project (a folder), map unrecognised "
+    "discover": "Plug in the source with add_git_project (a URL) or add_folder_project (a folder), or run_discovery "
+                "when the argument is a project already plugged in; map unrecognised "
                 "layouts with find_unrecognised_layouts and map_layout, run_discovery, then describe_platform and "
                 "security_overview, and report what was read, the ontology, the platform, the accesses and the links.",
     "platform": "Call describe_platform with the project name and report the platform by category, what pipelines "
@@ -86,6 +87,10 @@ def instructions(action: str, argument: str) -> str:
         body = re.sub(r"^---\n.*?\n---\n", "", file.read_text(encoding="utf-8"), count=1, flags=re.S)
     else:
         body = _FALLBACK[action]
+    rules = PROMPTS / f"{ACTIONS['layouts']}.prompt.md"
+    if action == "discover" and rules.exists():  # Claude reads no file here: give it the mapping rules too
+        rules_text = re.sub(r"^---\n.*?\n---\n", "", rules.read_text(encoding="utf-8"), count=1, flags=re.S)
+        body += f"\n\nRules for mapping house layouts (step 2):\n{rules_text.strip()}"
     return f"{body.strip()}\n\nThe argument is: {argument or '(none)'}"
 
 
@@ -126,8 +131,8 @@ def run(workspace: Path, message: str, app_url: str, project: str | None = None,
             "--append-system-prompt", system_prompt(project, lang)]
     if session_id and re.fullmatch(r"[0-9a-f-]{36}", session_id):
         args += ["--resume", session_id]
-    if os.environ.get("KEYSTONE_AGENT_MODEL"):
-        args += ["--model", os.environ["KEYSTONE_AGENT_MODEL"]]
+    # Sonnet by default: it uses far less of the subscription's limits than Opus, and is enough to drive tools.
+    args += ["--model", os.environ.get("KEYSTONE_AGENT_MODEL") or "sonnet"]
     proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                             cwd=str(workspace.resolve()), env=_clean_env(), text=True, encoding="utf-8",
                             errors="replace", bufsize=1)

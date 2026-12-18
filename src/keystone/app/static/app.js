@@ -206,7 +206,7 @@ async function plugin() {
     </div>
     <div class="panel"><h3>${icon("book-open")} ${esc(t("whatWeRead"))}</h3><ul class="list small">
       ${["read_sql", "read_files", "read_bi", "read_catalog", "read_semantic"].map((k) => `<li class="row">${icon("check")}${esc(t(k))}</li>`).join("")}</ul></div>`;
-  const done = async () => { await loadProjects(state.project); go("discover"); };
+  const done = async () => { await loadProjects(state.project); go("discover", { autoDiscover: true }); };
   const run = async (btn, label, fn) => {
     btn.disabled = true;
     const old = btn.innerHTML;
@@ -233,23 +233,69 @@ async function discoverView() {
     $("#go-plug").onclick = () => go("plugin");
     return;
   }
+  const claude = agentReady();
+  const running = agent.live && agent.live.project === state.project;
   const typeIcon = { SQL: "file-code", YAML: "file-code", JSON: "file-json", CSV: "file-spreadsheet", Excel: "file-spreadsheet", "Power BI": "layout-dashboard", Docs: "book-open", Python: "file-code", Notebooks: "book-open" };
-  $("#view").innerHTML = head(t("discoverTitle"), t("discoverHelp"),
-      `<div class="row"><button class="btn primary" id="d-run">${icon("play")}${esc(t("runDiscovery"))}</button>
+  const report = s.agent_report;
+  $("#view").innerHTML = head(t("discoverTitle"), claude ? t("discoverHelpClaude") : t("discoverHelp"),
+      `<div class="row">${claude ? `<button class="btn primary" id="d-claude" ${running ? "disabled" : ""}>${icon("sparkles")}${esc(t("discoverClaude"))}</button>` : ""}
+       <button class="btn ${claude ? "" : "primary"}" id="d-run" ${running ? "disabled" : ""} title="${esc(t("discoverCodeHelp"))}">${icon("play")}${esc(claude ? t("discoverCode") : t("runDiscovery"))}</button>
        ${s.stage.discover ? `<button class="btn" id="d-next">${icon("chevron-right")}${esc(t("continueTo", { step: t("nav_infer") }))}</button>` : ""}</div>`) + `
     <p class="small muted">${icon("plug")} ${esc(s.source || "")}</p>
+    <div class="panel agent-run" id="d-agent" ${running || report ? "" : "hidden"}>
+      <div class="row between"><h3>${icon("sparkles")} ${esc(t("discoveryAgent"))}</h3>
+        <button class="btn sm" id="d-stop" ${running ? "" : "hidden"}>${esc(t("agentStop"))}</button></div>
+      <div id="d-log" class="agent-log-inline"></div>
+      ${!running && report ? `<p class="small muted">${esc(t("agentReportAt", { at: (report.at || "").replace("T", " ").slice(0, 16), n: (report.steps || []).length }))}</p>
+        <div class="agent-msg-a">${markdown(report.text || "")}</div>` : ""}
+    </div>
     <h3>${esc(t("filesFound"))}</h3>
     <div class="cards">${Object.entries(s.files || {}).map(([k, v]) => card(typeIcon[k] || "folder", v, `${k} ${t("files")}`)).join("")}</div>
-    <div class="panel"><h3>${icon("sparkles")} ${esc(t("recognised"))}</h3>
+    <div class="panel"><h3>${icon("search")} ${esc(t("recognised"))}</h3>
       <ul class="list small">${(s.log || []).map((l) => `<li class="row">${l.startsWith("!") ? icon("triangle-alert") : icon("check")}<span>${esc(l.replace(/^[>!] ?/, ""))}</span></li>`).join("") || `<li class="muted">${esc(t("notDiscovered"))}</li>`}</ul></div>`;
+  if (running) {  // Claude is still at work from an earlier visit: show its live log here again
+    $("#d-log").replaceWith(agent.live.box);
+    $("#d-stop").onclick = () => agent.live?.stop();
+  }
+  // Claude runs the whole discovery: Keystone's readers, the house layouts, the platform, the accesses, a report.
+  const startClaude = async () => {
+    const box = document.createElement("div");
+    box.id = "d-log";
+    box.className = "agent-log-inline";
+    $("#d-agent").hidden = false;
+    $("#d-agent .agent-msg-a")?.remove();
+    $("#d-agent p.muted")?.remove();
+    $("#d-log").replaceWith(box);
+    const project = state.project;
+    const run = runAgent({ action: "discover", argument: project, project }, box);
+    agent.live = { project, box, stop: run.stop };
+    $("#d-claude").disabled = $("#d-run").disabled = true;
+    $("#d-stop").hidden = false;
+    $("#d-stop").onclick = run.stop;
+    const res = await run.promise;
+    agent.live = null;
+    await loadProjects(project);
+    const here = state.view === "discover" && state.project === project;
+    if (res.error) {  // keep Claude's log and its error on screen; let the user retry or use the code alone
+      if (here) { $("#d-claude").disabled = $("#d-run").disabled = false; $("#d-stop").hidden = true; }
+      else toast(res.error, true);
+    } else if (here) render();
+    else toast(t("agentDiscoveryDone", { project }));
+  };
+  if (claude) $("#d-claude").onclick = startClaude;
   $("#d-run").onclick = async () => {
     const b = $("#d-run");
     b.disabled = true;
     b.textContent = t("discovering");
     try { await post(P("/discover"), {}); await loadProjects(state.project); render(); }
-    catch (e) { toast(e.message, true); b.disabled = false; b.textContent = t("runDiscovery"); }
+    catch (e) { toast(e.message, true); b.disabled = false; b.textContent = claude ? t("discoverCode") : t("runDiscovery"); }
   };
   if ($("#d-next")) $("#d-next").onclick = () => go("infer");
+  if (state.autoDiscover && claude && !running) {  // just plugged in: Claude starts on its own
+    state.autoDiscover = false;
+    startClaude();
+  }
+  state.autoDiscover = false;
 }
 
 // --- step 4: infer (the draft ontology) ---------------------------------------------------------------
@@ -929,12 +975,15 @@ async function architectureView() {
 // --- ask -----------------------------------------------------------------------------------------
 
 async function askView() {
-  $("#view").innerHTML = head(t("askTitle"), t("askHelp")) + `
+  const claude = agentReady();
+  $("#view").innerHTML = head(t("askTitle"), claude ? t("askHelpClaude") : t("askHelp")) + `
     <div class="grid2">
       <div>
-        <div class="panel"><textarea id="question" rows="3" placeholder="${esc(t("askPh"))}"></textarea>
-          <div class="row end" style="margin-top:8px"><button class="btn primary" id="ask">${icon("send")}${esc(t("ask"))}</button></div></div>
-        <div id="answer"></div>
+        <div class="panel"><textarea id="question" rows="3" placeholder="${esc(claude ? t("askPhClaude") : t("askPh"))}"></textarea>
+          <div class="row end" style="margin-top:8px">${claude ? `<span class="small muted grow">${icon("sparkles")} ${esc(t("askByClaude"))}</span>
+            <button class="btn sm" id="ask-new">${icon("plus")}${esc(t("agentNew"))}</button>` : ""}
+            <button class="btn primary" id="ask">${icon("send")}${esc(t("ask"))}</button></div></div>
+        <div id="answer" class="${claude ? "agent-log-inline" : ""}"></div>
       </div>
       <div>
         <div class="panel"><div class="row"><h3 class="grow">${esc(t("goldenQuestions"))}</h3><button class="btn sm" id="golden">${icon("refresh-cw")}${esc(t("run"))}</button></div><div id="golden-out"></div></div>
@@ -944,6 +993,17 @@ async function askView() {
   const ask = async () => {
     const question = $("#question").value.trim();
     if (!question) return;
+    if (claude) {  // Claude answers through Keystone's tools, and keeps the conversation of this project
+      $("#question").value = "";
+      $("#ask").disabled = true;
+      const box = $("#answer");
+      box.insertAdjacentHTML("beforeend", `<div class="agent-msg-u">${esc(question)}</div>`);
+      const res = await runAgent({ message: question, session_id: agent.sessions[state.project] }, box).promise;
+      agent.sessions[state.project] = res.session || agent.sessions[state.project];
+      $("#ask").disabled = false;
+      loadGaps();
+      return;
+    }
     try {
       const a = await post(P("/ask"), { question });
       $("#answer").innerHTML = `<div class="panel answer ${esc(a.status)}">
@@ -969,6 +1029,7 @@ async function askView() {
     $("#gaps").innerHTML = gaps.length ? `<ul class="list small">${gaps.map((g) => `<li><b>${esc(g.question)}</b> <span class="muted">${esc(t("asked", { n: g.count }))} · ${esc(g.reason)} · ${esc(t("forWhom", { who: g.assignee || t("owner") }))}</span></li>`).join("")}</ul>` : `<p class="muted small">${esc(t("noneYet"))}</p>`;
   };
   $("#ask").onclick = ask;
+  if ($("#ask-new")) $("#ask-new").onclick = () => { delete agent.sessions[state.project]; $("#answer").innerHTML = ""; };
   $("#question").onkeydown = (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); ask(); } };
   $("#golden").onclick = loadGolden;
   loadGolden();
@@ -1392,6 +1453,7 @@ async function sourcesView() {
     <div class="panel"><h3>${icon("history")} ${esc(t("discoveryLog"))}</h3><pre class="small">${esc(s.log.join("\n"))}</pre></div>`;
   if ($("#copy-agent")) $("#copy-agent").onclick = () => navigator.clipboard?.writeText($("#agent-cmd").textContent).then(() => toast(t("copied")));
   $("#src-refresh").onclick = async (ev) => {
+    if (agentReady()) { go("discover", { autoDiscover: true }); return; }
     ev.target.closest("button").disabled = true;
     toast(t("refreshing"));
     try { await post(P("/rediscover"), {}); toast(t("saved")); await loadProjects(state.project); render(); }
@@ -1583,100 +1645,47 @@ $("#connect-form").onsubmit = async (ev) => {
   }
 };
 
-// --- the agent: Claude Code on the server, driving Keystone from the browser -------------------------
+// --- Claude: the discovery and question agent (Claude Code on the server, with Keystone's tools only) ---
 
-const agent = { session: null, busy: false, ctrl: null, status: null };
+const agent = { status: null, sessions: {}, live: null };
 // Tools that change projects: the app reloads its project list and the page when they ran.
-const AGENT_CHANGES = new Set(["add_git_project", "add_folder_project", "run_discovery", "map_layout", "open_project"]);
+const AGENT_CHANGES = new Set(["add_git_project", "add_folder_project", "run_discovery", "map_layout"]);
 
 async function initAgent() {
-  try { agent.status = await api("/api/agent"); } catch (_) { return; }
-  if (!agent.status.enabled) return;
-  $("#agent-btn").hidden = false;
-  $("#agent-btn").onclick = () => toggleAgent();
+  try { agent.status = await api("/api/agent"); } catch (_) { agent.status = null; }
 }
-
-function toggleAgent(open = $("#agent").hidden) {
-  if (open && !$("#agent").innerHTML) agentShell();
-  $("#agent").hidden = !open;
-  document.body.classList.toggle("agent-open", open);
-  if (open) $("#agent-msg")?.focus();
-}
-
-function agentShell() {
-  const s = agent.status || {};
-  $("#agent").innerHTML = `
-    <div class="agent-head"><div><b>${icon("sparkles")} ${esc(t("agentTitle"))}</b>
-      <div class="small muted" id="agent-status">${esc(s.available ? s.version || "Claude Code" : t("agentNotInstalled"))}</div></div>
-      <div class="row"><button class="btn" type="button" id="agent-new" title="${esc(t("agentNew"))}">${icon("plus")}</button>
-        <button class="btn" type="button" id="agent-close" aria-label="${esc(t("close"))}">${icon("x")}</button></div></div>
-    <div class="agent-actions">
-      <form id="agent-discover" class="agent-discover"><input name="url" type="url" required placeholder="https://github.com/owner/repository" aria-label="${esc(t("agentDiscoverPh"))}">
-        <button class="btn primary" type="submit">${icon("search")}${esc(t("agentDiscover"))}</button></form>
-      <div class="agent-chips">${["platform", "security", "layouts"].map((a) => `<button type="button" class="chip" data-action="${a}">${esc(t(`agentA_${a}`))}</button>`).join("")}</div>
-    </div>
-    <div class="agent-log" id="agent-log" aria-live="polite"><div class="agent-intro small muted">${esc(t("agentIntro"))}</div></div>
-    <form class="agent-input" id="agent-form"><textarea id="agent-msg" rows="2" placeholder="${esc(t("agentPh"))}"></textarea>
-      <button class="btn primary" id="agent-send" type="submit" aria-label="${esc(t("agentSend"))}">${icon("send")}</button>
-      <button class="btn" id="agent-stop" type="button" hidden>${esc(t("agentStop"))}</button></form>`;
-  $("#agent-close").onclick = () => toggleAgent(false);
-  $("#agent-new").onclick = () => { if (agent.busy) return; agent.session = null; $("#agent-log").innerHTML = `<div class="agent-intro small muted">${esc(t("agentIntro"))}</div>`; };
-  $("#agent-discover").onsubmit = (ev) => {
-    ev.preventDefault();
-    const url = new FormData(ev.target).get("url").trim();
-    agentSend({ action: "discover", argument: url }, `${t("agentDiscover")} ${url}`);
-    ev.target.reset();
-  };
-  $("#agent").querySelectorAll("[data-action]").forEach((b) => {
-    b.onclick = () => agentSend({ action: b.dataset.action, argument: state.project || "" }, t(`agentA_${b.dataset.action}`));
-  });
-  $("#agent-form").onsubmit = (ev) => { ev.preventDefault(); const m = $("#agent-msg").value.trim(); if (m) { $("#agent-msg").value = ""; agentSend({ message: m }, m); } };
-  $("#agent-msg").onkeydown = (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $("#agent-form").requestSubmit(); } };
-  $("#agent-stop").onclick = () => agent.ctrl?.abort();
-}
-
-function agentAppend(cls, html) {
-  const log = $("#agent-log");
-  log.querySelector(".agent-intro")?.remove();
-  const d = document.createElement("div");
-  d.className = cls;
-  d.innerHTML = html;
-  log.append(d);
-  log.scrollTop = log.scrollHeight;
-  return d;
-}
-
-function agentText(md) {
-  const html = markdown(md);
-  const d = agentAppend("agent-msg-a", html);
-  // links into this app open here, not in a new tab
-  d.querySelectorAll("a[href]").forEach((a) => { if (a.href.startsWith(location.origin)) a.removeAttribute("target"); });
-}
-
+const agentReady = () => !!(agent.status && agent.status.enabled && agent.status.available);
 const toolLabel = (name) => (t(`agentT_${name}`) === `agentT_${name}` ? name.replace(/_/g, " ") : t(`agentT_${name}`));
 const toolArgs = (input) => Object.values(input || {}).filter((v) => typeof v === "string").join(" · ").slice(0, 90);
 
-async function agentSend(body, shown) {
-  if (agent.busy) return;
-  toggleAgent(true);
-  if (!agent.status?.available) { agentAppend("agent-err", esc(t("agentNotInstalled"))); return; }
-  agentAppend("agent-msg-u", esc(shown));
-  agent.busy = true;
-  agent.ctrl = new AbortController();
-  $("#agent-send").disabled = true;
-  $("#agent-stop").hidden = false;
-  const working = agentAppend("agent-working small muted", `<span class="spinner-dot"></span>${esc(t("agentWorking"))}`);
+const limitHint = (text) => (/limit/i.test(text || "") ? `<div class="small">${esc(t("agentLimit"))}</div>` : "");
+
+/** Run Claude and draw what it does into `box`: each step (✓ when done) and its text.
+ *  Returns { promise, stop }; the promise resolves with { texts, steps, changed, project, session, error }. */
+function runAgent(body, box) {
+  const ctrl = new AbortController();
   const steps = new Map();
-  let changed = false, project = null, buffer = "";
+  const out = { texts: [], steps: [], changed: false, project: null, session: null, error: null };
+  const add = (cls, html) => {
+    const d = document.createElement("div");
+    d.className = cls;
+    d.innerHTML = html;
+    box.append(d);
+    if (box.isConnected) d.scrollIntoView({ block: "nearest" });
+    return d;
+  };
+  const working = add("agent-working small muted", `<span class="spinner-dot"></span>${esc(t("agentWorking"))}`);
   const handle = (e) => {
     if (e.type === "start") {
-      agent.session = e.session_id;
-      $("#agent-status").textContent = `Claude Code · ${e.model || ""} · ${t("agentPlanShort")}`;
-      if (e.keystone !== "connected") agentAppend("agent-err", esc(t("agentNoKeystone")));
-    } else if (e.type === "text") agentText(e.text);
-    else if (e.type === "tool") {
-      steps.set(e.id, { name: e.name, el: agentAppend("agent-step", `<span class="spinner-dot"></span><b>${esc(toolLabel(e.name))}</b> <span class="muted">${esc(toolArgs(e.input))}</span>`) });
-      if (e.input?.project) project = e.input.project;
+      out.session = e.session_id;
+      if (e.keystone !== "connected") add("agent-err", esc(t("agentNoKeystone")));
+    } else if (e.type === "text") {
+      out.texts.push(e.text);
+      const d = add("agent-msg-a", markdown(e.text));
+      d.querySelectorAll("a[href]").forEach((a) => { if (a.href.startsWith(location.origin)) a.removeAttribute("target"); });
+    } else if (e.type === "tool") {
+      steps.set(e.id, { name: e.name, el: add("agent-step", `<span class="spinner-dot"></span><b>${esc(toolLabel(e.name))}</b> <span class="muted">${esc(toolArgs(e.input))}</span>`) });
+      out.steps.push(e.name);
     } else if (e.type === "tool_result") {
       const s = steps.get(e.id);
       if (!s) return;
@@ -1684,53 +1693,47 @@ async function agentSend(body, shown) {
       s.el.querySelector(".spinner-dot")?.replaceWith(Object.assign(document.createElement("span"), { className: "agent-tick", textContent: e.is_error ? "✕" : "✓" }));
       s.el.title = e.summary || "";
       if (!e.is_error && AGENT_CHANGES.has(s.name)) {
-        changed = true;
-        try { project = JSON.parse(e.summary).project || project; } catch (_) { /* summary is not JSON */ }
+        out.changed = true;
+        try { out.project = JSON.parse(e.summary).project || out.project; } catch (_) { /* summary is not JSON */ }
       }
     } else if (e.type === "done") {
-      agent.session = e.session_id || agent.session;
-      if (e.is_error && e.result) agentAppend("agent-err", esc(e.result));
-      // On a subscription Claude Code's cost figure is an estimate, not a charge: say what it really is.
-      const meta = [t("agentSteps", { n: steps.size }), e.duration_ms ? `${Math.round(e.duration_ms / 1000)} s` : "",
-                    t("agentPlan")].filter(Boolean).join(" · ");
-      agentAppend("agent-meta small muted", esc(meta));
-    } else if (e.type === "error") agentAppend("agent-err", esc(e.message));
+      out.session = e.session_id || out.session;
+      if (e.is_error && e.result) { out.error = e.result; add("agent-err", esc(e.result) + limitHint(e.result)); }
+      add("agent-meta small muted", esc([t("agentSteps", { n: steps.size }), e.duration_ms ? `${Math.round(e.duration_ms / 1000)} s` : "", t("agentPlan")].filter(Boolean).join(" · ")));
+    } else if (e.type === "error") { out.error = e.message; add("agent-err", esc(e.message) + limitHint(e.message)); }
   };
-  try {
-    const res = await fetch("/api/agent/run", { method: "POST", headers: { "Content-Type": "application/json" }, signal: agent.ctrl.signal,
-      body: JSON.stringify({ ...body, project: state.project, session_id: agent.session, lang: state.lang }) });
-    if (!res.ok) {
-      let detail = res.statusText;
-      try { detail = (await res.json()).detail || detail; } catch (_) { /* not JSON */ }
-      throw new Error(detail);
-    }
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      let cut;
-      while ((cut = buffer.indexOf("\n\n")) >= 0) {
-        const chunk = buffer.slice(0, cut);
-        buffer = buffer.slice(cut + 2);
-        if (chunk.startsWith("data: ")) handle(JSON.parse(chunk.slice(6)));
+  const promise = (async () => {
+    try {
+      const res = await fetch("/api/agent/run", { method: "POST", headers: { "Content-Type": "application/json" }, signal: ctrl.signal,
+        body: JSON.stringify({ lang: state.lang, project: state.project, ...body }) });
+      if (!res.ok) {
+        let detail = res.statusText;
+        try { detail = (await res.json()).detail || detail; } catch (_) { /* not JSON */ }
+        throw new Error(detail);
       }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let cut;
+        while ((cut = buffer.indexOf("\n\n")) >= 0) {
+          const chunk = buffer.slice(0, cut);
+          buffer = buffer.slice(cut + 2);
+          if (chunk.startsWith("data: ")) handle(JSON.parse(chunk.slice(6)));
+        }
+      }
+    } catch (e) {
+      out.error = e.name === "AbortError" ? t("agentStopped") : e.message;
+      add("agent-err", esc(out.error));
+    } finally {
+      working.remove();
     }
-  } catch (e) {
-    agentAppend("agent-err", esc(e.name === "AbortError" ? t("agentStopped") : e.message));
-  } finally {
-    working.remove();
-    agent.busy = false;
-    $("#agent-send").disabled = false;
-    $("#agent-stop").hidden = true;
-    if (changed) {  // what the agent did is in the workspace: show it
-      await loadProjects(project || state.project);
-      if (project && project !== state.project) state.project = project;
-      localStorage.setItem("ks.project", state.project || "");
-      render();
-    }
-  }
+    return out;
+  })();
+  return { promise, stop: () => ctrl.abort() };
 }
 
 // --- start ---------------------------------------------------------------------------------------
@@ -1748,7 +1751,7 @@ $("#reviewer").onchange = () => localStorage.setItem("ks.reviewer", $("#reviewer
 (async () => {
   try { $("#icons").innerHTML = await (await fetch("/static/vendor/icons.svg")).text(); } catch (_) { /* icons are decorative */ }
   try { state.config = await api("/api/config"); } catch (_) { /* defaults */ }
-  initAgent();
+  await initAgent();  // before the first page: Discover and Ask use Claude when it is there
   const hash = location.hash.slice(1);
   applyStaticText();
   await loadProjects();

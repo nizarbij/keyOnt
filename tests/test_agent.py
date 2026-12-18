@@ -95,3 +95,16 @@ def test_a_run_that_would_use_an_api_key_is_stopped_before_any_work(tmp_path, fa
     ev = events(c.post("/api/agent/run", json={"message": "list the projects"}))
     assert [e["type"] for e in ev] == ["error"]
     assert "API key" in ev[0]["message"] and "apiKeyHelper" in ev[0]["message"]
+
+
+def test_claudes_discovery_report_stays_with_the_project(tmp_path, fake_claude):
+    """The Discover step runs Claude on the project plugged in; its last message is kept as the report."""
+    c = TestClient(create_app(tmp_path / "ws"))
+    c.post("/api/projects", json={"name": "Retail Lending", "path": str(SAMPLE)})
+    ev = events(c.post("/api/agent/run", json={"action": "discover", "argument": "retail-lending", "project": "retail-lending"}))
+    assert ev[-1]["type"] == "done"
+    report = c.get("/api/projects/retail-lending/state").json()["agent_report"]
+    assert report["by"] == "Claude (discovery agent)" and report["steps"] == ["add_git_project"]
+    assert "Workspace" in report["text"] and report["at"]
+    # the discovery instructions carry the mapping rules: Claude reads no file in the app
+    assert "Rules for mapping house layouts" in agent.instructions("discover", "retail-lending")

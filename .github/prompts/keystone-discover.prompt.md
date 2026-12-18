@@ -13,8 +13,9 @@ The source is the Git URL or folder given after the command, optionally followed
 nothing was given, call `list_projects` and ask which project to work on, or for a URL.
 
 1. Plug in and discover: `add_git_project` (a URL) or `add_folder_project` (a folder). An existing project
-   name pulls the source again and rediscovers it; people's edits and decisions are kept. Read the
-   `discovery_log`, the `counts` and the `findings`.
+   name pulls the source again and rediscovers it; people's edits and decisions are kept. If the argument
+   is the name of a project already plugged in (the web app's Discover step), call `run_discovery` with it
+   instead. Read the `discovery_log`, the `counts` and the `findings`.
 2. Teach Keystone the house layouts, if `unrecognised_layouts` is not 0: call `find_unrecognised_layouts`
    with the project name and map each layout with `map_layout`, following the rules of
    `.github/prompts/keystone-map-layouts.prompt.md` (never invent fields; `ignore` for technical settings;
