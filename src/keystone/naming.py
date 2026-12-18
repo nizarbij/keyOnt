@@ -6,25 +6,25 @@ import unicodedata
 
 DEFAULT_PREFIXES = (
     "dim_", "fct_", "fact_", "stg_", "int_", "vw_", "raw_", "src_", "tbl_",
-    "bronze_", "silver_", "gold_", "crm_", "core_", "erp_",
+    "bronze_", "silver_", "gold_", "crm_", "core_", "erp_", "slv_", "brz_", "gld_", "lnd_",
 )
 DEFAULT_SUFFIXES = (
     "_monthly", "_daily", "_weekly", "_master", "_snapshot", "_history", "_hist",
-    "_current", "_latest", "_scd", "_dim", "_fact",
+    "_current", "_latest", "_scd2", "_scd", "_dim", "_fact",
 )
 DEFAULT_SYNONYMS = {
     "client": "customer", "cust": "customer", "acct": "account",
     "txn": "transaction", "trx": "transaction", "prod": "product",
 }
 # Suffixes that make a table a time series of an entity (grain = key + period).
-TEMPORAL_SUFFIXES = ("_monthly", "_daily", "_weekly", "_snapshot", "_history", "_hist", "_scd")
+TEMPORAL_SUFFIXES = ("_monthly", "_daily", "_weekly", "_snapshot", "_history", "_hist", "_scd2", "_scd")
 
 _LAYER_WORDS = {
     "bronze": "bronze", "raw": "bronze", "landing": "bronze", "source": "bronze", "sources": "bronze",
     "silver": "silver", "staging": "silver", "intermediate": "silver", "conformed": "silver",
     "gold": "gold", "marts": "gold", "mart": "gold", "semantic": "gold", "presentation": "gold",
 }
-_LAYER_PREFIXES = {"raw_": "bronze", "src_": "bronze", "stg_": "silver", "int_": "silver",
+_LAYER_PREFIXES = {"raw_": "bronze", "src_": "bronze", "brz_": "bronze", "stg_": "silver", "int_": "silver", "slv_": "silver",
                    "dim_": "gold", "fct_": "gold", "fact_": "gold"}
 LAYER_RANK = {"gold": 0, "silver": 1, "bronze": 2, None: 3}
 

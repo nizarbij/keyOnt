@@ -88,6 +88,96 @@ def read_glossary(rs: RecordSet, rel: str, catalog: Catalog) -> int:
     return count
 
 
+_LAYERS = {"bronze": "bronze", "raw": "bronze", "brute": "bronze", "silver": "silver", "argent": "silver",
+           "gold": "gold", "or": "gold", "curated": "gold", "presentation": "gold"}
+
+
+def _keys(text: str) -> list[str]:
+    """'order_id + line_id', 'a, b', 'a/b' -> the columns of a key."""
+    return [k.strip().strip("[]`\"") for k in re.split(r"\s*(?:\+|,|;|/|&|\bet\b|\band\b)\s*", text) if k.strip()]
+
+
+def read_tables(rs: RecordSet, rel: str, catalog: Catalog, default_db: str | None = None) -> int:
+    """A catalogue of tables: each table (created when no code declares it) with its layer, primary key
+    (composite keys too), owner, description and role (dimension, fact...). Returns the tables read."""
+    m = mapping(rs.headers)
+    count = 0
+    for row, line in zip(rs.rows, rs.lines or [None] * len(rs.rows)):
+        get = _getter(row, m)
+        name, schema = get("table").strip("[]`\""), get("schema").strip("[]`\"").lower()
+        if not name or " " in name.strip():
+            continue
+        tid = (catalog.resolve_table(f"{schema}.{name}") if schema else None) or catalog.resolve_table(name)
+        if tid is None:
+            parts = name.lower().split(".")
+            fqn_ = ".".join(parts) if len(parts) == 3 else ".".join([default_db or "catalog", *(
+                parts if len(parts) == 2 else [schema or "default", parts[0]])])
+            tid = table_id(fqn_)
+        tfqn = tid.split(":", 1)[1]
+        layer_word = get("layer").lower().split()[0] if get("layer") else ""
+        role = get("data_type")  # a catalogue's Type column says Dimension, Fact...
+        ev = Evidence(source=f"{rel}#{rs.name.split('#', 1)[1]}" if "#" in rs.name else rel, line=line, detail="table catalogue")
+        table = catalog.add_table(tfqn, SOURCE, description=get("definition") or None, owner=get("owner") or None,
+                                  layer=_LAYERS.get(layer_word) or None,
+                                  properties={k: v for k, v in {"table_role": role or None,
+                                                                "original_name": name}.items() if v},
+                                  evidence=[ev])
+        if table.layer is None and _LAYERS.get(layer_word):
+            table.layer = _LAYERS[layer_word]
+        keys = _keys(get("primary_key"))
+        if len(keys) == 1:
+            col = catalog.add_column(tfqn, keys[0], SOURCE, evidence=[ev])
+            col.properties["primary_key"] = True
+        elif len(keys) > 1:
+            for k in keys:
+                catalog.add_column(tfqn, k, SOURCE, evidence=[ev])
+            table.properties.setdefault("primary_key_columns", [k.lower() for k in keys])
+        for ref in re.split(r"\s*[;,]\s*", get("foreign_key")):  # customer_sk -> dim_customer.customer_sk
+            if m_ := re.match(r"([\w]+)\s*(?:->|→|=>|references|:)\s*([\w.]+)\.([\w]+)$", ref.strip(), re.I):
+                if target := catalog.resolve_table(m_.group(2)):
+                    src = catalog.add_column(tfqn, m_.group(1), SOURCE)
+                    dst = catalog.add_column(target.split(":", 1)[1], m_.group(3), SOURCE)
+                    catalog.link(src.id, dst.id, EdgeKind.references, ev)
+        count += 1
+    return count
+
+
+def read_access_matrix(rs: RecordSet, rel: str, catalog: Catalog, default_db: str | None = None) -> int:
+    """A wide access matrix: one row per role (or group), one column per target (a lake layer, a BI workspace,
+    a vault) holding the privilege. A target named after a layer (Bronze, Silver, Gold) holds that layer's
+    tables, so its grants reach them. 'Deny' or 'None' grants nothing. Returns the grants read."""
+    from . import access
+    from .tabular import _privilege_columns
+    m = mapping(rs.headers)
+    targets = _privilege_columns(rs, m)
+    layer_tables: dict[str, list[str]] = {}
+    for t in catalog.of_kind(AssetKind.table):
+        if t.layer:
+            layer_tables.setdefault(t.layer, []).append(t.id)
+    count = 0
+    for header in targets:
+        label = re.sub(r"[_]+", " ", str(header)).strip()
+        layer = next((v for k, v in _LAYERS.items() if re.search(rf"(?i)\b{k}\b", label)), None)
+        kind = "storage" if layer or re.search(r"(?i)adls|lake|storage|blob|s3", label) else "workspace" \
+            if re.search(r"(?i)power ?bi|workspace|fabric|tableau|looker", label) else "vault" if re.search(r"(?i)vault|secret", label) else "resource"
+        sid = access.securable(catalog, kind, label, None, technology=label.split()[0], label=kind)
+        catalog.assets[sid].properties["file"] = rel
+        for tid in layer_tables.get(layer or "", []):
+            catalog.link(sid, tid, EdgeKind.contains)
+        for row, line in zip(rs.rows, rs.lines or [None] * len(rs.rows)):
+            get = _getter(row, m)
+            value = str(row.get(header) or "").strip()
+            who = get("group") or get("role")
+            if not who or not value or re.match(r"(?i)\s*(deny|denied|none|aucun|aucune|no|non|-)\b", value):
+                continue
+            ev = Evidence(source=rel, line=line, detail=f"access matrix: {label} = {value[:60]}")
+            pid = access.principal(catalog, who, "managed identity" if re.match(r"(?i)mi[-_]|msi", who) else "group", ev,
+                                   business_role=get("role") if get("group") else None)
+            access.grant(catalog, pid, sid, [value], ev, scope="access matrix")
+            count += 1
+    return count
+
+
 def read_inventory(rs: RecordSet, rel: str, catalog: Catalog, default_db: str | None = None) -> int:
     """An exported schema: columns with types. Tables must be known or fully qualified."""
     m = mapping(rs.headers)

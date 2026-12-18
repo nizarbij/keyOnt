@@ -20,7 +20,7 @@ from ..naming import LAYER_RANK
 from .config import ProjectConfig
 from .dbt import read_dbt
 from .ddl import read_ddl
-from .dictionary import read_access, read_glossary, read_inventory, read_lineage_mapping
+from .dictionary import read_access, read_access_matrix, read_glossary, read_inventory, read_lineage_mapping, read_tables
 from .metric_views import read_metric_views
 from .platform import read_platform
 from .powerbi import read_powerbi
@@ -249,18 +249,26 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
             f"not recognised: map them with the discovery agent (Claude in the app, or Copilot) or in keystone.layouts.yml")
 
     # Only files that actually yield metadata are reported: headers alone can look alike.
+    # Table catalogues first: lineage sheets and access matrices then find the tables they name.
+    db = config.catalog or (re.sub(r"\W+", "_", config.name.lower()) if config.name else None)
+    for rel, rs in found.get("tables", []):
+        if n := _safe(log, rs.name, lambda: read_tables(rs, rel, cat, db), 0):
+            log(f"Table catalogue {rs.name}: {n} tables (layers, keys, owners, descriptions)")
     for rel, rs in found.get("inventory", []):
-        if n := _safe(log, rs.name, lambda: read_inventory(rs, rel, cat, config.catalog), 0):
+        if n := _safe(log, rs.name, lambda: read_inventory(rs, rel, cat, db), 0):
             log(f"Column inventory {rs.name}: {n} columns")
     for rel, rs in found.get("lineage", []):
-        if n := _safe(log, rs.name, lambda: read_lineage_mapping(rs, rel, cat, config.catalog), 0):
+        if n := _safe(log, rs.name, lambda: read_lineage_mapping(rs, rel, cat, db), 0):
             log(f"Lineage mapping {rs.name}: {n} links")
     for rel, rs in found.get("glossary", []):
         if n := _safe(log, rs.name, lambda: read_glossary(rs, rel, cat), 0):
             log(f"Data dictionary {rs.name}: {n} terms")
     for rel, rs in found.get("access", []):
-        if n := _safe(log, rs.name, lambda: read_access(rs, rel, cat, config.catalog), 0):
+        if n := _safe(log, rs.name, lambda: read_access(rs, rel, cat, db), 0):
             log(f"Access rights {rs.name}: {n} grants")
+    for rel, rs in found.get("access_matrix", []):
+        if n := _safe(log, rs.name, lambda: read_access_matrix(rs, rel, cat, db), 0):
+            log(f"Access matrix {rs.name}: {n} grants (one column per target)")
     for rel, rs in found.get("query_history", []):
         q, j = _safe(log, rs.name, lambda: read_query_rows(rs, rel, cat), (0, 0))
         if q:

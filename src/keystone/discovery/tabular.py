@@ -233,15 +233,25 @@ ALIASES = {
     "steward": ("steward", "data_steward", "intendant", "gestionnaire"),
     "data_type": ("data_type", "datatype", "type", "type_de_donnees", "column_type", "sql_type"),
     "nullable": ("nullable", "is_nullable", "null", "obligatoire", "mandatory", "required"),
-    "source_table": ("source_table", "from_table", "upstream", "upstream_table", "table_source", "source"),
+    "source_table": ("source_table", "from_table", "upstream", "upstream_table", "table_source", "source",
+                     "source_entity", "entite_source", "source_dataset"),
     "target_table": ("target_table", "to_table", "downstream", "downstream_table", "table_cible", "target",
-                     "destination", "destination_table"),
+                     "destination", "destination_table", "target_entity", "entite_cible", "target_dataset"),
     "source_column": ("source_column", "from_column", "colonne_source", "upstream_column"),
     "target_column": ("target_column", "to_column", "colonne_cible", "downstream_column"),
-    "transformation": ("transformation", "rule", "regle", "logic", "mapping_rule", "job", "pipeline", "process"),
+    "transformation": ("transformation", "rule", "regle", "logic", "mapping_rule", "job", "pipeline", "process",
+                       "transformation_logic", "pipeline_job", "logique", "notebook"),
+    "layer": ("layer", "couche", "tier", "medallion_layer", "medallion", "zone", "niveau"),
+    "primary_key": ("primary_key", "cle_primaire", "pk", "primary_keys", "cles_primaires", "business_key",
+                    "cle_metier", "unique_key", "cle_unique", "grain", "identifiant", "key", "cle"),
+    "foreign_key": ("foreign_key", "foreign_keys", "fk", "cle_etrangere", "cles_etrangeres", "references", "reference"),
+    "schema": ("schema", "schema_name", "lakehouse", "database", "base_de_donnees", "base", "catalog", "catalogue"),
+    "group": ("group", "entra_id_group_or_mi", "entra_id_group", "groupe_entra_id_mi", "groupe_entra_id",
+              "aad_group", "azure_ad_group", "groupe_securite", "managed_identity", "identity", "identite"),
     "statement_text": ("statement_text", "query_text", "sql", "statement", "query", "requete"),
     "count": ("count", "executions", "runs", "nb"),
-    "role": ("role", "role_name", "ad_group", "security_group", "groupe_ad", "groupe", "grantee", "principal"),
+    "role": ("role", "role_name", "ad_group", "security_group", "groupe_ad", "groupe", "grantee", "principal",
+             "role_metier", "business_role", "persona"),
     "privilege": ("privilege", "privileges", "permission", "permissions", "access_level", "droit", "droits",
                   "niveau_acces", "grant"),
 }
@@ -267,14 +277,37 @@ def _holds_sql(rs: RecordSet, column: str) -> bool:
     return bool(values) and sum(1 for v in values if _SQL_START.match(v)) >= len(values) / 2
 
 
+_PRIVILEGE = re.compile(r"(?i)^\s*(owner|contributor|reader|read|write|admin|administrator|member|viewer|deny|denied|"
+                        r"select|usage|modify|manage|all|full|none|aucun|aucune|lecture|ecriture|écriture|propri|"
+                        r"key vault|storage blob|secrets?|officer|user|r/w|rw|ro)\b")
+
+
+def _privilege_columns(rs: RecordSet, m: dict[str, str]) -> list[str]:
+    """Columns whose values are privileges (Owner, Reader, Deny...): the targets of a wide access matrix."""
+    taken = {m.get("role"), m.get("group")}
+    out = []
+    for h in rs.headers:
+        if h in taken or not str(h).strip():
+            continue
+        values = [str(r.get(h) or "").strip() for r in rs.rows[:50]]
+        values = [v for v in values if v]
+        if values and sum(1 for v in values if _PRIVILEGE.match(v)) >= 0.7 * len(values):
+            out.append(h)
+    return out
+
+
 def classify(rs: RecordSet) -> str | None:
-    """'query_history' | 'lineage' | 'glossary' | 'inventory' | 'access' | None (not metadata we understand)."""
+    """'query_history' | 'lineage' | 'tables' | 'access_matrix' | 'glossary' | 'inventory' | 'access' | None."""
     m = mapping(rs.headers)
     if "statement_text" in m and _holds_sql(rs, m["statement_text"]):
         return "query_history"
     m.pop("statement_text", None)  # 'statement' can be a financial statement (Assets, Liabilities)
     if "source_table" in m and "target_table" in m:
         return "lineage"
+    if "table" in m and "column" not in m and ("primary_key" in m or "layer" in m):
+        return "tables"  # a catalogue of tables: layer, keys, owner, description
+    if ("role" in m or "group" in m) and "table" not in m and len(_privilege_columns(rs, m)) >= 2:
+        return "access_matrix"  # one row per role, one column per target holding its privileges
     describing = {"definition", "owner", "classification", "label_fr", "label_en", "synonyms", "steward", "unit"}
     if ("term" in m or "table" in m) and describing & set(m):
         return "glossary"
