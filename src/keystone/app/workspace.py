@@ -170,13 +170,13 @@ class Workspace:
 
     # --- step 1: needs --------------------------------------------------------------------------
 
-    def new_project(self, name: str, needs: dict[str, Any] | None = None) -> dict[str, Any]:
+    def new_project(self, name: str, needs: dict[str, Any] | None = None, by: str = "keystone") -> dict[str, Any]:
         pdir = self.root / safe_name(name)
         if (pdir / "meta.json").exists():
             raise ValueError(f"a project named {pdir.name} already exists")
         pdir.mkdir(parents=True)
         meta = {"name": pdir.name, "created_at": now(), "needs": needs or {},
-                "audit": [{"at": now(), "action": "create project", "by": "keystone", "item": pdir.name}]}
+                "audit": [{"at": now(), "action": "create project", "by": by, "item": pdir.name}]}
         (pdir / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
         return self.get(pdir.name).summary()
 
@@ -326,17 +326,17 @@ class Workspace:
     # --- one call: the CLI and tests connect and discover in a single step -------------------------
 
     def create(self, name: str, source: str | None = None, files: list[tuple[str, bytes]] | None = None,
-               git: str | None = None, branch: str | None = None) -> dict[str, Any]:
+               git: str | None = None, branch: str | None = None, by: str = "keystone") -> dict[str, Any]:
         pname = safe_name(name)
         if not (self.root / pname / "meta.json").exists():
-            self.new_project(pname)
+            self.new_project(pname, by=by)
         if git:
-            self.connect_git(pname, git, branch, None, "keystone")
+            self.connect_git(pname, git, branch, None, by)
         elif source:
-            self.connect_path(pname, source, "keystone")
+            self.connect_path(pname, source, by)
         else:
-            self.connect_upload(pname, files or [], "keystone")
-        return self.discover(pname)
+            self.connect_upload(pname, files or [], by)
+        return self.discover(pname, by)
 
 
 def _apply_needs(ont: Ontology, needs: dict[str, Any], previous: dict[str, Any] | None = None) -> None:

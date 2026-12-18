@@ -245,7 +245,7 @@ def _workspace_tools(server, ws, state: dict[str, Any], project_report) -> None:
         run discovery and inference, and open the project. Re-run on an existing project to pull it again.
         Returns the discovery log, the counts and the app links."""
         name = name or re.sub(r"\.git$", "", url.rstrip("/").rsplit("/", 1)[-1])
-        ws.create(name, git=url, branch=branch)
+        ws.create(name, git=url, branch=branch, by="discovery agent (MCP)")
         opened(name)
         return project_report(name)
 
@@ -253,7 +253,7 @@ def _workspace_tools(server, ws, state: dict[str, Any], project_report) -> None:
     def add_folder_project(path: str, name: str | None = None) -> dict[str, Any]:
         """Plug in a folder on this machine (read in place, never modified), run discovery, open the project."""
         name = name or Path(path).expanduser().resolve().name
-        ws.create(name, source=path)
+        ws.create(name, source=path, by="discovery agent (MCP)")
         opened(name)
         return project_report(name)
 
