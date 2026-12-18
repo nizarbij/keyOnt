@@ -1657,7 +1657,16 @@ async function initAgent() {
 }
 const agentReady = () => !!(agent.status && agent.status.enabled && agent.status.available);
 const toolLabel = (name) => (t(`agentT_${name}`) === `agentT_${name}` ? name.replace(/_/g, " ") : t(`agentT_${name}`));
-const toolArgs = (input) => Object.values(input || {}).filter((v) => typeof v === "string").join(" · ").slice(0, 90);
+/** What a step is about, in full: the meaningful arguments of each tool, without ids or the open project's name. */
+function toolArgs(name, input = {}) {
+  if (name === "map_layout") {
+    const fields = Object.entries(input.fields || {}).map(([k, v]) => `${k} ← ${v}`).join(", ");
+    return [input.kind, input.note, fields].filter(Boolean).join(" · ");
+  }
+  return Object.entries(input)
+    .filter(([k, v]) => typeof v === "string" && v !== state.project && !["folder", "signature", "project"].includes(k))
+    .map(([, v]) => v).join(" · ");
+}
 
 const limitHint = (text) => (/limit/i.test(text || "") ? `<div class="small">${esc(t("agentLimit"))}</div>` : "");
 
@@ -1685,7 +1694,7 @@ function runAgent(body, box) {
       const d = add("agent-msg-a", markdown(e.text));
       d.querySelectorAll("a[href]").forEach((a) => { if (a.href.startsWith(location.origin)) a.removeAttribute("target"); });
     } else if (e.type === "tool") {
-      steps.set(e.id, { name: e.name, el: add("agent-step", `<span class="spinner-dot"></span><b>${esc(toolLabel(e.name))}</b> <span class="muted">${esc(toolArgs(e.input))}</span>`) });
+      steps.set(e.id, { name: e.name, el: add("agent-step", `<span class="spinner-dot"></span><b>${esc(toolLabel(e.name))}</b> <span class="muted">${esc(toolArgs(e.name, e.input))}</span>`) });
       out.steps.push(e.name);
     } else if (e.type === "tool_result") {
       const s = steps.get(e.id);

@@ -370,8 +370,10 @@ textarea.code { font-family: var(--mono); font-size: 12.5px; line-height: 1.5; t
 .agent-msg-a p { margin: 4px 0; }
 .agent-msg-a table { font-size: 12.5px; margin: 6px 0; }
 .agent-msg-a h2, .agent-msg-a h3, .agent-msg-a h4 { margin: 10px 0 4px; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); }
-.agent-step { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); }
-.agent-step .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.agent-step { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; padding: 5px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); }
+.agent-step b { flex: none; }
+.agent-step .muted { min-width: 0; overflow-wrap: anywhere; }  /* the whole note, wrapped: it says why Claude did it */
+.agent-step .spinner-dot, .agent-step .agent-tick { margin-top: 3px; }
 .agent-step.ok .agent-tick { color: var(--ok); font-weight: 700; }
 .agent-step.err { border-color: var(--bad); }
 .agent-step.err .agent-tick { color: var(--bad); font-weight: 700; }
