@@ -148,8 +148,7 @@ def run(workspace: Path, message: str, app_url: str, project: str | None = None,
     finished = False
     try:
         assert proc.stdin and proc.stdout
-        proc.stdin.write(message)
-        proc.stdin.close()
+        _send(proc, message)
         for line in proc.stdout:
             try:
                 event = json.loads(line)
@@ -171,6 +170,20 @@ def run(workspace: Path, message: str, app_url: str, project: str | None = None,
     finally:
         if proc.poll() is None:  # the browser went away, or Stop was pressed
             proc.kill()
+
+
+def _send(proc: subprocess.Popen, text: str) -> None:
+    """Give the agent its message. An agent that quits at once (not signed in) closes its input first:
+    what it said is then read from its output, not lost in a broken pipe."""
+    try:
+        if text:
+            proc.stdin.write(text)
+        proc.stdin.close()
+    except (BrokenPipeError, OSError):
+        try:  # close it now, so nothing tries to flush the pipe again later
+            proc.stdin.close()
+        except (BrokenPipeError, OSError, ValueError):
+            pass
 
 
 def _short(content: Any) -> str:
@@ -571,9 +584,7 @@ def run_other(driver: Driver, workspace: Path, message: str, app_url: str, proje
     started = finished = failed_end = False
     try:
         assert proc.stdin and proc.stdout
-        if stdin:
-            proc.stdin.write(stdin)
-        proc.stdin.close()
+        _send(proc, stdin)
         with (logs / f"{driver.id}.jsonl").open("w", encoding="utf-8") as raw:
             for line in proc.stdout:
                 raw.write(line)
@@ -605,7 +616,12 @@ def run_other(driver: Driver, workspace: Path, message: str, app_url: str, proje
                     yield {"type": "text", "text": "\n".join(plain)}
                 yield {"type": "done", "session_id": st.get("session"), "is_error": False}
             else:
-                hint = f" Sign in once, in a terminal: {driver.signin}" if re.search(r"auth|login|sign", err + " ".join(plain), re.I) else ""
+                said = err + " " + " ".join(plain)
+                if driver.id == "gemini" and re.search(r"auth method|GEMINI_API_KEY|oauth|login required", said, re.I):
+                    yield {"type": "error", "message": "Gemini is not signed in on this machine. Run `gemini` once in a "
+                           "terminal and choose “Login with Google” (ONTOGEN never uses a Gemini API key), then try again."}
+                    return
+                hint = f" Sign in once, in a terminal: {driver.signin}" if re.search(r"auth|login|sign", said, re.I) else ""
                 yield {"type": "error", "message": ((err or "\n".join(plain))[-600:] or f"{driver.label} stopped (exit code {proc.returncode}).") + hint}
     finally:
         if proc.poll() is None:

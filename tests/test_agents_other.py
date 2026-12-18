@@ -34,6 +34,9 @@ FAKE = textwrap.dedent('''
     if args[:2] == ["login", "status"]:
         print("Logged in using an API key - sk-***" if mode == "codex-apikey" else "Logged in using ChatGPT")
         sys.exit(0)
+    if mode == "gemini-signed-out":  # quits at once, without reading its input
+        sys.stderr.write("Please set an Auth method in your settings.json or specify GEMINI_API_KEY")
+        sys.exit(41)
     prompt = sys.stdin.read()
     if mode.startswith("codex"):
         assert args[0] == "exec" and "--json" in args and 'forced_login_method="chatgpt"' in args
@@ -128,3 +131,12 @@ def test_each_agent_lists_the_models_of_the_plan(tmp_path, fake):
     assert ids("claude") == ["sonnet", "opus", "haiku"]
     assert c.get("/api/agent/models?agent_id=nobody").status_code == 400
     agent._MODELS.clear()
+
+
+def test_an_agent_that_quits_at_once_is_explained(tmp_path, fake):
+    """Gemini not signed in quits before reading its (long) message: no broken pipe, a clear sign-in message,
+    and no advice to set an API key."""
+    fake("gemini-signed-out")
+    ev = run(tmp_path, {"message": "list the projects " * 2000, "agent": "gemini"})
+    assert [e["type"] for e in ev] == ["error"]
+    assert "Login with Google" in ev[0]["message"] and "never uses a Gemini API key" in ev[0]["message"]
