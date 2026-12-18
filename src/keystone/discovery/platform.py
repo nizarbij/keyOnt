@@ -27,7 +27,7 @@ import yaml
 
 from ..catalog import Asset, AssetKind, Catalog, EdgeKind
 from ..models import Evidence
-from . import access
+from . import access, hcl
 
 SOURCE = "platform"
 CATEGORIES = ("cicd", "compute", "kubernetes", "network", "security", "data", "observability", "other")
@@ -36,7 +36,9 @@ _SKIP_DIRS = {".git", ".terraform", "node_modules", ".venv", "__pycache__", "tar
 # Resource type -> category, first match wins: security before network (a firewall is both).
 _CATEGORY_RULES = [
     ("cicd", r"^azuredevops_|^github_(?:actions|repository|branch|team)|^gitlab_|devops"),
-    ("security", r"^databricks_(?:group|user|service_principal|grants?|permissions|secret|token|ip_access)|key_?vault|firewall|network_security|security_group|\bnsg|waf|security_?center|defender|sentinel|"
+    ("security", r"^databricks_(?:group|user|service_principal|grants?|permissions|secret|token|ip_access)|"
+                 r"^snowflake_(?:grant|account_role|database_role|user|service_user|legacy_service_user|network_policy|"
+                 r"masking_policy|row_access_policy|authentication_policy)|key_?vault|firewall|network_security|security_group|\bnsg|waf|security_?center|defender|sentinel|"
                  r"ddos|bastion|policy|certificate|secret|endpoint_?protection|antimalware|crowdstrike|sentinelone|"
                  r"role_?assignment|role_?definition|managed_?identity|user_assigned_identity|identit|\biam|azuread|"
                  r"entra|kms|service_?account|administrators|access_?polic|microsoft\.authorization|microsoft\.security|microsoft\.managedidentity|private_?link_scope"),
@@ -210,10 +212,12 @@ class _Reader:
     def terraform(self, files: list[Path]) -> None:
         scope: dict[str, dict[str, str]] = {}  # directory -> "type.name" / "module.name" -> asset id
         bodies: list[tuple[str, str, str, int, str]] = []
+        texts: dict[str, list[str]] = {}  # directory -> its files, for locals and resource names
         for path in files:
             text, rel = path.read_text(encoding="utf-8", errors="replace"), self.rel(path)
             folder = path.parent.relative_to(self.root).as_posix()
             folder = "" if folder == "." else folder
+            texts.setdefault(folder, []).append(text)
             for m in re.finditer(r'^\s*(resource|module)\s+"([^"]+)"(?:\s+"([^"]+)")?\s*\{', text, re.M):
                 end = _blocks(text, m.start())
                 body = text[m.end(): end]
@@ -246,7 +250,7 @@ class _Reader:
                              folder=folder or ".")
                     scope.setdefault(folder, {})[f"{rtype}.{local}"] = aid
                 bodies.append((aid, folder, rel, _line(text, m.start()), body))
-        self.terraform_access(bodies, scope)
+        self.terraform_access(bodies, scope, texts)
         for aid, folder, rel, line, body in bodies:
             if folder.startswith("@module:"):  # module -> the resources it creates
                 for child in scope.get(folder[8:], {}).values():
@@ -257,8 +261,20 @@ class _Reader:
                 if ref in known:
                     self.link(aid, known[ref], EdgeKind.depends_on, rel, line, f"references {ref}")
 
-    def terraform_access(self, bodies: list[tuple[str, str, str, int, str]], scope: dict[str, dict[str, str]]) -> None:
-        """Role assignments, Databricks grants and permissions, Key Vault access policies."""
+    def terraform_access(self, bodies: list[tuple[str, str, str, int, str]], scope: dict[str, dict[str, str]],
+                         texts: dict[str, list[str]] | None = None) -> None:
+        """Role assignments, Databricks and Snowflake grants and permissions, Key Vault access policies."""
+        scopes: dict[str, hcl.Scope] = {}
+
+        def hcl_scope(folder: str) -> hcl.Scope:
+            if folder not in scopes:
+                resources = {}
+                for text in (texts or {}).get(folder, []):
+                    for m in re.finditer(r'^\s*resource\s+"([^"]+)"\s+"([^"]+)"\s*\{', text, re.M):
+                        resources[f"{m.group(1)}.{m.group(2)}"] = text[m.end(): _blocks(text, m.start()) - 1]
+                scopes[folder] = hcl.Scope(hcl.locals_of((texts or {}).get(folder, [])), resources)
+            return scopes[folder]
+
         for aid, folder, rel, line, body in bodies:
             if folder.startswith("@module:") or aid not in self.catalog.assets:
                 continue
@@ -296,6 +312,19 @@ class _Reader:
                     if target and who and level:
                         pid = access.principal(self.catalog, who[1].strip('"'), who[0].replace("_name", "").replace("_", " "), ev)
                         access.grant(self.catalog, pid, target, [level], ev, scope="databricks workspace")
+            elif rtype == "snowflake_grant_privileges_to_account_role":
+                self.snowflake_grant(hcl_scope(folder), body, ev)
+            elif rtype == "snowflake_grant_account_role":
+                sc = hcl_scope(folder)
+                attrs, _ = hcl.parse_object(body, 0)
+                for each in sc.instances(body):
+                    role = _known(sc.value(attrs.get("role_name"), each))
+                    parent = _known(sc.value(attrs.get("parent_role_name"), each))
+                    user = _known(sc.value(attrs.get("user_name"), each))
+                    if role and (parent or user):
+                        role_id = access.principal(self.catalog, role, "Snowflake role", ev)
+                        who = access.principal(self.catalog, parent or user, "Snowflake role" if parent else "Snowflake user", ev)
+                        access.member(self.catalog, who, role_id, ev)
             elif rtype in ("azurerm_key_vault_access_policy", "azurerm_key_vault"):
                 blocks = [body] if rtype == "azurerm_key_vault_access_policy" else re.findall(r"\baccess_policy\s*\{([^{}]*)\}", body)
                 vault = self.tf_target(_tf_attr(body, "key_vault_id"), known, rel, line) if rtype.endswith("policy") else aid
@@ -306,6 +335,58 @@ class _Reader:
                     if vault and who and privs:
                         access.grant(self.catalog, who, vault, privs, ev, scope="key vault")
 
+    def snowflake_grant(self, sc: hcl.Scope, body: str, ev: Evidence) -> None:
+        """snowflake_grant_privileges_to_account_role, for each instance of its for_each."""
+        attrs, _ = hcl.parse_object(body, 0)
+        for each in sc.instances(body):
+            role = _known(sc.value(attrs.get("account_role_name"), each))
+            if not role:
+                continue
+            privs = sc.value(attrs.get("privileges"), each)
+            privs = [str(p) for p in privs] if isinstance(privs, list) else []
+            if sc.value(attrs.get("all_privileges"), each) == "true":
+                privs = ["ALL PRIVILEGES"]
+            target, suffix = self.snowflake_target(sc, attrs, each)
+            if target and privs:
+                pid = access.principal(self.catalog, role, "Snowflake role", ev)
+                access.grant(self.catalog, pid, target, [p + suffix for p in privs], ev, scope="snowflake")
+
+    def snowflake_target(self, sc: hcl.Scope, attrs: dict[str, Any], each: Any) -> tuple[str | None, str]:
+        """What a Snowflake grant is on: the account, a database, warehouse or schema, a table, or all or
+        future objects of a schema or database (the suffix says which)."""
+        def sf(kind: str, name: Any, label: str | None = None) -> str | None:
+            name = hcl.plain(name) if name else ""
+            return access.securable(self.catalog, kind, name, None, technology="Snowflake", label=label) if name else None
+
+        if sc.value(attrs.get("on_account"), each) == "true":
+            return sf("account", "snowflake account"), ""
+        if (obj := sc.value(attrs.get("on_account_object"), each)) and isinstance(obj, dict):
+            kind = str(obj.get("object_type", "")).lower()
+            return (sf("catalog", obj.get("object_name"), "database") if kind == "database"
+                    else sf(kind or "object", obj.get("object_name"))), ""
+        if (obj := sc.value(attrs.get("on_schema"), each)) and isinstance(obj, dict):
+            if obj.get("schema_name"):
+                return sf("schema", obj["schema_name"]), ""
+            for key, word in (("all_schemas_in_database", "all"), ("future_schemas_in_database", "future")):
+                if obj.get(key):
+                    return sf("catalog", obj[key], "database"), f" ({word} schemas)"
+        if (obj := sc.value(attrs.get("on_schema_object"), each)) and isinstance(obj, dict):
+            if obj.get("object_name"):
+                kind = str(obj.get("object_type", "TABLE")).lower()
+                name = hcl.plain(obj["object_name"])
+                if kind in ("table", "view", "dynamic table", "materialized view") and name.count(".") == 2:
+                    return self.catalog.add_table(name, SOURCE).id, ""
+                return sf(kind, name), ""
+            for word in ("all", "future"):
+                inner = obj.get(word)
+                if isinstance(inner, dict):
+                    plural = str(inner.get("object_type_plural", "objects")).lower()
+                    if inner.get("in_schema"):
+                        return sf("schema", inner["in_schema"]), f" ({word} {plural})"
+                    if inner.get("in_database"):
+                        return sf("catalog", inner["in_database"], "database"), f" ({word} {plural})"
+        return None, ""
+
     def tf_target(self, value: str | None, known: dict[str, str], rel: str, line: int, label: str = "scope") -> str | None:
         """The asset a Terraform expression points to: a resource of the module, or a named scope."""
         if not value:
@@ -314,6 +395,13 @@ class _Reader:
             if m.group(1) in known:
                 return known[m.group(1)]
         text = value.strip().strip('"')
+        if d := re.search(r"data\.([a-z][a-z0-9]*_[a-z0-9_]+)\.([A-Za-z_][\w-]*)", text):
+            # an existing resource read by a data source, and maybe a part of it (a queue of the account)
+            part = re.search(r"\}?/([\w/-]+)$", text)
+            name = f"{d.group(2)} ({_pretty(d.group(1))}, existing)" + (f" / {part.group(1).split('/')[-1]}" if part else "")
+            aid = platform_id("tf", "existing", d.group(1), d.group(2) + (f"/{part.group(1)}" if part else ""))
+            self.add(aid, name, rel, line, "Terraform", d.group(1), category_of(d.group(1)))
+            return aid
         aid = platform_id("tf", "scope", text)
         self.add(aid, text, rel, line, "Terraform", label, "security" if "subscription" in text or "group" in text else "other")
         return aid
@@ -332,11 +420,21 @@ class _Reader:
             name = res.name if res.name == label else f"{label} {res.name}"
             name = f"{name} ({kind})" if kind == "managed identity" else name
             return access.principal(self.catalog, name, kind, ev, principal_resource=res.id)
+        if re.search(r"(azurerm|azuread)_client_config", value):
+            return access.principal(self.catalog, "Terraform deployer (the identity running Terraform)", "identity", ev)
         if m and m.group(1):  # data.azuread_group.analysts.object_id: an existing directory object
             kind = "group" if "group" in m.group(2) else "service principal" if "service_principal" in m.group(2) else "user" if "user" in m.group(2) else "identity"
             return access.principal(self.catalog, m.group(3), kind, ev, source_type=m.group(2))
         text = value.strip().strip('"')
-        return access.principal(self.catalog, text, "identity (variable)" if text.startswith(("var.", "local.")) else "identity", ev)
+        if re.search(r"azurerm_client_config|azuread_client_config", text):
+            return access.principal(self.catalog, "Terraform deployer (the identity running Terraform)", "identity", ev)
+        if v := re.match(r"var\.([\w-]+)", text):
+            return access.principal(self.catalog, f"{v.group(1)} (variable)", "identity (variable)", ev, expression=text)
+        if lc := re.match(r"local\.([\w-]+)", text):  # a map of identities: one per instance of the for_each
+            return access.principal(self.catalog, f"{lc.group(1)} (each of them)", "identities (map)", ev, expression=text)
+        if text.startswith("each."):
+            return access.principal(self.catalog, "each identity of the loop", "identities (map)", ev, expression=text)
+        return access.principal(self.catalog, text, "identity", ev)
 
     def uc_target(self, body: str, known: dict[str, str]) -> str | None:
         for key in _UC_TARGETS:
@@ -694,6 +792,12 @@ def _pretty(rtype: str) -> str:
     words = rtype.split("_")[1:] if "_" in rtype else [rtype]
     text = " ".join(words).replace("databricks", "Databricks").replace("data factory", "Data Factory")
     return text[:1].upper() + text[1:]
+
+
+def _known(value: Any) -> str | None:
+    """A name Keystone could read: not empty, not only a placeholder such as <role>."""
+    text = str(value or "").strip('"')
+    return text if text and not re.fullmatch(r"(<[^>]*>[\s._-]*)+", text) else None
 
 
 def _tf_attr(body: str, key: str) -> str | None:

@@ -156,7 +156,7 @@ def test_infrastructure_as_code(cat):
     assert adf.name == "Data Factory (managed identity)" and adf.properties["principal_type"] == "managed identity"
     assert grants(cat, "Data Factory (managed identity)") == {"platform:tf/infra/azurerm_storage_account.lake": ["Storage Blob Data Contributor"]}
     assert grants(cat, "ops") == {"platform:tf/infra/azurerm_key_vault.this": ["secret Get", "secret List"]}
-    owners = [r for r in cat.of_kind(AssetKind.policy) if r.name == "var.platform_admins_object_id"]
+    owners = [r for r in cat.of_kind(AssetKind.policy) if r.name == "platform_admins_object_id (variable)"]
     assert owners and list(grants(cat, owners[0].name).values()) == [["Owner"]]
     assert grants(cat, "finance-readers") == {"platform:uc/schema/banking.gold": ["SELECT", "USE SCHEMA"]}
     assert grants(cat, "data-engineers")["platform:tf/infra/databricks_cluster.shared"] == ["CAN RESTART"]
@@ -204,3 +204,68 @@ def test_security_overview(cat):
     assert "ALL PRIVILEGES" in text and "Owner" in text
     assert "banking-lakehouse" not in text and "nightly / legacy: no Unity Catalog security mode" in text
     assert o["personal_data"] == {"columns": 2, "masked": 1, "unmasked": ["banking.gold.dim_customer.lastname"]}
+
+
+SNOWFLAKE_TF = '''
+locals {
+  E      = upper(var.env)
+  db     = "SHOP_${local.E}"
+  roles  = ["LOADER", "READER"]
+  schema_grants = {
+    "LOADER-BRONZE" = { role = "LOADER", schema = "BRONZE", privs = ["USAGE", "CREATE TABLE"] }
+    "READER-GOLD"   = { role = "READER", schema = "GOLD", privs = ["USAGE"] }
+  }
+}
+resource "snowflake_account_role" "r" {
+  for_each = toset(local.roles)
+  name     = "${local.E}_${each.key}"
+}
+resource "snowflake_grant_privileges_to_account_role" "db_usage" {
+  for_each          = toset(local.roles)
+  account_role_name = snowflake_account_role.r[each.key].name
+  privileges        = ["USAGE"]
+  on_account_object {
+    object_type = "DATABASE"
+    object_name = local.db
+  }
+}
+resource "snowflake_grant_privileges_to_account_role" "schema" {
+  for_each          = local.schema_grants
+  account_role_name = snowflake_account_role.r[each.value.role].name
+  privileges        = each.value.privs
+  on_schema {
+    schema_name = "\\"${local.db}\\".\\"${each.value.schema}\\""
+  }
+}
+resource "snowflake_grant_privileges_to_account_role" "future_reads" {
+  account_role_name = snowflake_account_role.r["READER"].name
+  privileges        = ["SELECT"]
+  on_schema_object {
+    future {
+      object_type_plural = "TABLES"
+      in_schema          = "\\"${local.db}\\".\\"GOLD\\""
+    }
+  }
+}
+resource "snowflake_grant_account_role" "reader_to_loader" {
+  role_name        = snowflake_account_role.r["READER"].name
+  parent_role_name = snowflake_account_role.r["LOADER"].name
+}
+'''
+
+
+def test_snowflake_grants_written_with_loops_and_locals(tmp_path):
+    """Roles and schemas come from locals and for_each; environments (var.env) are one model."""
+    (tmp_path / "infra").mkdir()
+    (tmp_path / "infra" / "snowflake.tf").write_text(SNOWFLAKE_TF, encoding="utf-8")
+    (tmp_path / "models.sql").write_text("CREATE TABLE shop.gold.orders (order_id INT PRIMARY KEY);", encoding="utf-8")
+    cat = discover(tmp_path).catalog
+    assert grants(cat, "LOADER") == {"platform:uc/catalog/shop": ["USAGE"], "platform:uc/schema/shop.bronze": ["CREATE TABLE", "USAGE"]}
+    assert grants(cat, "READER") == {"platform:uc/catalog/shop": ["USAGE"],
+                                     "platform:uc/schema/shop.gold": ["SELECT (future tables)", "USAGE"]}
+    assert cat.assets["platform:uc/catalog/shop"].properties["technology"] == "Snowflake"
+    who = security.who_can_access(cat, "shop.gold.orders")
+    hows = {(g["principal"], g["how"]) for g in who["objects"][0]["grants"]}
+    assert ("READER", "inherited from schema") in hows
+    assert ("LOADER", "inherited from schema, as member of READER") in hows  # LOADER holds READER
+    assert security.access_of(cat, "LOADER")["matches"][0]["holds_roles"] == ["READER"]

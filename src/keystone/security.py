@@ -34,6 +34,30 @@ def _label(a: Asset) -> str:
     return f"{a.name} ({t})" if t and a.kind == AssetKind.platform else a.name
 
 
+def _members(cat: Catalog, pid: str, seen: set[str] | None = None) -> list[tuple[str, str]]:
+    """Who holds a role, directly or through other roles: (member id, the role it comes through)."""
+    seen = seen if seen is not None else {pid}
+    out = []
+    for e in cat.edges_to(pid, EdgeKind.uses):
+        if e.properties.get("membership") and e.src not in seen:
+            seen.add(e.src)
+            out.append((e.src, cat.assets[pid].name))
+            out += _members(cat, e.src, seen)
+    return out
+
+
+def _held_roles(cat: Catalog, pid: str, seen: set[str] | None = None) -> list[str]:
+    """The roles a principal holds, directly or through other roles."""
+    seen = seen if seen is not None else {pid}
+    out = []
+    for e in cat.edges_from(pid, EdgeKind.uses):
+        if e.properties.get("membership") and e.dst not in seen:
+            seen.add(e.dst)
+            out.append(e.dst)
+            out += _held_roles(cat, e.dst, seen)
+    return out
+
+
 def _roles(cat: Catalog) -> list[Asset]:
     return [a for a in cat.of_kind(AssetKind.policy) if a.properties.get("type") == "access_role"]
 
@@ -105,9 +129,14 @@ def who_can_access(cat: Catalog, target: str, ont: Ontology | None = None) -> di
                     role = cat.assets.get(e.src)
                     if role is None or role.properties.get("type") != "access_role":
                         continue
+                    on = _label(cat.assets[node]) if node in cat.assets else node
                     grants.append({"principal": role.name, "principal_type": role.properties.get("principal_type"),
-                                   "privileges": e.properties.get("privileges", []), "on": _label(cat.assets[node]) if node in cat.assets else node,
+                                   "privileges": e.properties.get("privileges", []), "on": on,
                                    "how": how, "evidence": _ev(e.evidence)})
+                    for m, via in _members(cat, e.src):  # who holds the role gets the right too
+                        grants.append({"principal": cat.assets[m].name, "principal_type": cat.assets[m].properties.get("principal_type"),
+                                       "privileges": e.properties.get("privileges", []), "on": on,
+                                       "how": f"{how}, as member of {via}", "evidence": _ev(e.evidence)})
             limits = []
             cols = [aid] + [c.id for c in cat.columns_of(aid)] if aid.startswith("table:") else [aid]
             for rule in _rules(cat):
@@ -145,7 +174,8 @@ def access_of(cat: Catalog, principal: str) -> dict[str, Any]:
     out = []
     for r in roles:
         rights = []
-        for e in cat.edges_from(r.id, EdgeKind.secures):
+        held = _held_roles(cat, r.id)
+        for e in [x for pid in [r.id, *held] for x in cat.edges_from(pid, EdgeKind.secures)]:
             target = cat.assets.get(e.dst)
             if target is None:
                 continue
@@ -158,10 +188,12 @@ def access_of(cat: Catalog, principal: str) -> dict[str, Any]:
                     for c in cat.edges_from(cur, EdgeKind.contains):
                         (reach.append(fqn(c.dst)) if c.dst.startswith("table:") else frontier.append(c.dst))
             rights.append({"on": _label(target), "kind": target.kind.value, "privileges": e.properties.get("privileges", []),
+                           "through_role": cat.assets[e.src].name if e.src != r.id else None,
                            "privileged": any(p.upper() in PRIVILEGED for p in e.properties.get("privileges", [])),
                            "reaches_tables": sorted(reach)[:50], "evidence": _ev(e.evidence)})
         rules = [_effect(p, cat) for p in _rules(cat) if r.name in p.properties.get("groups", [])]
         out.append({"principal": r.name, "type": r.properties.get("principal_type"),
+                    "holds_roles": [cat.assets[h].name for h in held],
                     "identity_of": _label(cat.assets[r.properties["principal_resource"]]) if r.properties.get("principal_resource") in cat.assets else None,
                     "rights": rights, "named_in_policies": rules})
     return {"principal": principal, "found": True, "matches": out}

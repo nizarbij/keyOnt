@@ -22,7 +22,9 @@ SOURCE = "access"
 SECURABLES = {"catalog": ("data", "catalog"), "schema": ("data", "schema"), "database": ("data", "schema"),
               "external location": ("data", "external location"), "storage credential": ("security", "storage credential"),
               "volume": ("data", "volume"), "warehouse": ("compute", "SQL warehouse"), "share": ("data", "share"),
-              "metastore": ("data", "metastore"), "connection": ("data", "connection"), "function": ("security", "function")}
+              "metastore": ("data", "metastore"), "connection": ("data", "connection"), "function": ("security", "function"),
+              "account": ("security", "account"), "resource monitor": ("observability", "resource monitor"),
+              "integration": ("security", "integration")}
 _GROUP_CHECK = re.compile(r"""(?:is_account_group_member|is_member|is_role_in_session|is_rolemember|is_database_role_in_session)\s*\(\s*['"]([^'"]+)['"]"""
                           r"""|current_role\s*\(\s*\)\s*(?:=|in)\s*\(?\s*['"]([^'"]+)['"]""", re.I)
 
@@ -45,17 +47,24 @@ def grant(catalog: Catalog, pid: str, target: str, privileges: list[str], ev: Ev
     policy.properties["privileges"] = sorted(set(policy.properties.get("privileges", [])) | set(privileges))
 
 
-def securable(catalog: Catalog, kind: str, name: str, ev: Evidence | None, **properties: Any) -> str:
-    """A Unity Catalog container (catalog, schema, external location...) as a platform asset."""
+def securable(catalog: Catalog, kind: str, name: str, ev: Evidence | None, technology: str = "Unity Catalog",
+              label: str | None = None, **properties: Any) -> str:
+    """A container access is granted on (catalog, schema, external location...) as a platform asset. Its id
+    follows the kind (a Snowflake database is a catalog, so its schemas and tables nest the same way)."""
     kind = re.sub(r"\s+", " ", kind.lower())
-    category, label = SECURABLES.get(kind, ("data", kind))
-    aid = f"platform:uc/{label.replace(' ', '-')}/{name.lower()}"
+    category, default = SECURABLES.get(kind, ("data", kind))
+    aid = f"platform:uc/{default.replace(' ', '-')}/{name.lower()}"
     catalog.add(Asset(id=aid, kind=AssetKind.platform, name=name,
-                      properties={"category": category, "technology": "Unity Catalog", "type": label,
+                      properties={"category": category, "technology": technology, "type": label or default,
                                   "file": ev.source if ev else None,
                                   **{k: v for k, v in properties.items() if v not in (None, "")}},
                       evidence=[ev] if ev else []), SOURCE)
     return aid
+
+
+def member(catalog: Catalog, who: str, role: str, ev: Evidence | None) -> None:
+    """`who` (a user or a role) holds `role`: it gets everything granted to the role."""
+    catalog.link(who, role, EdgeKind.uses, ev, membership=True)
 
 
 def groups_in(rule: str) -> list[str]:
