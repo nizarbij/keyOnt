@@ -246,7 +246,7 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
         log(f"Project layouts (keystone.layouts.yml): {len(applied)} applied to {sum(applied.values())} record sets")
     if unrecognised:
         log(f"! {len(unrecognised)} layout(s) in {sum(len(u['files']) for u in unrecognised.values())} file(s) "
-            f"not recognised: map them with the discovery agent (Copilot) or in keystone.layouts.yml")
+            f"not recognised: map them with the discovery agent (Claude in the app, or Copilot) or in keystone.layouts.yml")
 
     # Only files that actually yield metadata are reported: headers alone can look alike.
     for rel, rs in found.get("inventory", []):
