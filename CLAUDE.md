@@ -1,6 +1,6 @@
-# Keystone (keyOnt)
+# ONTOGEN (keyOnt)
 
-Keystone is a plug-and-play ontology product for analytics teams. It connects read-only
+ONTOGEN is a plug-and-play ontology product for analytics teams. It connects read-only
 to an existing data project (Git repos, catalogs, BI models, data dictionaries, query logs),
 discovers its metadata into a metadata graph, infers a business ontology from it, and publishes
 it natively to Databricks (Unity Catalog Metric Views, comments and tags, Pages), open formats
@@ -11,7 +11,7 @@ Full product proposal: `docs/proposal.md`. Clickable demo of the end-to-end flow
 
 ## Core ideas (do not drift from these)
 
-- **Compile, don't federate.** One source of truth: the Keystone YAML ontology in Git.
+- **Compile, don't federate.** One source of truth: the ONTOGEN YAML ontology in Git.
   Every target format is generated from it by a compiler. Never hand-edit generated output.
 - **Discover, don't model.** Discovery reuses what the team already built: dbt YAML and SQL,
   Power BI TMDL, Unity Catalog metadata and lineage, query history, data dictionaries.
@@ -67,7 +67,7 @@ src/keystone/
                   unity_catalog_rest (live UC), sql_server (live Synapse / Azure SQL / SQL Server),
                   tabular + dictionary + query_history (CSV, Excel, JSON, JSON Lines, YAML)
                   documents (Markdown, text, Word passages -> knowledge snippets)
-                  layouts (the project's own file layouts mapped onto Keystone fields: keystone.layouts.yml)
+                  layouts (the project's own file layouts mapped onto ONTOGEN fields: keystone.layouts.yml)
   inference/      Catalog -> draft Ontology (concepts, relationships, metrics, constraints, dax_to_sql,
                   snippets: document passages naming an item become its notes)
   review/         queue, certification blockers, bulk certify, conflict resolution

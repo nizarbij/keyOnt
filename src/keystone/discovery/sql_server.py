@@ -98,7 +98,7 @@ _READS = re.compile(rf"\b(?:FROM|JOIN|USING)\s+({_NAME})", re.I)
 
 
 def export_sql(database: str = "<database>") -> str:
-    parts = [f"-- Keystone read-only metadata export for {database} (Synapse dedicated pool, Azure SQL, SQL Server).",
+    parts = [f"-- ONTOGEN read-only metadata export for {database} (Synapse dedicated pool, Azure SQL, SQL Server).",
              "-- Run each query in the database; save results as JSON: {\"tables\": [...], \"columns\": [...], ...}.",
              "-- Catalog views only: no data rows are read. Queries a platform does not support can be skipped."]
     parts += [f"\n-- {name}{sql};" for name, sql in EXPORT_QUERIES.items()]

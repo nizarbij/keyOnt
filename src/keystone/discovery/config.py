@@ -29,7 +29,7 @@ class ProjectConfig(BaseModel):
     golden_questions: list[GoldenQuestion] = []
     min_join_count: int = 5
     exclude_tables: list[str] = []          # regexes on table names never turned into concepts
-    # The project's own file layouts mapped onto Keystone fields (keystone.layouts.yml; see layouts.py).
+    # The project's own file layouts mapped onto ONTOGEN fields (keystone.layouts.yml; see layouts.py).
     layouts: dict[str, Layout] = {}
     # Link tables by column names (StoreKey -> Store) when no foreign keys are declared:
     # auto = only if the project declares none (Synapse dedicated pools), always, never.

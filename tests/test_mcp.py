@@ -62,7 +62,7 @@ def test_mcp_workspace_journey(tmp_path):
 
 
 def test_a_project_name_wins_over_a_folder_of_that_name(tmp_path, monkeypatch):
-    """The in-app agent runs inside the workspace, where a project's own folder (Keystone's files) has the
+    """The in-app agent runs inside the workspace, where a project's own folder (ONTOGEN's files) has the
     project's name: discovery tools must read the project's source, not that folder."""
     from keystone.app.workspace import Workspace
     from keystone.mcp.server import build_server

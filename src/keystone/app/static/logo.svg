@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="ONTOGEN">
+  <title>ONTOGEN</title>
+  <g stroke="#3cc9a3" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M50 12 L82.9 31 L82.9 69 L50 88 L17.1 69 L17.1 31 Z"/>
+    <path d="M50 50 L50 12 M50 50 L82.9 31 M50 50 L82.9 69 M50 50 L50 88 M50 50 L17.1 69 M50 50 L17.1 31"/>
+  </g>
+  <g fill="#e8f7f2" stroke="#c9eee2" stroke-width="1.5">
+    <circle cx="50" cy="12" r="7"/><circle cx="82.9" cy="31" r="7"/><circle cx="82.9" cy="69" r="7"/>
+    <circle cx="50" cy="88" r="7"/><circle cx="17.1" cy="69" r="7"/><circle cx="17.1" cy="31" r="7"/>
+  </g>
+  <circle cx="50" cy="50" r="11" fill="#2eb894"/>
+</svg>

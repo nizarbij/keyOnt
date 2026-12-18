@@ -1,6 +1,6 @@
-# Keystone
+# ONTOGEN
 
-Plug-and-play ontology for analytics. Keystone connects read-only to what a data team already
+Plug-and-play ontology for analytics. ONTOGEN connects read-only to what a data team already
 has (dbt, Power BI, Unity Catalog, data dictionaries, query history), builds a **metadata graph**
 of it (owners, tags, PII, tests, table and column lineage), drafts a **business ontology** from
 that graph with evidence and confidence on every item, and compiles the certified result into
@@ -58,8 +58,8 @@ The app follows the build journey of the prototype, then serves what was built:
 | 7 Publish | generated Databricks, OSI, OWL/SHACL and lineage files, downloadable |
 | Home | every project as a business domain, sized by questions in the last 30 days; company coverage (questions that needed the ontology vs used it) and top contributors |
 | Domain | the domain hub: concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets; description; retrieved vs cited over 30 days; review queue |
-| Architecture | the whole architecture in 3D (three.js), live: platform (CI/CD, compute and VMs, Kubernetes, network, security, data services, observability), data layers (bronze, silver, gold), BI, Keystone's own steps, ontology, consumers. Orbit, fly to a floor, search, click to trace anything end to end; refreshes itself after discovery or review |
-| Claude (every page) | Claude Code on the server, driving Keystone through its MCP tools only: paste a Git URL to plug in and discover it, check the platform, review the accesses, map house layouts, or ask anything; each step streams into the panel and lands in the app |
+| Architecture | the whole architecture in 3D (three.js), live: platform (CI/CD, compute and VMs, Kubernetes, network, security, data services, observability), data layers (bronze, silver, gold), BI, ONTOGEN's own steps, ontology, consumers. Orbit, fly to a floor, search, click to trace anything end to end; refreshes itself after discovery or review |
+| Claude (every page) | Claude Code on the server, driving ONTOGEN through its MCP tools only: paste a Git URL to plug in and discover it, check the platform, review the accesses, map house layouts, or ask anything; each step streams into the panel and lands in the app |
 | Knowledge sources | assets by kind and file, documents read, discovery log, Refresh |
 | Ask, Health, Insights | answer a question as an agent would; which items agents retrieve and cite; what to fix next |
 | Governance, Lineage, Activity | coverage and findings; upstream lineage and downstream impact; the audit trail with reviewer names |
@@ -75,7 +75,7 @@ Readers parse the standard formats with code. Files in a company's own layout (i
 matrices, house dictionaries) are listed under **Knowledge sources**; in Copilot Chat (Agent mode), run
 `/keystone-map-layouts <project folder>` (`.github/prompts/`). Copilot sees field names and a few short example
 values, never code, and maps each layout once through the MCP tools `find_unrecognised_layouts` and `map_layout`;
-Keystone tests each mapping on the real files and saves it to `keystone.layouts.yml`. From then on, code reads
+ONTOGEN tests each mapping on the real files and saves it to `keystone.layouts.yml`. From then on, code reads
 every such file at each discovery, with no AI.
 
 ### The platform: CI/CD, infrastructure as code, Kubernetes
@@ -97,7 +97,7 @@ commands in `.claude/commands/`, which follow the Copilot prompts in `.github/pr
 
 ### Ask from GitHub Copilot (VS Code)
 
-`.vscode/mcp.json` registers the Keystone MCP server, so Copilot Chat in agent mode can call
+`.vscode/mcp.json` registers the ONTOGEN MCP server, so Copilot Chat in agent mode can call
 `resolve_term`, `answer` and the other serving tools. Open this repository as the VS Code workspace,
 start the `keystone` server from the MCP view, and point it at an ontology, for example
 `keystone-workspace/<project>/draft.yaml`: questions Copilot asks then appear in that project's Health view.
@@ -119,7 +119,7 @@ There is no login yet: run it locally or behind your own authentication.
 ```
 docs/          proposal
 prototype/     clickable HTML demo
-schema/        JSON Schema of the Keystone YAML format (generated: keystone schema)
+schema/        JSON Schema of the ONTOGEN YAML format (generated: keystone schema)
 examples/      reference ontology + sample project (dbt, Power BI, UC export, dictionary, query log)
 src/keystone/  catalog, discovery, inference, review, serving, compilers, governance, mcp, cli
 tests/         pytest suite (no network)

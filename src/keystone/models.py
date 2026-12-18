@@ -1,4 +1,4 @@
-"""Pydantic models of the Keystone ontology: the source of truth in code.
+"""Pydantic models of the ONTOGEN ontology: the source of truth in code.
 
 The eight layers map to fields of `Ontology`:
 1 concepts/properties, 2 identity + bindings, 3 metrics, 4 constraints + rules,

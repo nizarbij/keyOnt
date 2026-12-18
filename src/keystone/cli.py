@@ -254,7 +254,7 @@ def cmd_app(a: argparse.Namespace) -> int:
     except ImportError:
         _out('The web app needs: pip install "keystone-ontology[app]"')
         return 1
-    _out(f"Keystone on http://{a.host}:{a.port}  (workspace: {Path(a.workspace).resolve()})")
+    _out(f"ONTOGEN on http://{a.host}:{a.port}  (workspace: {Path(a.workspace).resolve()})")
     if a.open:
         import threading
         import webbrowser
@@ -288,7 +288,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--report", help="also write a governance assessment (Markdown)")
     s.set_defaults(fn=cmd_discover)
 
-    s = sub.add_parser("validate", help="validate a Keystone YAML file")
+    s = sub.add_parser("validate", help="validate a ONTOGEN YAML file")
     s.add_argument("file")
     s.set_defaults(fn=cmd_validate)
 
@@ -359,7 +359,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("-o", "--output", default="sql_export.json")
     s.set_defaults(fn=cmd_sql_export)
 
-    s = sub.add_parser("app", help="run the Keystone web app")
+    s = sub.add_parser("app", help="run the ONTOGEN web app")
     s.add_argument("--workspace", default="keystone-workspace", help="folder holding connected projects")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8765)
@@ -371,7 +371,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("catalog")
     s.set_defaults(fn=cmd_uc_export_sql)
 
-    s = sub.add_parser("schema", help="write the JSON Schema of the Keystone YAML format")
+    s = sub.add_parser("schema", help="write the JSON Schema of the ONTOGEN YAML format")
     s.add_argument("-o", "--output", default="schema/keystone.schema.json")
     s.set_defaults(fn=cmd_schema)
     return p

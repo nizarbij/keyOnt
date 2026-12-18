@@ -149,7 +149,7 @@ def _flat(name: str) -> str:
 
 
 def _match_bi_tables(cat: Catalog) -> int:
-    """A Power BI table with no known source (imported from files, or a query Keystone cannot follow)
+    """A Power BI table with no known source (imported from files, or a query ONTOGEN cannot follow)
     derives from the warehouse table with the same name: DimCustomer from gold.dim_customer."""
     tables = cat.of_kind(AssetKind.table)
     warehouse: dict[str, list] = {}
@@ -240,7 +240,7 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
         if layout.kind != "ignore":
             found.setdefault(layout.kind, []).append((rel, _layouts.apply(rs, layout)))
     if extracts:
-        log(f"Data files: {len(extracts)} hold rows of known tables, skipped (Keystone reads metadata, "
+        log(f"Data files: {len(extracts)} hold rows of known tables, skipped (ONTOGEN reads metadata, "
             f"never data): " + ", ".join(extracts[:5]) + (" ..." if len(extracts) > 5 else ""))
     if applied:
         log(f"Project layouts (keystone.layouts.yml): {len(applied)} applied to {sum(applied.values())} record sets")

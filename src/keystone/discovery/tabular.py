@@ -176,7 +176,7 @@ def _markdown(path: Path) -> Iterator[RecordSet]:
 
 
 def _structured(data: Any) -> bool:
-    """A format another reader owns (dbt, metric view, semantic model, export, Keystone YAML)."""
+    """A format another reader owns (dbt, metric view, semantic model, export, ONTOGEN YAML)."""
     if isinstance(data, dict):
         keys = {str(k) for k in data}
         if {"tables", "columns"} <= keys or keys & {"models", "sources", "semantic_models", "exposures",

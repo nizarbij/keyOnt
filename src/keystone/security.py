@@ -156,7 +156,7 @@ def who_can_access(cat: Catalog, target: str, ont: Ontology | None = None) -> di
     who = sorted({g["principal"] for o in objects for g in o["grants"]})
     return {"target": target, "resolved_as": what, "found": True, "principals": who, "objects": objects,
             "note": None if who else "No grant found for it: access may be managed outside the repository "
-                                     "(workspace admins, account console), which Keystone cannot see."}
+                                     "(workspace admins, account console), which ONTOGEN cannot see."}
 
 
 def access_of(cat: Catalog, principal: str) -> dict[str, Any]:

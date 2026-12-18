@@ -795,7 +795,7 @@ def _pretty(rtype: str) -> str:
 
 
 def _known(value: Any) -> str | None:
-    """A name Keystone could read: not empty, not only a placeholder such as <role>."""
+    """A name ONTOGEN could read: not empty, not only a placeholder such as <role>."""
     text = str(value or "").strip('"')
     return text if text and not re.fullmatch(r"(<[^>]*>[\s._-]*)+", text) else None
 

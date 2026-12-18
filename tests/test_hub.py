@@ -98,5 +98,5 @@ def test_home_hub_sources_and_description(client):
 
 def test_guide_in_both_languages(client):
     en, fr = client.get("/api/guide?lang=en").json()["markdown"], client.get("/api/guide?lang=fr").json()["markdown"]
-    assert en.startswith("# How to use Keystone") and fr.startswith("# Guide d'utilisation")
+    assert en.startswith("# How to use ONTOGEN") and fr.startswith("# Guide d'utilisation")
     assert en.count("\n## ") == fr.count("\n## ")  # same sections

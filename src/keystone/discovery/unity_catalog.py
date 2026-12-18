@@ -67,7 +67,7 @@ GROUP BY ALL""",
 
 def export_sql(catalog_name: str) -> str:
     """The export as one SQL script a customer can review and run themselves."""
-    parts = [f"-- Keystone read-only metadata export for catalog {catalog_name}.",
+    parts = [f"-- ONTOGEN read-only metadata export for catalog {catalog_name}.",
              "-- Run each query and save the results as JSON: {\"tables\": [...], \"columns\": [...], ...}.",
              "-- No data rows are read: information_schema and system lineage tables only."]
     for name, sql in EXPORT_QUERIES.items():
@@ -119,7 +119,7 @@ def read_export(data: dict, catalog: Catalog, source_label: str) -> int:
         props = {"nullable": row.get("is_nullable") == "YES"} if row.get("is_nullable") else {}
         classes = list(row.get("classification") or [])
         if classes:  # classified by the platform itself (SQL Server sensitivity classification)
-            props["catalog_classification"] = list(classes)  # a copy: "PII" below is Keystone's inference
+            props["catalog_classification"] = list(classes)  # a copy: "PII" below is ONTOGEN's inference
         if any(re.search(r"(?i)contact|personal|national|birth|name|credential|financial|health", c) for c in classes):
             classes.append("PII")  # SQL Server information types that are personal data
         if row.get("partition_index") is not None:

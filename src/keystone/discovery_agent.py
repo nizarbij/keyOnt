@@ -1,5 +1,5 @@
 """The discovery agent's tools: what an AI agent (GitHub Copilot in VS Code, through the MCP server)
-calls to teach Keystone the layouts of a company's own files.
+calls to teach ONTOGEN the layouts of a company's own files.
 
 1. `inspect(folder)` runs discovery (code only, read-only, no AI) and lists the layouts it did not
    recognise: field names, a few example values, the files that share the layout.
@@ -7,7 +7,7 @@ calls to teach Keystone the layouts of a company's own files.
 3. `map_layout(...)` checks the mapping against the real files, reports what it yields, and saves it in
    `keystone.layouts.yml`. A mapping that yields nothing is not saved, so a wrong guess cannot slip in.
 
-The agent never sees code or whole files: SQL, dbt and Power BI are parsed by Keystone itself.
+The agent never sees code or whole files: SQL, dbt and Power BI are parsed by ONTOGEN itself.
 """
 from __future__ import annotations
 
@@ -46,9 +46,9 @@ def inspect(folder: str | Path, include_values: bool = True) -> dict[str, Any]:
             "platform": _platform.summary(d.catalog),
             "saved_layouts": {sig: l.model_dump(exclude_none=True) for sig, l in d.config.layouts.items()},
             "kinds": L.guide(),
-            "how": "For each unrecognised layout, choose its kind and map Keystone fields to the layout's own "
+            "how": "For each unrecognised layout, choose its kind and map ONTOGEN fields to the layout's own "
                    "field names with map_layout. Use kind 'ignore' for technical configuration. 'platform' lists the CI/CD "
-                   "pipelines, infrastructure, Kubernetes and containers Keystone read itself: check it covers the "
+                   "pipelines, infrastructure, Kubernetes and containers ONTOGEN read itself: check it covers the "
                    "project's platform and report what is missing."}
 
 

@@ -1,7 +1,7 @@
-"""The agent inside the web app: Claude Code, run headless on the server, with Keystone's tools only.
+"""The agent inside the web app: Claude Code, run headless on the server, with ONTOGEN's tools only.
 
 The browser sends a message (or a quick action: discover a Git repository, check the platform, review the
-accesses, map house layouts); the server starts `claude -p` with the Keystone MCP server on this app's
+accesses, map house layouts); the server starts `claude -p` with the ONTOGEN MCP server on this app's
 workspace, and streams what Claude does (text, tool calls, results) back as server-sent events. Whatever
 the agent does (a project plugged in, discovery run, layouts mapped) is in the workspace the app shows,
 so the pages refresh with it. No VS Code needed.
@@ -10,7 +10,7 @@ Claude Code uses the Claude subscription signed in on the machine the app runs o
 signed in once), and nothing else: the app never passes an API key, a proxy or a cloud provider to it, and
 stops a run at once, before any request to the model, if Claude Code reports another way to pay (an API key,
 an apiKeyHelper setting). Usage counts against the subscription's limits; nothing is billed per token.
-Claude gets no file, shell or web tool: only Keystone's, so it reads metadata through Keystone like the
+Claude gets no file, shell or web tool: only ONTOGEN's, so it reads metadata through ONTOGEN like the
 other agents. Set KEYSTONE_CLAUDE to the executable, KEYSTONE_AGENT_MODEL to choose the model.
 """
 from __future__ import annotations
@@ -97,7 +97,7 @@ def instructions(action: str, argument: str) -> str:
 def system_prompt(project: str | None, lang: str) -> str:
     language = "French" if lang == "fr" else "English"
     return (
-        "You are Keystone's agent, inside the Keystone web app. Keystone builds a company's ontology and maps its "
+        "You are ONTOGEN's agent, inside the ONTOGEN web app. ONTOGEN builds a company's ontology and maps its "
         "data platform from metadata. You act only through the keystone tools: never ask for files, never write "
         "code, never guess beyond what the tools return. "
         + (f"The user is looking at the project '{project}': call open_project('{project}') before any other "
@@ -150,7 +150,7 @@ def run(workspace: Path, message: str, app_url: str, project: str | None = None,
                 if out["type"] == "start" and not paid_by_subscription(out.get("billing")):
                     proc.kill()  # before the first request to the model: nothing is billed
                     yield {"type": "error", "message": f"Stopped: Claude Code would use an API key ({out['billing']}). "
-                           "Keystone only uses the Claude subscription signed in on this machine: remove the key "
+                           "ONTOGEN only uses the Claude subscription signed in on this machine: remove the key "
                            "or the apiKeyHelper setting, then sign in with `claude`."}
                     return
                 finished = finished or out["type"] in ("done", "error")
@@ -168,7 +168,7 @@ def _short(content: Any) -> str:
     if isinstance(content, list):
         content = " ".join(c.get("text", "") for c in content if isinstance(c, dict))
     text = str(content or "")
-    try:  # a Keystone tool answers in JSON: keep its gist
+    try:  # a ONTOGEN tool answers in JSON: keep its gist
         data = json.loads(text)
         if isinstance(data, dict):
             keys = [k for k in ("project", "answer", "status", "found", "counts", "principals", "saved", "yield", "message")

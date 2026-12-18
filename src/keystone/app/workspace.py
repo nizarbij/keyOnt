@@ -1,4 +1,4 @@
-"""Projects on disk for the web app, following the Keystone journey:
+"""Projects on disk for the web app, following the ONTOGEN journey:
 needs -> plug in (Git repository, folder or upload) -> discover -> infer -> review -> publish.
 
 <workspace>/<project>/

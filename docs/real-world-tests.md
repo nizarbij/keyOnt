@@ -1,6 +1,6 @@
 # Real-world test runs
 
-Keystone run against public dbt projects to find what the sample project could not.
+ONTOGEN run against public dbt projects to find what the sample project could not.
 Each problem found has a regression test in `tests/test_realworld.py`, with small hand-written
 fixtures in `tests/fixtures/realworld/` (regenerate with `python tests/fixtures/make_realworld.py`).
 

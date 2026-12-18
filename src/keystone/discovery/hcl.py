@@ -13,7 +13,7 @@ from typing import Any
 
 
 class Unknown(str):
-    """An expression Keystone does not evaluate (a variable, a data source...): shown as <...>."""
+    """An expression ONTOGEN does not evaluate (a variable, a data source...): shown as <...>."""
 
 
 def _skip(text: str, i: int) -> int:

@@ -1,6 +1,6 @@
-# Guide d'utilisation de Keystone
+# Guide d'utilisation de ONTOGEN
 
-> Keystone construit l'ontologie de votre entreprise à partir de ce que vos équipes ont déjà : code SQL et dbt, modèles Power BI, exports de catalogues, dictionnaires Excel et CSV, fichiers JSON et YAML, et documents métier. Il ne lit **que des métadonnées** : il ne copie ni ne lit jamais les lignes de données.
+> ONTOGEN construit l'ontologie de votre entreprise à partir de ce que vos équipes ont déjà : code SQL et dbt, modèles Power BI, exports de catalogues, dictionnaires Excel et CSV, fichiers JSON et YAML, et documents métier. Il ne lit **que des métadonnées** : il ne copie ni ne lit jamais les lignes de données.
 
 L'ontologie, c'est le sens partagé de vos données : les **concepts** métier (Client, Prêt, Succursale), leurs **relations**, les **métriques** gouvernées (taux de retard 30 jours+), les **tables** qui les portent, et les **définitions**, en français et en anglais. Des personnes la révisent et la certifient ; les agents (GitHub Copilot, Claude, Genie) l'utilisent pour répondre aux questions sans deviner.
 
@@ -20,7 +20,7 @@ Un projet correspond à un domaine métier (prêts aux particuliers, paiements, 
 | --- | --- |
 | 1 Besoins métier | Nommez le domaine, son responsable (la personne qui certifie les définitions) et les questions que pose le métier. Chaque question devient une **question de référence** : un test que l'ontologie doit réussir. |
 | 2 Connexion | Indiquez où sont les fichiers de l'équipe : un **dépôt Git** (URL, branche facultative, jeton en lecture seule pour un dépôt privé, utilisé une fois et jamais conservé), un **dossier local**, ou des **fichiers téléversés** (archives zip, exports, classeurs). |
-| 3 Découverte | Cliquez sur **Lancer la découverte**. Keystone lit chaque fichier et montre ce qu'il a reconnu, par type. |
+| 3 Découverte | Cliquez sur **Lancer la découverte**. ONTOGEN lit chaque fichier et montre ce qu'il a reconnu, par type. |
 | 4 Inférence | Le brouillon d'ontologie : volumes, avancement de la certification, questions de référence, synthèse de gouvernance. |
 | 5 Ontologie | L'arborescence du domaine à gauche, le graphe interactif au centre, la page du concept sélectionné à droite. Cliquez sur un concept pour l'ouvrir, double-cliquez pour centrer le graphe dessus, survolez-le pour voir ses liens. |
 | 6 Modifier le modèle | Changez n'importe quelle valeur : élément par élément, ou le fichier entier (YAML). Voir la section 4. |
@@ -37,14 +37,14 @@ Le bouton **Claude** en haut de chaque page ouvre un panneau où Claude fait le 
 - **Vérifier la plateforme**, **Revue de sécurité**, **Structures maison** : la même chose sur le projet ouvert.
 - Ou demandez ce que vous voulez : *« Qui peut voir les noms des clients ? »*, *« Que déploie la CI ? »*, *« Découvre https://github.com/… »*. Chaque étape de Claude s'affiche dans le panneau (✓ une fois faite) ; les réponses citent les fichiers et les lignes. **Arrêter** interrompt, **+** commence une nouvelle conversation.
 
-Claude agit uniquement par les outils de Keystone : il n'a accès ni aux fichiers, ni au terminal, ni au web, et comme les autres agents il lit les métadonnées, jamais les données. Il tourne sur le serveur qui fait tourner Keystone, sous forme de Claude Code, avec l'abonnement Claude connecté sur ce serveur : installez-le (`npm i -g @anthropic-ai/claude-code`) et connectez-vous une fois avec `claude` (Pro ou Max). Keystone ne donne jamais de clé API à Claude Code : il retire toute clé de ce que reçoit Claude Code, et arrête l'exécution avant sa première requête si Claude Code en utiliserait encore une (par exemple un réglage `apiKeyHelper`). L'usage compte dans les limites de votre abonnement ; rien n'est facturé au jeton, sauf si vous avez activé l'usage supplémentaire payant dans les réglages de votre compte Claude. Le panneau est disponible quand l'application tourne sur votre machine ; `KEYSTONE_AGENT=off` le retire. Claude tourne sur Sonnet, qui consomme bien moins de votre abonnement qu'Opus ; `KEYSTONE_AGENT_MODEL=opus` le change. Quand la limite d'usage de l'abonnement est atteinte, la page le dit, avec l'heure de remise à zéro ; **Code seul** découvre en attendant.
+Claude agit uniquement par les outils de ONTOGEN : il n'a accès ni aux fichiers, ni au terminal, ni au web, et comme les autres agents il lit les métadonnées, jamais les données. Il tourne sur le serveur qui fait tourner ONTOGEN, sous forme de Claude Code, avec l'abonnement Claude connecté sur ce serveur : installez-le (`npm i -g @anthropic-ai/claude-code`) et connectez-vous une fois avec `claude` (Pro ou Max). ONTOGEN ne donne jamais de clé API à Claude Code : il retire toute clé de ce que reçoit Claude Code, et arrête l'exécution avant sa première requête si Claude Code en utiliserait encore une (par exemple un réglage `apiKeyHelper`). L'usage compte dans les limites de votre abonnement ; rien n'est facturé au jeton, sauf si vous avez activé l'usage supplémentaire payant dans les réglages de votre compte Claude. Le panneau est disponible quand l'application tourne sur votre machine ; `KEYSTONE_AGENT=off` le retire. Claude tourne sur Sonnet, qui consomme bien moins de votre abonnement qu'Opus ; `KEYSTONE_AGENT_MODEL=opus` le change. Quand la limite d'usage de l'abonnement est atteinte, la page le dit, avec l'heure de remise à zéro ; **Code seul** découvre en attendant.
 
 
 - **Accueil** : chaque domaine de l'entreprise sous forme de cercle, dimensionné selon les questions auxquelles il a répondu ces 30 derniers jours. Les domaines en brouillon ne sont pas encore publiés. À droite, la **couverture** : combien de questions avaient besoin de l'ontologie et combien l'ont utilisée, jour par jour, et les **principaux contributeurs** (les responsables dont les définitions répondent aux questions).
 - **Domaine** : le domaine au centre, entouré de ses concepts, métriques, vues de métriques, extraits de connaissance, agents, éléments certifiés et autres actifs. Cliquez sur une branche pour voir la liste. À droite : la description (cliquez sur **Modifier** pour l'écrire), les questions qui ont *consulté* ce domaine et celles qui l'ont *cité*, et la file de révision.
 - **Questions** : posez une question comme le ferait un agent, en français ou en anglais. La réponse indique son statut (ci-dessous), le SQL et ses sources.
-- **FAQ** : les questions que votre équipe pose sans cesse sur les données, avec la réponse de ceux qui savent, en français et/ou en anglais. **Ajouter une question**, la relier aux concepts et métriques concernés, l'enregistrer en brouillon ou la certifier. Les questions auxquelles Keystone n'a pas su répondre attendent à droite : **Répondre** à l'une d'elles la clôt. Depuis **Questions**, une question refusée propose **Y répondre dans la FAQ**. Les agents reçoivent les réponses de la FAQ avec les définitions, marquées certifiées ou brouillon.
-- **Architecture** : toute l'architecture en 3D, de bout en bout, comme les étages d'un bâtiment : **Plateforme** (CI/CD, calcul et VM, Kubernetes, réseau, sécurité et identité, services de données, supervision), **Couches de données** (bronze, argent, or), **BI et modèles sémantiques**, **Keystone** (découverte → catalogue → inférence → revue), **Ontologie** et **Utilisateurs** (agents Copilot via MCP, l'application web, SharePoint et Teams, sorties publiées). Les lignes montrent ce qui déploie, alimente, dépend de, protège ou est lié à quoi ; les points en mouvement en donnent le sens.
+- **FAQ** : les questions que votre équipe pose sans cesse sur les données, avec la réponse de ceux qui savent, en français et/ou en anglais. **Ajouter une question**, la relier aux concepts et métriques concernés, l'enregistrer en brouillon ou la certifier. Les questions auxquelles ONTOGEN n'a pas su répondre attendent à droite : **Répondre** à l'une d'elles la clôt. Depuis **Questions**, une question refusée propose **Y répondre dans la FAQ**. Les agents reçoivent les réponses de la FAQ avec les définitions, marquées certifiées ou brouillon.
+- **Architecture** : toute l'architecture en 3D, de bout en bout, comme les étages d'un bâtiment : **Plateforme** (CI/CD, calcul et VM, Kubernetes, réseau, sécurité et identité, services de données, supervision), **Couches de données** (bronze, argent, or), **BI et modèles sémantiques**, **ONTOGEN** (découverte → catalogue → inférence → revue), **Ontologie** et **Utilisateurs** (agents Copilot via MCP, l'application web, SharePoint et Teams, sorties publiées). Les lignes montrent ce qui déploie, alimente, dépend de, protège ou est lié à quoi ; les points en mouvement en donnent le sens.
   - Faites glisser pour tourner, clic droit pour déplacer, molette pour zoomer. Cliquez sur le nom d'un étage, ou tapez **1** à **6**, pour y aller ; **0** pour la vue d'ensemble.
   - Chaque nœud porte l'icône de sa technologie et de son service (icônes d'architecture Azure, AWS et Google Cloud, logos des outils data et IA). La liste **Technologies et services** à gauche les compte ; cliquez-en une pour éclairer tout ce qui l'utilise. **Icônes** les masque.
   - Cliquez sur un élément : le panneau de droite dit ce qu'il est et ses liens, et **Suivre** éclaire tout ce qui est en amont et en aval, d'un étage à l'autre (un pipeline vers les tables qu'il déploie, une table vers ses concepts, un concept vers les agents qui l'utilisent). **Ouvrir le concept**, **Ouvrir la mesure** ou **Suivre le lignage** mène à la page détaillée.
@@ -76,20 +76,20 @@ Claude agit uniquement par les outils de Keystone : il n'a accès ni aux fichier
 | brouillon | Réponse fondée sur une métrique pas encore certifiée : à vérifier d'abord. |
 | dérivé | Un simple dénombrement d'un concept (« combien de succursales »), à partir de sa clé d'identité. Ce n'est pas une métrique gouvernée : certifiez-en une si le mot doit avoir un sens plus précis (actif, ouvert…). |
 | conflit | Plusieurs définitions existent ; le responsable doit en choisir une dans **Révision**. |
-| non compilé | La métrique est définie en DAX ou dans un autre langage que Keystone n'a pas encore traduit en SQL. |
-| lacune | Rien de gouverné ne répond à la question. Keystone ne devine pas : la question est consignée pour le responsable du domaine. |
+| non compilé | La métrique est définie en DAX ou dans un autre langage que ONTOGEN n'a pas encore traduit en SQL. |
+| lacune | Rien de gouverné ne répond à la question. ONTOGEN ne devine pas : la question est consignée pour le responsable du domaine. |
 
-Keystone répond avec la **définition et le SQL**, pas avec le chiffre : il ne lit jamais vos données. Exécutez le SQL dans votre entrepôt (Databricks, Snowflake, SQL Server…), ou laissez un agent qui a accès à la base l'exécuter.
+ONTOGEN répond avec la **définition et le SQL**, pas avec le chiffre : il ne lit jamais vos données. Exécutez le SQL dans votre entrepôt (Databricks, Snowflake, SQL Server…), ou laissez un agent qui a accès à la base l'exécuter.
 
 ## 6. Poser des questions depuis GitHub Copilot dans VS Code
 
-Copilot comprend la question ; Keystone lui donne le sens gouverné.
+Copilot comprend la question ; ONTOGEN lui donne le sens gouverné.
 
 1. Ouvrez dans VS Code le dossier qui contient `keyOnt`. Le fichier `.vscode/mcp.json` déclare le serveur **keystone**.
 2. Ouvrez `.vscode/mcp.json` et cliquez sur **Start** au-dessus de `"keystone"`, ou faites **Ctrl+Maj+P** et lancez **MCP: List Servers** › **keystone** › **Start Server**.
 3. Faites confiance au serveur quand VS Code le demande. Indiquez ensuite l'ontologie à utiliser, relative à `keyOnt` : Entrée pour la démo (`examples/retail_lending.yaml`), ou le fichier d'un projet, par exemple `keystone-workspace/retail-lending/draft.yaml`.
 4. Ouvrez Copilot Chat (**Ctrl+Alt+I**), choisissez le mode **Agent**, et vérifiez dans le menu des outils que **keystone** est coché.
-5. Posez votre question, en français ou en anglais : *« Avec Keystone, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
+5. Posez votre question, en français ou en anglais : *« Avec ONTOGEN, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
 
 Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, pour la plateforme et ses accès `platform_overview`, `who_can_access`, `access_of` et `security_overview`, et pour la découverte `find_unrecognised_layouts`, `map_layout` et `describe_platform` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
 
@@ -101,7 +101,7 @@ Servez un projet de l'application (`keystone-workspace/<projet>/draft.yaml`) : s
 - *« Que peut faire la Data Factory ? »* : les rôles cloud de son identité managée, sur quel compte de stockage ou coffre de clés (`access_of`).
 - *« Fais une revue de sécurité »* : droits à privilèges, données personnelles sans masque, tables gold sans aucun droit, clusters sans mode de sécurité Unity Catalog (`security_overview`). Dans Copilot, `/keystone-security-review`.
 
-Chaque réponse cite le fichier et la ligne du droit. Keystone montre ce que le dépôt déclare : l'appartenance aux groupes et les droits donnés à la main dans une console n'y sont pas.
+Chaque réponse cite le fichier et la ligne du droit. ONTOGEN montre ce que le dépôt déclare : l'appartenance aux groupes et les droits donnés à la main dans une console n'y sont pas.
 
 ### Tout le parcours depuis Claude Code (ou Copilot)
 
@@ -116,7 +116,7 @@ Les outils derrière : `list_projects`, `open_project`, `add_git_project`, `add_
 
 Le fichier `.mcp.json` à la racine de `keyOnt` déclare le même serveur **keystone** pour Claude Code, sur l'espace de travail de l'application (`keystone-workspace` ; `KEYSTONE_WORKSPACE` pour un autre). Il ouvre le dernier projet découvert. Ouvrez Claude Code dans le dossier `keyOnt`, approuvez le serveur une fois (`/mcp` l'affiche), puis posez vos questions, ou lancez `/keystone-discover <URL Git>`, `/keystone-security-review`, `/keystone-check-platform <projet>` ou `/keystone-map-layouts <projet>` : ils suivent les mêmes instructions que ceux de Copilot (`.github/prompts/`).
 
-## 7. Ce que Keystone lit
+## 7. Ce que ONTOGEN lit
 
 - **dbt** : modèles, sources, tests, documentation, couche sémantique (métriques, entités).
 - **Code SQL** : DDL Synapse / SQL Server (T-SQL), Snowflake et Databricks, y compris commentaires, politiques de masquage et de sécurité au niveau des lignes, et le lignage des `CREATE TABLE … AS SELECT`. Les exports de catalogue en direct ajoutent le lignage des vues et des procédures stockées.
@@ -130,26 +130,26 @@ Le fichier `.mcp.json` à la racine de `keyOnt` déclare le même serveur **keys
 
 ### Vérifier la plateforme avec Copilot
 
-Dans Copilot Chat (mode **Agent**, serveur **keystone** démarré), lancez `/keystone-check-platform C:\data\mon-projet`. Copilot appelle `describe_platform` et rend compte, par catégorie, de ce que Keystone a trouvé : pipelines et ce qu'ils déploient, clusters et VM, sécurité (network policies, coffres de clés, pare-feux, identités), couches médaillon. Il signale ce qui semble manquer, comme un pipeline qui ne déploie rien de connu, ou un cluster sans network policy.
+Dans Copilot Chat (mode **Agent**, serveur **keystone** démarré), lancez `/keystone-check-platform C:\data\mon-projet`. Copilot appelle `describe_platform` et rend compte, par catégorie, de ce que ONTOGEN a trouvé : pipelines et ce qu'ils déploient, clusters et VM, sécurité (network policies, coffres de clés, pare-feux, identités), couches médaillon. Il signale ce qui semble manquer, comme un pipeline qui ne déploie rien de connu, ou un cluster sans network policy.
 
 ### Vos fichiers à structure maison : l'agent de découverte
 
-Chaque entreprise a aussi des fichiers à sa propre structure : configurations d'ingestion, matrices d'accès, dictionnaires aux en-têtes maison. La découverte liste les structures qu'elle ne reconnaît pas dans **Sources de connaissance** › **Fichiers à structure maison**. GitHub Copilot fait correspondre chacune une fois, puis Keystone lit tous les fichiers de cette structure par le code :
+Chaque entreprise a aussi des fichiers à sa propre structure : configurations d'ingestion, matrices d'accès, dictionnaires aux en-têtes maison. La découverte liste les structures qu'elle ne reconnaît pas dans **Sources de connaissance** › **Fichiers à structure maison**. GitHub Copilot fait correspondre chacune une fois, puis ONTOGEN lit tous les fichiers de cette structure par le code :
 
 1. Dans VS Code, ouvrez Copilot Chat en mode **Agent**, avec le serveur **keystone** démarré (section 6).
 2. Lancez la commande affichée dans l'application, par exemple `/keystone-map-layouts C:\data\mon-projet`.
-3. Copilot ne voit que les noms de champs et quelques exemples de valeurs raccourcis, jamais de fichiers entiers ni de code. Il décide ce que décrit chaque structure (lignage, accès, dictionnaire, schéma, journal de requêtes, ou à ignorer) et fait correspondre ses champs. Keystone teste chaque correspondance sur les vrais fichiers et ne l'enregistre que si elle lit quelque chose.
+3. Copilot ne voit que les noms de champs et quelques exemples de valeurs raccourcis, jamais de fichiers entiers ni de code. Il décide ce que décrit chaque structure (lignage, accès, dictionnaire, schéma, journal de requêtes, ou à ignorer) et fait correspondre ses champs. ONTOGEN teste chaque correspondance sur les vrais fichiers et ne l'enregistre que si elle lit quelque chose.
 4. Les correspondances sont enregistrées dans `keystone.layouts.yml` à la racine du projet : relisez-le, versionnez-le dans Git. Cliquez ensuite sur **Actualiser**.
 
 Ensuite, la découverte n'a plus besoin d'IA : les mêmes structures sont lues par le code à chaque exécution, quel que soit le volume de fichiers. Vous pouvez aussi écrire `keystone.layouts.yml` à la main.
 
 ## 8. L'afficher dans SharePoint ou Teams
 
-L'équipe métier ouvre SharePoint ou Teams et travaille dans Keystone depuis là. Les pages SharePoint sont en HTTPS : Keystone doit donc être joignable en **HTTPS**. En production, hébergé par l'informatique derrière la connexion de l'entreprise ; pour un test, par un tunnel depuis votre poste (ci-dessous).
+L'équipe métier ouvre SharePoint ou Teams et travaille dans ONTOGEN depuis là. Les pages SharePoint sont en HTTPS : ONTOGEN doit donc être joignable en **HTTPS**. En production, hébergé par l'informatique derrière la connexion de l'entreprise ; pour un test, par un tunnel depuis votre poste (ci-dessous).
 
 **Ouvrir sur un domaine ou une vue.** Ajoutez à l'adresse `?project=<projet>&lang=fr` (ou `en`) et une vue après `#` : `home`, `domain`, `ask`, `faq`, `health`, `insights`, `governance`, `lineage`, `sources`, `guide`. Exemple : `https://…/?project=retail-lending&lang=fr#faq`. Une page SharePoint par domaine est un bon début.
 
-**Essayez d'abord l'incorporation, sans SharePoint.** Application lancée, ouvrez `examples/sharepoint_embed_test.html` dans votre navigateur : Keystone dans une iframe, à la largeur d'une section pleine largeur SharePoint. Modifiez son `src` pour essayer un autre projet, une autre langue ou une autre vue.
+**Essayez d'abord l'incorporation, sans SharePoint.** Application lancée, ouvrez `examples/sharepoint_embed_test.html` dans votre navigateur : ONTOGEN dans une iframe, à la largeur d'une section pleine largeur SharePoint. Modifiez son `src` pour essayer un autre projet, une autre langue ou une autre vue.
 
 **Tester depuis votre poste (tunnel HTTPS dans VS Code)**
 
@@ -157,7 +157,7 @@ L'équipe métier ouvre SharePoint ou Teams et travaille dans Keystone depuis l�
 
 1. Lancez l'application (section 1).
 2. Dans VS Code, ouvrez l'onglet **Ports** (à côté de Terminal) › **Forward a Port** › `8765`. Connectez-vous avec GitHub ou Microsoft si demandé.
-3. Copiez la **Forwarded Address**, par exemple `https://abc123-8765.euw.devtunnels.ms`. Ouvrez-la une fois dans Edge et cliquez sur **Continue** sur l'avertissement du tunnel : Keystone doit s'afficher.
+3. Copiez la **Forwarded Address**, par exemple `https://abc123-8765.euw.devtunnels.ms`. Ouvrez-la une fois dans Edge et cliquez sur **Continue** sur l'avertissement du tunnel : ONTOGEN doit s'afficher.
 4. Gardez le tunnel **privé** : vous seul, connecté, pouvez l'ouvrir. Votre poste doit rester allumé avec l'application lancée.
 
 **SharePoint : composant Incorporer (Embed)**
@@ -171,16 +171,16 @@ En cas de problème :
 
 - *L'incorporation n'est pas autorisée* : le domaine n'est pas encore dans la Sécurité des champs HTML (étape 1), ou le changement n'a pas encore atteint le site.
 - *Une erreur de connexion ou de tunnel dans le cadre* : ouvrez une fois l'adresse du tunnel dans un onglet normal (étape 3 du tunnel), puis rechargez la page SharePoint.
-- *Les tunnels de développement ou la Sécurité des champs HTML sont bloqués par l'informatique* : utilisez un lien (ci-dessous), et demandez à l'informatique d'héberger Keystone.
+- *Les tunnels de développement ou la Sécurité des champs HTML sont bloqués par l'informatique* : utilisez un lien (ci-dessous), et demandez à l'informatique d'héberger ONTOGEN.
 
-**Sans administrateur : un lien.** Un composant **Bouton** ou **Liens rapides**, ou la navigation du site, vers la même adresse. Keystone s'ouvre dans un nouvel onglet.
+**Sans administrateur : un lien.** Un composant **Bouton** ou **Liens rapides**, ou la navigation du site, vers la même adresse. ONTOGEN s'ouvre dans un nouvel onglet.
 
 **Teams.** Dans un canal : **+** (Ajouter un onglet) › **SharePoint** › choisissez la page qui contient le composant Incorporer. Teams affiche la même page : aucun autre réglage.
 
-**Avant que l'équipe métier l'utilise :** le tunnel de test est pour vous ; vos collègues ne peuvent pas l'ouvrir. Le rendre **public** permettrait à toute personne ayant le lien de lire et de modifier l'ontologie, car Keystone n'a pas encore de connexion : le nom du **Réviseur** est saisi, pas vérifié. Pour une équipe, faites héberger Keystone par l'informatique derrière la connexion de l'entreprise (Microsoft Entra ID) : l'adresse devient permanente, et le réviseur est la personne connectée.
+**Avant que l'équipe métier l'utilise :** le tunnel de test est pour vous ; vos collègues ne peuvent pas l'ouvrir. Le rendre **public** permettrait à toute personne ayant le lien de lire et de modifier l'ontologie, car ONTOGEN n'a pas encore de connexion : le nom du **Réviseur** est saisi, pas vérifié. Pour une équipe, faites héberger ONTOGEN par l'informatique derrière la connexion de l'entreprise (Microsoft Entra ID) : l'adresse devient permanente, et le réviseur est la personne connectée.
 
 ## 9. Bon à savoir
 
 - L'ontologie d'un projet est le fichier `keystone-workspace/<projet>/draft.yaml` : lisible, et prêt à être versionné dans Git.
 - `keystone golden <fichier>` exécute les questions de référence et échoue si l'une d'elles ne passe pas : à utiliser en intégration continue avant de publier.
-- Keystone refuse plutôt que de deviner : une question à laquelle aucune définition gouvernée ne répond devient une lacune de connaissance, jamais un chiffre inventé.
+- ONTOGEN refuse plutôt que de deviner : une question à laquelle aucune définition gouvernée ne répond devient une lacune de connaissance, jamais un chiffre inventé.

@@ -1,4 +1,4 @@
-"""The agent of the web app: Claude Code run headless with Keystone's tools, streamed to the browser.
+"""The agent of the web app: Claude Code run headless with ONTOGEN's tools, streamed to the browser.
 A fake `claude` prints the same stream-json events, so no model is called."""
 import json
 import sys

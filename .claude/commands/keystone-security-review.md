@@ -6,4 +6,4 @@ Read `.github/prompts/keystone-security-review.prompt.md` (the same instructions
 
 The argument is: $ARGUMENTS
 
-The Keystone tools it names are those of the `keystone` MCP server (`mcp__keystone__<tool>`), declared in `.mcp.json`. If they are not available, say so and tell the user to approve the server (`/mcp`) and restart Claude Code; do not answer from the project files instead.
+The ONTOGEN tools it names are those of the `keystone` MCP server (`mcp__keystone__<tool>`), declared in `.mcp.json`. If they are not available, say so and tell the user to approve the server (`/mcp`) and restart Claude Code; do not answer from the project files instead.

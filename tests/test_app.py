@@ -22,7 +22,7 @@ def client(tmp_path):
 
 
 def test_page_and_static(client):
-    assert "Keystone" in client.get("/").text
+    assert "ONTOGEN" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
 
 

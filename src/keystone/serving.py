@@ -315,7 +315,7 @@ def answer(ont: Ontology, question: str, log_gap: bool = True) -> Answer:
     if not r.metrics:
         found = f"found concept {', '.join(r.concepts)}, but no metric" if r.concepts else "no matching concept"
         owner = ont.owner or "the domain owner"
-        base.message = (f"No governed definition matches this question ({found}). Keystone does not guess. "
+        base.message = (f"No governed definition matches this question ({found}). ONTOGEN does not guess. "
                         f"Logged as a knowledge gap for {owner}.")
         if log_gap:
             report_gap(ont, question, r.concepts, found)
@@ -327,7 +327,7 @@ def answer(ont: Ontology, question: str, log_gap: bool = True) -> Answer:
     if m.language != "sql" and m.status != Status.conflict:
         base.status = "uncompiled"
         base.message = (f"'{mid}' is defined in {m.language} and not compiled to SQL yet; "
-                        f"Keystone will not approximate it.")
+                        f"ONTOGEN will not approximate it.")
         return base
     if m.status == Status.conflict:
         base.status = "conflict"

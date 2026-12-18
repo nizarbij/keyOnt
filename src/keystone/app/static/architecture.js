@@ -1,4 +1,4 @@
-// Keystone architecture in 3D: the platform, the data layers, BI, how Keystone builds the ontology,
+// ONTOGEN architecture in 3D: the platform, the data layers, BI, how ONTOGEN builds the ontology,
 // the ontology and who uses it, as stacked levels. Orbit, zoom, fly to a level, click a node to trace
 // it end to end. The scene refreshes itself when discovery or a review changes the project.
 import * as THREE from "three";
@@ -552,7 +552,7 @@ export function mount(root, ctx) {
 
   function trace(id) {
     // Everything upstream and downstream of the node, across levels. A node also reaches what its
-    // whole level is linked to (Keystone reads the data level, pipelines deploy it, agents use the ontology).
+    // whole level is linked to (ONTOGEN reads the data level, pipelines deploy it, agents use the ontology).
     const nodes = new Set([id]), links = new Set();
     for (const out of [true, false]) {
       const queue = [id], seen = new Set([id]);

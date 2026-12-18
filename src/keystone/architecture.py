@@ -123,7 +123,7 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
              expression=(m.expr or "")[:300] or None, labels=m.label if isinstance(m.label, dict) else None)
 
     # --- consumers ------------------------------------------------------------------------------------
-    node("app:web", "Keystone web app", "consumers", "apps", "app")
+    node("app:web", "ONTOGEN web app", "consumers", "apps", "app")
     node("app:mcp", "MCP server", "consumers", "agents", "app", icon=("brand:modelcontextprotocol", "Model Context Protocol"))
     node("app:sharepoint", "SharePoint / Teams", "consumers", "apps", "app")
     link("level:ontology", "app:web", "serves")

@@ -1,4 +1,4 @@
-"""Regressions from running Keystone on public dbt projects (dbt-labs/jaffle-shop, cal-itp/data-infra)."""
+"""Regressions from running ONTOGEN on public dbt projects (dbt-labs/jaffle-shop, cal-itp/data-infra)."""
 import pytest
 
 from keystone import loader, review, serving

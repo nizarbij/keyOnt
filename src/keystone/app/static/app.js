@@ -1,4 +1,4 @@
-// Keystone web app. Plain JS, no build step. Every value from customer metadata goes through esc().
+// ONTOGEN web app. Plain JS, no build step. Every value from customer metadata goes through esc().
 "use strict";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -257,7 +257,7 @@ async function discoverView() {
     $("#d-log").replaceWith(agent.live.box);
     $("#d-stop").onclick = () => agent.live?.stop();
   }
-  // Claude runs the whole discovery: Keystone's readers, the house layouts, the platform, the accesses, a report.
+  // Claude runs the whole discovery: ONTOGEN's readers, the house layouts, the platform, the accesses, a report.
   const startClaude = async () => {
     const box = document.createElement("div");
     box.id = "d-log";
@@ -993,7 +993,7 @@ async function askView() {
   const ask = async () => {
     const question = $("#question").value.trim();
     if (!question) return;
-    if (claude) {  // Claude answers through Keystone's tools, and keeps the conversation of this project
+    if (claude) {  // Claude answers through ONTOGEN's tools, and keeps the conversation of this project
       $("#question").value = "";
       $("#ask").disabled = true;
       const box = $("#answer");
@@ -1646,7 +1646,7 @@ $("#connect-form").onsubmit = async (ev) => {
   }
 };
 
-// --- Claude: the discovery and question agent (Claude Code on the server, with Keystone's tools only) ---
+// --- Claude: the discovery and question agent (Claude Code on the server, with ONTOGEN's tools only) ---
 
 const agent = { status: null, sessions: {}, live: null };
 // Tools that change projects: the app reloads its project list and the page when they ran.

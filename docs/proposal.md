@@ -1,14 +1,14 @@
-# Keystone: a complete ontology platform for analytics
+# ONTOGEN: a complete ontology platform for analytics
 
 Dec 16, 2026 · @Niz Bij
 
 ## Executive summary
 
-Build Keystone as a plug-in. It connects read-only to an existing data project: its Git repositories, catalogs, data dictionaries and BI models. A discovery agent then generates the business ontology from that metadata, in Databricks’ own format (domains, Pages, Metric Views), and publishes the same model to Snowflake, Azure and AWS. Setup is one connection, not a modeling project; people only certify what the agent drafted.
+Build ONTOGEN as a plug-in. It connects read-only to an existing data project: its Git repositories, catalogs, data dictionaries and BI models. A discovery agent then generates the business ontology from that metadata, in Databricks’ own format (domains, Pages, Metric Views), and publishes the same model to Snowflake, Azure and AWS. Setup is one connection, not a modeling project; people only certify what the agent drafted.
 
 Databricks Ontology Manager (GA, 16 Dec 2026) is a strong context catalog for Genie agents. Its domains, pages, learned snippets and health metrics are the best feedback loop on the market. But it is still a governed knowledge base more than a formal ontology. Relationships, actions, OWL/RDF import-export and drift detection are roadmap items, and everything lives inside Unity Catalog.
 
-Keystone’s bet is **compile, don’t federate**:
+ONTOGEN’s bet is **compile, don’t federate**:
 
 - One source of truth in Git (YAML that maps cleanly to OWL, SHACL, SKOS and OSI).
 - Compilers emit Databricks Metric Views, Snowflake semantic views, Power BI models, dbt semantic models and OSI YAML from that source.
@@ -19,7 +19,7 @@ The target buyer is a regulated enterprise with a mixed stack (Synapse or Fabric
 
 ## Plug-and-play: the discovery agent
 
-Installing Keystone takes two credentials: a read-only service account on the data platform and a token on the Git host. The agent then turns the project’s existing metadata into a draft ontology, with every concept traced back to the files and tables it came from.
+Installing ONTOGEN takes two credentials: a read-only service account on the data platform and a token on the Git host. The agent then turns the project’s existing metadata into a draft ontology, with every concept traced back to the files and tables it came from.
 
 *Diagram: One connection in, a draft ontology out on every platform (Discovery agent · 4 kinds of input, 5 targets)*
 
@@ -53,11 +53,11 @@ Nothing is modeled by hand. The agent reuses what the project already contains, 
 | Snowflake | Snowflake Native App | Semantic views, object tags, comments |
 | Azure (Synapse, Fabric) | Azure Marketplace managed application | Purview glossary terms; Fabric IQ ontology items (Fabric IQ is still in preview) |
 | AWS | AWS Marketplace container | Glue Data Catalog descriptions; DataZone business glossary |
-| Any Git host | GitHub App or Azure DevOps extension | Keystone YAML and OSI files, as a pull request |
+| Any Git host | GitHub App or Azure DevOps extension | ONTOGEN YAML and OSI files, as a pull request |
 
 ### Two honest limits
 
-Databricks has not shipped ontology import yet: OWL, RDF, OKF and Ossie import is on its roadmap. Until then, Keystone writes through objects that already have APIs: domains, Pages, which Databricks says can be created through APIs or bulk-imported from glossaries, and Metric Views. When import ships, it becomes one more target.
+Databricks has not shipped ontology import yet: OWL, RDF, OKF and Ossie import is on its roadmap. Until then, ONTOGEN writes through objects that already have APIs: domains, Pages, which Databricks says can be created through APIs or bulk-imported from glossaries, and Metric Views. When import ships, it becomes one more target.
 
 Generation can be fully automatic, but certification should not be. Drafts publish as uncertified context that agents can already use. A domain owner then certifies each metric with one click, because a wrong metric definition would spread to every agent and dashboard.
 
@@ -65,7 +65,7 @@ Generation can be fully automatic, but certification should not be. Drafts publi
 
 Ontology Manager is the control plane for Unity Ontology inside Unity Catalog ([Databricks blog](https://www.databricks.com/blog/introducing-ontology-manager-control-plane-your-enterprise-ontology)). It is strongest on context capture and feedback, and weakest on formal semantics and operations.
 
-| Capability | Ontology Manager today | Keystone |
+| Capability | Ontology Manager today | ONTOGEN |
 | --- | --- | --- |
 | Domains and subdomains, Pages for definitions | GA, built by hand or drafted by Genie Code | Yes, as Git-versioned concept files |
 | Learned knowledge (Ontology Snippets) with OntoRank authority score | GA, linked to source asset and author | Yes, plus a promotion path into the typed model |
@@ -83,7 +83,7 @@ Ontology Manager is the control plane for Unity Ontology inside Unity Catalog ([
 | Drift detection against customer question sets | Roadmap | Golden-question CI from the first release |
 | Runs outside Databricks | Lightweight UI in Unity Catalog OSS | Platform-neutral by design |
 
-Two ideas are worth copying directly: measuring the gap between what an agent retrieves and what it cites, and estimating the monthly conversations each recommendation would affect. Keystone keeps both and adds what is missing underneath them: a typed model that a machine can validate.
+Two ideas are worth copying directly: measuring the gap between what an agent retrieves and what it cites, and estimating the monthly conversations each recommendation would affect. ONTOGEN keeps both and adds what is missing underneath them: a typed model that a machine can validate.
 
 ## Market landscape
 
@@ -96,19 +96,19 @@ Every major vendor now ships part of an ontology, and each one covers a differen
 | [Snowflake semantic views](https://atlan.com/know/snowflake/snowflake-semantic-views/) + [OSI](https://www.snowflake.com/en/blog/open-semantic-interchanges-specs-finalized/) | Tables, relationships, facts, dimensions, metrics; OSI is an open Apache 2 YAML spec | Metric governance and an open interchange standard | No kinetics, no formal class model, warehouse-bounded |
 | [Databricks Ontology Manager](https://www.databricks.com/blog/introducing-ontology-manager-control-plane-your-enterprise-ontology) | Domains, Pages, learned Snippets, Metric Views | Learning loop and health telemetry for agents | Formal model, actions and standards export still on the roadmap |
 
-The white space is a neutral layer that speaks all four dialects. OSI already gives an open target for metrics; OWL, SHACL and SKOS give open targets for concepts, constraints and vocabularies. Keystone sits above them and compiles down.
+The white space is a neutral layer that speaks all four dialects. OSI already gives an open target for metrics; OWL, SHACL and SKOS give open targets for concepts, constraints and vocabularies. ONTOGEN sits above them and compiles down.
 
 ## The proposal: eight layers that cover every aspect of an ontology
 
-Keystone splits a complete ontology into eight layers that are authored together and released together. Layers 1 to 4 are the semantic core that every vendor partly covers. Layers 5 to 8 are what turns it into an operating system for analytics and agents.
+ONTOGEN splits a complete ontology into eight layers that are authored together and released together. Layers 1 to 4 are the semantic core that every vendor partly covers. Layers 5 to 8 are what turns it into an operating system for analytics and agents.
 
-*Diagram: Eight layers from one Git source, compiled to every engine (Keystone layers · 8 layers, 1 source)*
+*Diagram: Eight layers from one Git source, compiled to every engine (ONTOGEN layers · 8 layers, 1 source)*
 
 Read it top to bottom: each layer refers only to the ones above it, so a metric can only use bound concepts, and an action can only touch entities the model defines.
 
 ## Ontology meta-model
 
-Keystone has twelve core constructs, and each one maps to an existing open standard, so nothing is locked in. The model is authored in YAML and validated against a JSON Schema. A compiler then turns it into each target format.
+ONTOGEN has twelve core constructs, and each one maps to an existing open standard, so nothing is locked in. The model is authored in YAML and validated against a JSON Schema. A compiler then turns it into each target format.
 
 | Construct | What it captures | Open standard it maps to | Banking example |
 | --- | --- | --- | --- |
@@ -129,9 +129,9 @@ A thirteenth artefact, the **golden question**, is the test unit: a business que
 
 ## Reference architecture
 
-Keystone does not move data. It reads metadata from the existing platforms, keeps the ontology in Git, and pushes compiled models back into the engines that already hold the data.
+ONTOGEN does not move data. It reads metadata from the existing platforms, keeps the ontology in Git, and pushes compiled models back into the engines that already hold the data.
 
-*Diagram: One Git source feeds every engine and every agent (Keystone reference architecture · sources to agents)*
+*Diagram: One Git source feeds every engine and every agent (ONTOGEN reference architecture · sources to agents)*
 
 The loop on the right is the learning engine: agent usage, unanswered questions and drift results flow back to the harvesters, which turn them into ranked proposals for curators.
 
@@ -162,7 +162,7 @@ The certification targets above are proposed starting points to tune with each d
 
 ## Agent interface
 
-Agents reach Keystone through one MCP server, so Genie, Copilot, Cortex, Claude or a custom agent all get the same governed answers. Each answer follows a fixed contract: the concepts and metric versions used, the compiled query, the bindings hit, citations, and a confidence flag.
+Agents reach ONTOGEN through one MCP server, so Genie, Copilot, Cortex, Claude or a custom agent all get the same governed answers. Each answer follows a fixed contract: the concepts and metric versions used, the compiled query, the bindings hit, citations, and a confidence flag.
 
 | MCP tool | What it does | Guardrail |
 | --- | --- | --- |
@@ -242,9 +242,9 @@ From this one file, an agent can answer the Q3 question with a certified metric,
 
 The MVP proves one claim in three months: pointed at a real project’s Git repository and Unity Catalog, the agent drafts an ontology that domain owners certify with few edits. Everything else waits until that gate is met.
 
-*Diagram: Plug-in MVP in 3 months, multi-platform in 6, operational in 12 (Keystone roadmap · 3 phases, 2 gates)*
+*Diagram: Plug-in MVP in 3 months, multi-platform in 6, operational in 12 (ONTOGEN roadmap · 3 phases, 2 gates)*
 
-Phase 1 deliberately skips actions and the learning loop. Those are where vendors are heading next, so Keystone’s early edge has to be portability and tested meaning.
+Phase 1 deliberately skips actions and the learning loop. Those are where vendors are heading next, so ONTOGEN’s early edge has to be portability and tested meaning.
 
 | Component | Proposed choice | Why |
 | --- | --- | --- |
@@ -259,7 +259,7 @@ Phase 1 deliberately skips actions and the learning loop. Those are where vendor
 
 ## Differentiation, risks and open questions
 
-Keystone wins on neutrality and rigor: it is the only design that is typed, tested and portable at the same time. Its biggest risk is that the platforms close their own gaps faster than an independent tool can win adoption.
+ONTOGEN wins on neutrality and rigor: it is the only design that is typed, tested and portable at the same time. Its biggest risk is that the platforms close their own gaps faster than an independent tool can win adoption.
 
 **Why it is different**
 
@@ -273,7 +273,7 @@ Keystone wins on neutrality and rigor: it is the only design that is typed, test
 
 | Risk | Mitigation |
 | --- | --- |
-| Databricks ships graph view, actions and OWL import in 2027 | Position Keystone as the cross-platform authoring layer that feeds Unity Ontology, not as a rival to it |
+| Databricks ships graph view, actions and OWL import in 2027 | Position ONTOGEN as the cross-platform authoring layer that feeds Unity Ontology, not as a rival to it |
 | Modeling effort scares business teams (cold start) | Harvest Power BI models, dbt projects and query logs first; the AI agent proposes a draft domain in days |
 | Compilers drift as vendor formats change | Target OSI first; keep each compiler small and contract-tested |
 | Agents still answer wrong despite the model | Golden-question gate before release; check\_answer at runtime |

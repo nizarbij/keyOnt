@@ -91,7 +91,7 @@ def build_server(ontology_path: str | Path | None = None, workspace: str | Path 
 
     def folder_of(folder: str) -> str:
         """A project name of the workspace, or a folder: the folder discovery reads."""
-        if ws is not None:  # a project name wins: its own folder holds Keystone's files, not the source
+        if ws is not None:  # a project name wins: its own folder holds ONTOGEN's files, not the source
             try:
                 return str(ws.source_dir(ws.get(folder)))
             except KeyError:
@@ -183,13 +183,13 @@ def build_server(ontology_path: str | Path | None = None, workspace: str | Path 
         cat = catalog()
         return security.platform_overview(cat, category) if cat else no_catalog
 
-    # --- discovery agent: teach Keystone the layouts of the company's own files ---------------------
+    # --- discovery agent: teach ONTOGEN the layouts of the company's own files ---------------------
 
     @server.tool()
     def find_unrecognised_layouts(folder: str, include_values: bool = True) -> dict[str, Any]:
         """`folder`: a project name of the workspace, or a folder. Run discovery on it (read-only, no AI) and list the file layouts no reader
         recognised: their field names, a few example values and the files sharing them, with the kinds
-        and Keystone fields they can be mapped onto. Set include_values false to see field names only."""
+        and ONTOGEN fields they can be mapped onto. Set include_values false to see field names only."""
         return discovery_agent.inspect(folder_of(folder), include_values)
 
     @server.tool()
@@ -205,7 +205,7 @@ def build_server(ontology_path: str | Path | None = None, workspace: str | Path 
     def map_layout(folder: str, signature: str, kind: str, fields: dict[str, str],
                    note: str | None = None) -> dict[str, Any]:
         """Map one unrecognised layout: kind (inventory, glossary, lineage, access, query_history, ignore)
-        and fields {keystone_field: field name in the file}. Keystone applies it to every file with that
+        and fields {keystone_field: field name in the file}. ONTOGEN applies it to every file with that
         layout, reports what it yields, and saves it to keystone.layouts.yml only if it yields something."""
         return discovery_agent.map_layout(folder_of(folder), signature, kind, fields, note, by="discovery agent (MCP)")
 

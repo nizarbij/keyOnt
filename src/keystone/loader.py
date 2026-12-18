@@ -1,4 +1,4 @@
-"""Load, validate and dump Keystone YAML."""
+"""Load, validate and dump ONTOGEN YAML."""
 from __future__ import annotations
 
 import re
@@ -9,7 +9,7 @@ import yaml
 
 from .models import Ontology
 
-HEADER = "# Keystone ontology. Drafted by `keystone discover`; review before certifying.\n"
+HEADER = "# ONTOGEN ontology. Drafted by `keystone discover`; review before certifying.\n"
 
 
 class _Loader(yaml.SafeLoader):

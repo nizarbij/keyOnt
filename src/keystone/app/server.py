@@ -1,4 +1,4 @@
-"""Keystone web app: connect a project, review the ontology, govern, trace lineage, ask, publish.
+"""ONTOGEN web app: connect a project, review the ontology, govern, trace lineage, ask, publish.
 
 A thin HTTP layer over the same functions as the CLI and the MCP server, so all three agree.
 Run: `keystone app` (http://127.0.0.1:8765). Needs `pip install "keystone-ontology[app]"`.
@@ -154,7 +154,7 @@ def _item(kind: str, item_id: str, obj: Any) -> dict[str, Any]:
 def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[Path] | None = None,
                allow_paths: bool = True) -> FastAPI:
     ws = Workspace(workspace, allow_roots, allow_paths)
-    app = FastAPI(title="Keystone", version="0.1.0")
+    app = FastAPI(title="ONTOGEN", version="0.1.0")
     app.state.workspace = ws
 
     @app.exception_handler(KeyError)
@@ -727,7 +727,7 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         return Response(buf.getvalue(), media_type="application/zip",
                         headers={"Content-Disposition": f'attachment; filename="{p.name}-{target}.zip"'})
 
-    # --- the agent: Claude Code on the server, with Keystone's tools ------------------------------
+    # --- the agent: Claude Code on the server, with ONTOGEN's tools ------------------------------
 
     def agent_allowed() -> bool:
         # The agent can clone repositories and read folders: same rule as plugging in a folder.
