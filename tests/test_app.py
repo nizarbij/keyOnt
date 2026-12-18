@@ -184,3 +184,22 @@ def test_lineage_search_and_graph(client):
     assert any(lv < 0 and i.startswith("table:") for i, lv in levels.items())  # the tables it is built from
     assert all(levels[e["from"]] < levels[e["to"]] for e in g["edges"])  # drawn left to right
     assert client.get("/api/projects/retail-lending/lineage/graph?asset=nothing").status_code == 404
+
+
+def test_layout_mappings_survive_a_new_clone(tmp_path, monkeypatch):
+    """The agent's keystone.layouts.yml is saved in the clone; pulling the repository again keeps it."""
+    import subprocess as sp
+
+    from keystone.app.workspace import Workspace
+    origin = tmp_path / "origin"
+    origin.mkdir()
+    (origin / "model.sql").write_text("CREATE TABLE sales.orders (order_id INT PRIMARY KEY);", encoding="utf-8")
+    for cmd in (["init", "-q"], ["add", "."], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "x"]):
+        sp.run(["git", *cmd], cwd=origin, check=True, capture_output=True)
+    ws = Workspace(tmp_path / "ws")
+    ws.new_project("p")
+    monkeypatch.setattr("keystone.app.workspace._GIT_URL", __import__("re").compile(r".*"))
+    ws.connect_git("p", origin.as_uri(), None, None, "test")
+    (ws.get("p").repo / "keystone.layouts.yml").write_text("layouts: {}\n# mapped by the agent\n", encoding="utf-8")
+    ws.connect_git("p", origin.as_uri(), None, None, "test")
+    assert "mapped by the agent" in (ws.get("p").repo / "keystone.layouts.yml").read_text(encoding="utf-8")

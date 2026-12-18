@@ -29,6 +29,17 @@ One project is one business domain (retail lending, payments, HR…). The left m
 
 ## 3. Every day
 
+### Claude, inside the app
+
+The **Claude** button at the top of every page opens a panel where Claude does the work in the app itself, without VS Code:
+
+- Paste a Git URL and click **Discover**: Claude plugs the repository in, runs discovery, maps the files in house layouts, runs discovery again, checks the platform and the accesses, and reports. The project appears in the app as it goes.
+- **Check the platform**, **Security review**, **Map house layouts**: the same on the open project.
+- Or ask anything: *"Who can see customer names?"*, *"What does the CI deploy?"*, *"Discover https://github.com/…"*. Each step Claude takes shows in the panel (✓ when done); answers cite the files and lines. **Stop** interrupts, **+** starts a new conversation.
+
+Claude works only through Keystone's tools: it has no access to files, the shell or the web, and like the other agents it reads metadata, never data. It runs on the server that runs Keystone, as Claude Code: install it there (`npm i -g @anthropic-ai/claude-code`) and sign in once with `claude`, or set `ANTHROPIC_API_KEY`, or configure Claude Code for Microsoft Foundry, Amazon Bedrock or Google Vertex. The panel is available when the app runs on your machine; set `KEYSTONE_AGENT=off` to remove it, `KEYSTONE_AGENT_MODEL` to choose the model. Each answer shows its duration and an estimated cost.
+
+
 - **Home**: every domain of the company as a circle, sized by the questions it answered in the last 30 days. Draft domains are not published yet. On the right, **Coverage**: how many questions needed the ontology and how many used it, day by day, and the **top contributors** (owners whose definitions answer questions).
 - **Domain**: the domain at the centre, with its concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets around it. Click a spoke to see the list. On the right: the description (click **Edit** to write it), questions that *retrieved* this domain versus those that *cited* it, and the review queue.
 - **Ask**: ask a question as an agent would, in English or French. The answer shows its status (below), the SQL, and its sources.

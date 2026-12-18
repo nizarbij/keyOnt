@@ -18,6 +18,9 @@ class ProjectConfig(BaseModel):
     owner: str | None = None
     description: str | None = None
     catalog: str | None = None
+    # The project's name when the folder's says nothing (the web app's clone in repo/, uploads in inputs/):
+    # it names the domain and the catalog of short table names instead of "repo".
+    name: str | None = None
     platform: str = "databricks"
     semantic_schema: str = "semantic"
     synonyms: dict[str, str] = {}
@@ -33,16 +36,17 @@ class ProjectConfig(BaseModel):
     link_by_name: Literal["auto", "always", "never"] = "auto"
 
     @classmethod
-    def load(cls, root: Path) -> ProjectConfig:
+    def load(cls, root: Path, name: str | None = None) -> ProjectConfig:
         config = None
-        for name in ("keystone.yml", "keystone.yaml"):
-            path = root / name
+        for file in ("keystone.yml", "keystone.yaml"):
+            path = root / file
             if path.exists():
                 data: dict[str, Any] = dict(load_yaml(path) or {})
                 config = cls.model_validate(data)
                 break
         if config is None:
             from ..naming import slug
-            config = cls(domain=slug(root.resolve().name))
+            config = cls(domain=slug(name or root.resolve().name))
+        config.name = config.name or name
         config.layouts = {**_layouts.load(root), **config.layouts}  # keystone.yml wins over the agent's file
         return config

@@ -91,8 +91,11 @@ def build_server(ontology_path: str | Path | None = None, workspace: str | Path 
 
     def folder_of(folder: str) -> str:
         """A project name of the workspace, or a folder: the folder discovery reads."""
-        if ws is not None and not Path(folder).expanduser().is_dir():
-            return str(ws.source_dir(ws.get(folder)))
+        if ws is not None:  # a project name wins: its own folder holds Keystone's files, not the source
+            try:
+                return str(ws.source_dir(ws.get(folder)))
+            except KeyError:
+                pass
         return folder
 
     def project_report(name: str) -> dict[str, Any]:

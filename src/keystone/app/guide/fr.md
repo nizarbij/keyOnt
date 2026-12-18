@@ -29,6 +29,17 @@ Un projet correspond à un domaine métier (prêts aux particuliers, paiements, 
 
 ## 3. Au quotidien
 
+### Claude, dans l'application
+
+Le bouton **Claude** en haut de chaque page ouvre un panneau où Claude fait le travail dans l'application même, sans VS Code :
+
+- Collez une URL Git et cliquez **Découvrir** : Claude branche le dépôt, lance la découverte, fait correspondre les fichiers à structure maison, relance la découverte, vérifie la plateforme et les accès, et rend compte. Le projet apparaît dans l'application au fur et à mesure.
+- **Vérifier la plateforme**, **Revue de sécurité**, **Structures maison** : la même chose sur le projet ouvert.
+- Ou demandez ce que vous voulez : *« Qui peut voir les noms des clients ? »*, *« Que déploie la CI ? »*, *« Découvre https://github.com/… »*. Chaque étape de Claude s'affiche dans le panneau (✓ une fois faite) ; les réponses citent les fichiers et les lignes. **Arrêter** interrompt, **+** commence une nouvelle conversation.
+
+Claude agit uniquement par les outils de Keystone : il n'a accès ni aux fichiers, ni au terminal, ni au web, et comme les autres agents il lit les métadonnées, jamais les données. Il tourne sur le serveur qui fait tourner Keystone, sous forme de Claude Code : installez-le sur ce serveur (`npm i -g @anthropic-ai/claude-code`) et connectez-vous une fois avec `claude`, ou définissez `ANTHROPIC_API_KEY`, ou configurez Claude Code pour Microsoft Foundry, Amazon Bedrock ou Google Vertex. Le panneau est disponible quand l'application tourne sur votre machine ; `KEYSTONE_AGENT=off` le retire, `KEYSTONE_AGENT_MODEL` choisit le modèle. Chaque réponse indique sa durée et un coût estimé.
+
+
 - **Accueil** : chaque domaine de l'entreprise sous forme de cercle, dimensionné selon les questions auxquelles il a répondu ces 30 derniers jours. Les domaines en brouillon ne sont pas encore publiés. À droite, la **couverture** : combien de questions avaient besoin de l'ontologie et combien l'ont utilisée, jour par jour, et les **principaux contributeurs** (les responsables dont les définitions répondent aux questions).
 - **Domaine** : le domaine au centre, entouré de ses concepts, métriques, vues de métriques, extraits de connaissance, agents, éléments certifiés et autres actifs. Cliquez sur une branche pour voir la liste. À droite : la description (cliquez sur **Modifier** pour l'écrire), les questions qui ont *consulté* ce domaine et celles qui l'ont *cité*, et la file de révision.
 - **Questions** : posez une question comme le ferait un agent, en français ou en anglais. La réponse indique son statut (ci-dessous), le SQL et ses sources.

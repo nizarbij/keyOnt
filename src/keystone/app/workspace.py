@@ -227,6 +227,8 @@ class Workspace:
         if branch and not re.fullmatch(r"[\w./-]+", branch):
             raise ValueError("invalid branch name")
         target = project.repo
+        # Layout mappings the discovery agent saved in the clone survive a new clone of the repository.
+        mapped = (target / "keystone.layouts.yml").read_text(encoding="utf-8") if (target / "keystone.layouts.yml").exists() else None
         if target.exists():
             shutil.rmtree(target, onerror=_force_remove)
         cmd = ["git"]
@@ -247,6 +249,8 @@ class Workspace:
         if done.returncode != 0:
             message = (done.stderr or done.stdout).strip().splitlines()
             raise ValueError(f"git clone failed: {message[-1] if message else done.returncode}".replace(token or "\0", "***"))
+        if mapped and not (target / "keystone.layouts.yml").exists():
+            (target / "keystone.layouts.yml").write_text(mapped, encoding="utf-8")
         meta = project.meta()
         meta.update(source=f"{url}" + (f" ({branch})" if branch else ""), source_kind="git", source_path=None,
                     git={"url": url, "branch": branch}, files=inventory(target))
@@ -296,7 +300,8 @@ class Workspace:
         project = self.get(name)
         target = self.source_dir(project)
         meta = project.meta()
-        config = ProjectConfig.load(target)
+        # The app's own folders (a clone, uploads) are named after their role: use the project's name.
+        config = ProjectConfig.load(target, project.name if target in (project.repo, project.inputs) else None)
         d = discover(target, config)
         result = infer(d, config)
         ont = result.ontology

@@ -1583,6 +1583,155 @@ $("#connect-form").onsubmit = async (ev) => {
   }
 };
 
+// --- the agent: Claude Code on the server, driving Keystone from the browser -------------------------
+
+const agent = { session: null, busy: false, ctrl: null, status: null };
+// Tools that change projects: the app reloads its project list and the page when they ran.
+const AGENT_CHANGES = new Set(["add_git_project", "add_folder_project", "run_discovery", "map_layout", "open_project"]);
+
+async function initAgent() {
+  try { agent.status = await api("/api/agent"); } catch (_) { return; }
+  if (!agent.status.enabled) return;
+  $("#agent-btn").hidden = false;
+  $("#agent-btn").onclick = () => toggleAgent();
+}
+
+function toggleAgent(open = $("#agent").hidden) {
+  if (open && !$("#agent").innerHTML) agentShell();
+  $("#agent").hidden = !open;
+  document.body.classList.toggle("agent-open", open);
+  if (open) $("#agent-msg")?.focus();
+}
+
+function agentShell() {
+  const s = agent.status || {};
+  $("#agent").innerHTML = `
+    <div class="agent-head"><div><b>${icon("sparkles")} ${esc(t("agentTitle"))}</b>
+      <div class="small muted" id="agent-status">${esc(s.available ? s.version || "Claude Code" : t("agentNotInstalled"))}</div></div>
+      <div class="row"><button class="btn" type="button" id="agent-new" title="${esc(t("agentNew"))}">${icon("plus")}</button>
+        <button class="btn" type="button" id="agent-close" aria-label="${esc(t("close"))}">${icon("x")}</button></div></div>
+    <div class="agent-actions">
+      <form id="agent-discover" class="agent-discover"><input name="url" type="url" required placeholder="https://github.com/owner/repository" aria-label="${esc(t("agentDiscoverPh"))}">
+        <button class="btn primary" type="submit">${icon("search")}${esc(t("agentDiscover"))}</button></form>
+      <div class="agent-chips">${["platform", "security", "layouts"].map((a) => `<button type="button" class="chip" data-action="${a}">${esc(t(`agentA_${a}`))}</button>`).join("")}</div>
+    </div>
+    <div class="agent-log" id="agent-log" aria-live="polite"><div class="agent-intro small muted">${esc(t("agentIntro"))}</div></div>
+    <form class="agent-input" id="agent-form"><textarea id="agent-msg" rows="2" placeholder="${esc(t("agentPh"))}"></textarea>
+      <button class="btn primary" id="agent-send" type="submit" aria-label="${esc(t("agentSend"))}">${icon("send")}</button>
+      <button class="btn" id="agent-stop" type="button" hidden>${esc(t("agentStop"))}</button></form>`;
+  $("#agent-close").onclick = () => toggleAgent(false);
+  $("#agent-new").onclick = () => { if (agent.busy) return; agent.session = null; $("#agent-log").innerHTML = `<div class="agent-intro small muted">${esc(t("agentIntro"))}</div>`; };
+  $("#agent-discover").onsubmit = (ev) => {
+    ev.preventDefault();
+    const url = new FormData(ev.target).get("url").trim();
+    agentSend({ action: "discover", argument: url }, `${t("agentDiscover")} ${url}`);
+    ev.target.reset();
+  };
+  $("#agent").querySelectorAll("[data-action]").forEach((b) => {
+    b.onclick = () => agentSend({ action: b.dataset.action, argument: state.project || "" }, t(`agentA_${b.dataset.action}`));
+  });
+  $("#agent-form").onsubmit = (ev) => { ev.preventDefault(); const m = $("#agent-msg").value.trim(); if (m) { $("#agent-msg").value = ""; agentSend({ message: m }, m); } };
+  $("#agent-msg").onkeydown = (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $("#agent-form").requestSubmit(); } };
+  $("#agent-stop").onclick = () => agent.ctrl?.abort();
+}
+
+function agentAppend(cls, html) {
+  const log = $("#agent-log");
+  log.querySelector(".agent-intro")?.remove();
+  const d = document.createElement("div");
+  d.className = cls;
+  d.innerHTML = html;
+  log.append(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+function agentText(md) {
+  const html = markdown(md);
+  const d = agentAppend("agent-msg-a", html);
+  // links into this app open here, not in a new tab
+  d.querySelectorAll("a[href]").forEach((a) => { if (a.href.startsWith(location.origin)) a.removeAttribute("target"); });
+}
+
+const toolLabel = (name) => (t(`agentT_${name}`) === `agentT_${name}` ? name.replace(/_/g, " ") : t(`agentT_${name}`));
+const toolArgs = (input) => Object.values(input || {}).filter((v) => typeof v === "string").join(" · ").slice(0, 90);
+
+async function agentSend(body, shown) {
+  if (agent.busy) return;
+  toggleAgent(true);
+  if (!agent.status?.available) { agentAppend("agent-err", esc(t("agentNotInstalled"))); return; }
+  agentAppend("agent-msg-u", esc(shown));
+  agent.busy = true;
+  agent.ctrl = new AbortController();
+  $("#agent-send").disabled = true;
+  $("#agent-stop").hidden = false;
+  const working = agentAppend("agent-working small muted", `<span class="spinner-dot"></span>${esc(t("agentWorking"))}`);
+  const steps = new Map();
+  let changed = false, project = null, buffer = "";
+  const handle = (e) => {
+    if (e.type === "start") {
+      agent.session = e.session_id;
+      $("#agent-status").textContent = `Claude Code · ${e.model || ""}`;
+      if (e.keystone !== "connected") agentAppend("agent-err", esc(t("agentNoKeystone")));
+    } else if (e.type === "text") agentText(e.text);
+    else if (e.type === "tool") {
+      steps.set(e.id, { name: e.name, el: agentAppend("agent-step", `<span class="spinner-dot"></span><b>${esc(toolLabel(e.name))}</b> <span class="muted">${esc(toolArgs(e.input))}</span>`) });
+      if (e.input?.project) project = e.input.project;
+    } else if (e.type === "tool_result") {
+      const s = steps.get(e.id);
+      if (!s) return;
+      s.el.classList.add(e.is_error ? "err" : "ok");
+      s.el.querySelector(".spinner-dot")?.replaceWith(Object.assign(document.createElement("span"), { className: "agent-tick", textContent: e.is_error ? "✕" : "✓" }));
+      s.el.title = e.summary || "";
+      if (!e.is_error && AGENT_CHANGES.has(s.name)) {
+        changed = true;
+        try { project = JSON.parse(e.summary).project || project; } catch (_) { /* summary is not JSON */ }
+      }
+    } else if (e.type === "done") {
+      agent.session = e.session_id || agent.session;
+      if (e.is_error && e.result) agentAppend("agent-err", esc(e.result));
+      const meta = [t("agentSteps", { n: steps.size }), e.duration_ms ? `${Math.round(e.duration_ms / 1000)} s` : "",
+                    e.cost_usd != null ? `≈ $${e.cost_usd.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+      agentAppend("agent-meta small muted", esc(meta));
+    } else if (e.type === "error") agentAppend("agent-err", esc(e.message));
+  };
+  try {
+    const res = await fetch("/api/agent/run", { method: "POST", headers: { "Content-Type": "application/json" }, signal: agent.ctrl.signal,
+      body: JSON.stringify({ ...body, project: state.project, session_id: agent.session, lang: state.lang }) });
+    if (!res.ok) {
+      let detail = res.statusText;
+      try { detail = (await res.json()).detail || detail; } catch (_) { /* not JSON */ }
+      throw new Error(detail);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let cut;
+      while ((cut = buffer.indexOf("\n\n")) >= 0) {
+        const chunk = buffer.slice(0, cut);
+        buffer = buffer.slice(cut + 2);
+        if (chunk.startsWith("data: ")) handle(JSON.parse(chunk.slice(6)));
+      }
+    }
+  } catch (e) {
+    agentAppend("agent-err", esc(e.name === "AbortError" ? t("agentStopped") : e.message));
+  } finally {
+    working.remove();
+    agent.busy = false;
+    $("#agent-send").disabled = false;
+    $("#agent-stop").hidden = true;
+    if (changed) {  // what the agent did is in the workspace: show it
+      await loadProjects(project || state.project);
+      if (project && project !== state.project) state.project = project;
+      localStorage.setItem("ks.project", state.project || "");
+      render();
+    }
+  }
+}
+
 // --- start ---------------------------------------------------------------------------------------
 
 $("#nav").onclick = (ev) => { const b = ev.target.closest("button"); if (b) go(b.dataset.view, { metric: null }); };
@@ -1598,6 +1747,7 @@ $("#reviewer").onchange = () => localStorage.setItem("ks.reviewer", $("#reviewer
 (async () => {
   try { $("#icons").innerHTML = await (await fetch("/static/vendor/icons.svg")).text(); } catch (_) { /* icons are decorative */ }
   try { state.config = await api("/api/config"); } catch (_) { /* defaults */ }
+  initAgent();
   const hash = location.hash.slice(1);
   applyStaticText();
   await loadProjects();

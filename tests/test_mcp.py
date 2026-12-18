@@ -59,3 +59,17 @@ def test_mcp_workspace_journey(tmp_path):
     assert described["concept"] == "Customer" or "Customer" in json.dumps(described)
     assert layouts["folder"] == str(SAMPLE.resolve())  # a project name stands for its source folder
     assert again["discovered_at"] and Workspace(tmp_path / "ws").get("retail-lending").meta()["audit"][-1]["by"] == "discovery agent (MCP)"
+
+
+def test_a_project_name_wins_over_a_folder_of_that_name(tmp_path, monkeypatch):
+    """The in-app agent runs inside the workspace, where a project's own folder (Keystone's files) has the
+    project's name: discovery tools must read the project's source, not that folder."""
+    from keystone.app.workspace import Workspace
+    from keystone.mcp.server import build_server
+
+    from .conftest import SAMPLE
+    Workspace(tmp_path / "ws").create("Retail Lending", source=str(SAMPLE))
+    monkeypatch.chdir(tmp_path / "ws")  # "retail-lending" is now also a folder here
+    server = build_server(workspace=tmp_path / "ws")
+    out = _text(asyncio.run(server.call_tool("find_unrecognised_layouts", {"folder": "retail-lending"})))
+    assert out["folder"] == str(SAMPLE.resolve())

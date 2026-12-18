@@ -9,6 +9,7 @@ A reader that fails on one file is logged and skipped; it never stops discovery.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -86,11 +87,12 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
         tests = len(cat.of_kind(AssetKind.test))
         log(f"dbt: {n} models, {tests} tests, {len(cat.edges_of(EdgeKind.derives_from))} lineage links")
 
-    files, n = _safe(log, "SQL DDL", lambda: read_ddl(root, cat, config.catalog, exclude), (0, 0))
+    default_db = config.catalog or (re.sub(r"\W+", "_", config.name.lower()) if config.name else None)
+    files, n = _safe(log, "SQL DDL", lambda: read_ddl(root, cat, default_db, exclude), (0, 0))
     if files:
         log(f"SQL DDL: {files} files, {n} tables")
 
-    found, n, q = _safe(log, "Snowflake", lambda: read_snowflake(root, cat, config.catalog, exclude), (0, 0, 0))
+    found, n, q = _safe(log, "Snowflake", lambda: read_snowflake(root, cat, default_db, exclude), (0, 0, 0))
     if found:
         log(f"Snowflake semantic models and views: {found}, {n} metrics, {q} verified questions")
 

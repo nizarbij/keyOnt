@@ -6,6 +6,8 @@ Run: `keystone app` (http://127.0.0.1:8765). Needs `pip install "keystone-ontolo
 from __future__ import annotations
 
 import io
+import json
+import os
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
@@ -13,7 +15,7 @@ from collections import Counter
 from typing import Any
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -22,6 +24,7 @@ from ..catalog import AssetKind, EdgeKind
 from ..compilers import databricks, lineage
 from ..models import Status
 from ..semantic import dimensions, metric_view_name
+from . import agent
 from .workspace import NotDiscovered, Project, Workspace
 
 STATIC = Path(__file__).parent / "static"
@@ -127,6 +130,15 @@ class Description(BaseModel):
 LAYER_ORDER = {"gold": 0, "silver": 1, "bronze": 2}
 OTHER_ASSETS = (AssetKind.table, AssetKind.dashboard, AssetKind.semantic_model, AssetKind.measure, AssetKind.term,
                 AssetKind.policy, AssetKind.question)
+
+
+class AgentTurn(BaseModel):
+    message: str = ""
+    action: str | None = None      # discover, platform, security, layouts
+    argument: str | None = None    # the Git URL or folder, for discover
+    project: str | None = None
+    session_id: str | None = None
+    lang: str = "en"
 
 
 class SourceEdit(BaseModel):
@@ -713,6 +725,34 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
                     zf.writestr(path, content)
         return Response(buf.getvalue(), media_type="application/zip",
                         headers={"Content-Disposition": f'attachment; filename="{p.name}-{target}.zip"'})
+
+    # --- the agent: Claude Code on the server, with Keystone's tools ------------------------------
+
+    def agent_allowed() -> bool:
+        # The agent can clone repositories and read folders: same rule as plugging in a folder.
+        return ws.allow_paths and os.environ.get("KEYSTONE_AGENT", "on").lower() not in ("off", "0", "false")
+
+    @app.get("/api/agent")
+    def agent_status() -> dict[str, Any]:
+        return {"enabled": agent_allowed(), "available": bool(agent.executable()), "version": agent.version(),
+                "actions": list(agent.ACTIONS)}
+
+    @app.post("/api/agent/run")
+    def agent_run(body: AgentTurn, request: Request) -> StreamingResponse:
+        if not agent_allowed():
+            raise PermissionError("the agent is off on this server (it runs only when the app is local, or KEYSTONE_AGENT is off)")
+        if body.action and body.action not in agent.ACTIONS:
+            raise ValueError(f"unknown action {body.action}")
+        message = agent.instructions(body.action, body.argument or "") if body.action else body.message.strip()
+        if not message:
+            raise ValueError("say what the agent should do")
+        app_url = str(request.base_url).rstrip("/")
+
+        def stream():
+            for event in agent.run(ws.root, message, app_url, body.project or None, body.session_id, body.lang):
+                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+        return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     # --- the page -----------------------------------------------------------------------------
 
