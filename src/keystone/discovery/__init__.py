@@ -19,6 +19,7 @@ from .dbt import read_dbt
 from .ddl import read_ddl
 from .dictionary import read_access, read_glossary, read_inventory, read_lineage_mapping
 from .metric_views import read_metric_views
+from .platform import read_platform
 from .powerbi import read_powerbi
 from .query_history import read_query_rows
 from .snowflake import read_snowflake
@@ -99,7 +100,16 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
         rels = sum(1 for e in cat.edges_of(EdgeKind.references) for ev in e.evidence if "Power BI" in (ev.detail or ""))
         log(f"Power BI: {len(cat.of_kind(AssetKind.semantic_model))} model(s), {n} measures, {rels} relationships")
 
-    _business_files(root, cat, config, exclude, log, out.unrecognised)
+    counts, platform_files = _safe(log, "platform", lambda: read_platform(root, cat, exclude), ({}, set()))
+    if counts:
+        cats: dict[str, int] = {}
+        for a in cat.of_kind(AssetKind.platform):
+            cats[a.properties["category"]] = cats.get(a.properties["category"], 0) + 1
+        log(f"Platform: {sum(counts.values())} items from {len(platform_files)} files ("
+            + ", ".join(f"{k} {v}" for k, v in counts.most_common()) + "); by category: "
+            + ", ".join(f"{k} {v}" for k, v in sorted(cats.items(), key=lambda kv: -kv[1])))
+
+    _business_files(root, cat, config, exclude, log, out.unrecognised, platform_files)
 
     docs = [(p, p.relative_to(root).as_posix()) for p in _files(root, DOCUMENTS, exclude)
             if is_document(p) and _visible(p.relative_to(root)) and p.stat().st_size <= 5_000_000
@@ -144,7 +154,8 @@ def _extract_of(rs: RecordSet, tables_of: dict[str, set[str]]) -> str | None:
 
 
 def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tuple[str, ...],
-                    log: Callable[[str], None], unrecognised: dict[str, dict[str, Any]] | None = None) -> None:
+                    log: Callable[[str], None], unrecognised: dict[str, dict[str, Any]] | None = None,
+                    platform_files: set[str] = frozenset()) -> None:
     """CSV, TSV, Excel, JSON, JSON Lines and YAML: inventories, lineage mappings, glossaries, query logs."""
     found: dict[str, list[tuple[str, RecordSet]]] = {}
     unknown: list[tuple[str, RecordSet]] = []
@@ -155,7 +166,7 @@ def _business_files(root: Path, cat: Catalog, config: ProjectConfig, exclude: tu
     for path in _files(root, TABULAR, exclude):
         rel = path.relative_to(root)
         # Hidden folders hold tooling (.github workflows, .vscode), not business metadata.
-        if path.name in _SKIP_FILES or any(p.endswith(_SKIP_DIRS) or p.startswith(".") for p in rel.parts[:-1]):
+        if path.name in _SKIP_FILES or rel.as_posix() in platform_files or any(p.endswith(_SKIP_DIRS) or p.startswith(".") for p in rel.parts[:-1]):
             continue
         if path.stat().st_size > _MAX_BYTES:
             log(f"! {rel.as_posix()}: larger than {_MAX_BYTES // 1_000_000} MB, skipped")

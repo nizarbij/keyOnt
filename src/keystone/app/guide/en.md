@@ -33,6 +33,11 @@ One project is one business domain (retail lending, payments, HR…). The left m
 - **Domain**: the domain at the centre, with its concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets around it. Click a spoke to see the list. On the right: the description (click **Edit** to write it), questions that *retrieved* this domain versus those that *cited* it, and the review queue.
 - **Ask**: ask a question as an agent would, in English or French. The answer shows its status (below), the SQL, and its sources.
 - **FAQ**: the questions your team keeps asking about the data, with answers written by people who know, in English and/or French. **Add a question**, link it to the concepts and metrics it concerns, save it as a draft or certify it. Questions Keystone could not answer wait on the right: **Answer** one and it is closed. From **Ask**, a refused question has an **Answer it in the FAQ** button. Agents get FAQ answers with the definitions, marked certified or draft.
+- **Architecture**: the whole architecture in 3D, end to end, as the floors of a building: **Platform** (CI/CD, compute and VMs, Kubernetes, network, security and identity, data services, observability), **Data layers** (bronze, silver, gold), **BI and semantic models**, **Keystone** (discovery → catalog → inference → review), **Ontology** and **Consumers** (Copilot agents through MCP, the web app, SharePoint and Teams, published outputs). Lines show what deploys, feeds, depends on, secures or is bound to what; moving dots show the direction.
+  - Drag to turn, right-drag to move, scroll to zoom. Click a floor's name, or press **1** to **6**, to fly to it; **0** for the overview.
+  - Click anything: the panel on the right shows what it is and its connections, and **Trace** lights up everything upstream and downstream of it, across floors (a pipeline to the tables it deploys, a table to its concepts, a concept to the agents that use it). **Open the concept**, **Open the metric** or **Trace lineage** leads to the detailed page.
+  - **/** finds a table, concept, pipeline or resource by name. The switches on the left hide or show a floor.
+  - The view is **live**: it checks every 10 seconds and redraws itself after a discovery or a review. Add `&node=<id>` to the link to open it on one item, for example `?project=retail-lending&node=concept:Customer#architecture`.
 - **Health**: which concepts and metrics agents look up, and which they actually cite.
 - **Insights**: what to fix next, ranked by the number of questions it would help.
 - **Governance**: coverage figures (owners, definitions, personal data, tests) and findings.
@@ -74,7 +79,7 @@ Copilot understands the question; Keystone gives it the governed meaning.
 4. Open Copilot Chat (**Ctrl+Alt+I**), choose **Agent** mode, and in the tools menu make sure **keystone** is ticked.
 5. Ask, in English or French: *"Using Keystone, what is the 30-day delinquency rate by product?"*. Allow the tool the first time.
 
-Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, and for discovery `find_unrecognised_layouts` and `map_layout` (section 7). Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
+Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, and for discovery `find_unrecognised_layouts`, `map_layout` and `describe_platform` (section 7). Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
 
 ## 7. What Keystone reads
 
@@ -85,6 +90,11 @@ Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get
 - **Business files**: Excel, CSV, JSON, JSON Lines and YAML: glossaries and data dictionaries, column inventories, lineage sheets, query logs. Column headers can be in English or French.
 - **Documents**: Markdown, text and Word files. Passages that name a concept or a metric become its **knowledge snippets**, with file and line.
 - **Access rights (RBAC)**: role or group, table / schema / column, privilege. Each role becomes an access policy in **Governance**.
+- **The platform**: CI/CD pipelines (GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Cloud Build) with their triggers, environments, the tools they run and the files they deploy; infrastructure as code (Terraform, Bicep, ARM templates) with the dependencies between resources; Kubernetes manifests (workloads, services, ingresses, network policies, RBAC) and Helm charts; Dockerfiles and Docker Compose; data pipelines (Data Factory, Synapse, Fabric) and Databricks jobs. Each item gets a category: CI/CD, compute, Kubernetes, network, security, data services, observability. Only names, types and links are kept: passwords, connection strings and secret values are never read.
+
+### Check the platform with Copilot
+
+In Copilot Chat (**Agent** mode, **keystone** server started), run `/keystone-check-platform C:\data\my-project`. Copilot calls `describe_platform` and reports, per category, what Keystone found: pipelines and what they deploy, clusters and VMs, security (network policies, key vaults, firewalls, identities), the medallion layers. It lists what looks missing, such as a pipeline that deploys nothing Keystone knows, or a cluster without a network policy.
 
 ### Your own file layouts: the discovery agent
 

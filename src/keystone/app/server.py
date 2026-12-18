@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from .. import compilers, editing, governance, review, serving, usage
+from .. import architecture, compilers, editing, governance, review, serving, usage
 from ..catalog import AssetKind, EdgeKind
 from ..compilers import databricks, lineage
 from ..models import Status
@@ -286,6 +286,13 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
                 "edges": [{"from": r.from_, "to": r.to, "verb": r.verb, "cardinality": r.cardinality,
                            "status": r.status.value, "inferred": bool(r.confidence and r.confidence < 0.5)}
                           for r in ont.relationships]}
+
+    @app.get("/api/projects/{name}/architecture")
+    def architecture_view(name: str) -> dict[str, Any]:
+        """The architecture in levels, platform to consumers, for the 3D view."""
+        p = project(name)
+        return architecture.build(p.catalog(), p.ontology(), usage.load(p.draft),
+                                  [*sorted(compilers.targets()), "lineage"], p.meta().get("discovered_at"))
 
     # --- review ----------------------------------------------------------------------------
 

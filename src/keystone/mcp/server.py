@@ -94,6 +94,15 @@ def build_server(ontology_path: str | Path):
         return discovery_agent.inspect(folder, include_values)
 
     @server.tool()
+    def describe_platform(folder: str) -> dict[str, Any]:
+        """The platform of a project folder, read by code (read-only): CI/CD pipelines (GitHub Actions,
+        Azure DevOps, GitLab, Jenkins, Cloud Build) with their triggers and tools, infrastructure as code
+        (Terraform, Bicep, ARM), Kubernetes objects and Helm charts, containers, and data pipelines (Data
+        Factory, Synapse, Fabric, Databricks jobs). Each item has a category (cicd, compute, kubernetes,
+        network, security, data, observability) and what it depends on, deploys or secures."""
+        return discovery_agent.platform(folder)
+
+    @server.tool()
     def map_layout(folder: str, signature: str, kind: str, fields: dict[str, str],
                    note: str | None = None) -> dict[str, Any]:
         """Map one unrecognised layout: kind (inventory, glossary, lineage, access, query_history, ignore)

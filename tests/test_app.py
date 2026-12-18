@@ -162,3 +162,13 @@ def test_git_plugin_validates_and_clones(tmp_path):
     r = c.post("/api/projects/repo/plugin/git", json={"url": "https://invalid.invalid/none.git", "token": "s3cret"})
     assert r.status_code == 400 and "git clone failed" in r.json()["detail"] and "s3cret" not in r.json()["detail"]
     subprocess.run(["git", "--version"], check=True, capture_output=True)
+
+
+def test_architecture_view(client):
+    a = client.get("/api/projects/retail-lending/architecture").json()
+    assert [lv["id"] for lv in a["levels"]][-3:] == ["keystone", "ontology", "consumers"]
+    nodes = {n["id"] for n in a["nodes"]}
+    assert "concept:Customer" in nodes and "ks:discovery" in nodes
+    assert all(l["from"] in nodes or l["from"].startswith("level:") for l in a["links"])
+    assert a["version"] and client.get("/static/architecture.js").status_code == 200
+    assert client.get("/static/vendor/three/three.module.min.js").status_code == 200

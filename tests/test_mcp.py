@@ -22,7 +22,7 @@ def test_mcp_tools(tmp_path):
     async def run():
         names = {t.name for t in await server.list_tools()}
         assert {"answer", "resolve_term", "describe", "traverse", "get_metric", "compile_query",
-                "report_gap"} <= names
+                "report_gap", "describe_platform"} <= names
         a = await server.call_tool("answer", {"question": "What is the 30+ day delinquency rate on mortgages?"})
         return a, await server.call_tool("answer", {"question": "What is the churn rate?"})
 

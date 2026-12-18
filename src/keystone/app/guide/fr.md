@@ -33,6 +33,11 @@ Un projet correspond à un domaine métier (prêts aux particuliers, paiements, 
 - **Domaine** : le domaine au centre, entouré de ses concepts, métriques, vues de métriques, extraits de connaissance, agents, éléments certifiés et autres actifs. Cliquez sur une branche pour voir la liste. À droite : la description (cliquez sur **Modifier** pour l'écrire), les questions qui ont *consulté* ce domaine et celles qui l'ont *cité*, et la file de révision.
 - **Questions** : posez une question comme le ferait un agent, en français ou en anglais. La réponse indique son statut (ci-dessous), le SQL et ses sources.
 - **FAQ** : les questions que votre équipe pose sans cesse sur les données, avec la réponse de ceux qui savent, en français et/ou en anglais. **Ajouter une question**, la relier aux concepts et métriques concernés, l'enregistrer en brouillon ou la certifier. Les questions auxquelles Keystone n'a pas su répondre attendent à droite : **Répondre** à l'une d'elles la clôt. Depuis **Questions**, une question refusée propose **Y répondre dans la FAQ**. Les agents reçoivent les réponses de la FAQ avec les définitions, marquées certifiées ou brouillon.
+- **Architecture** : toute l'architecture en 3D, de bout en bout, comme les étages d'un bâtiment : **Plateforme** (CI/CD, calcul et VM, Kubernetes, réseau, sécurité et identité, services de données, supervision), **Couches de données** (bronze, argent, or), **BI et modèles sémantiques**, **Keystone** (découverte → catalogue → inférence → revue), **Ontologie** et **Utilisateurs** (agents Copilot via MCP, l'application web, SharePoint et Teams, sorties publiées). Les lignes montrent ce qui déploie, alimente, dépend de, protège ou est lié à quoi ; les points en mouvement en donnent le sens.
+  - Faites glisser pour tourner, clic droit pour déplacer, molette pour zoomer. Cliquez sur le nom d'un étage, ou tapez **1** à **6**, pour y aller ; **0** pour la vue d'ensemble.
+  - Cliquez sur un élément : le panneau de droite dit ce qu'il est et ses liens, et **Suivre** éclaire tout ce qui est en amont et en aval, d'un étage à l'autre (un pipeline vers les tables qu'il déploie, une table vers ses concepts, un concept vers les agents qui l'utilisent). **Ouvrir le concept**, **Ouvrir la mesure** ou **Suivre le lignage** mène à la page détaillée.
+  - **/** cherche une table, un concept, un pipeline ou une ressource par son nom. Les interrupteurs à gauche masquent ou affichent un étage.
+  - La vue est **en direct** : elle vérifie toutes les 10 secondes et se redessine après une découverte ou une revue. Ajoutez `&node=<id>` au lien pour l'ouvrir sur un élément, par exemple `?project=retail-lending&node=concept:Customer#architecture`.
 - **Santé** : les concepts et métriques que les agents consultent, et ceux qu'ils citent vraiment.
 - **Recommandations** : ce qu'il faut corriger ensuite, classé selon le nombre de questions concernées.
 - **Gouvernance** : indicateurs de couverture (responsables, définitions, données personnelles, tests) et constats.
@@ -74,7 +79,7 @@ Copilot comprend la question ; Keystone lui donne le sens gouverné.
 4. Ouvrez Copilot Chat (**Ctrl+Alt+I**), choisissez le mode **Agent**, et vérifiez dans le menu des outils que **keystone** est coché.
 5. Posez votre question, en français ou en anglais : *« Avec Keystone, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
 
-Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, et pour la découverte `find_unrecognised_layouts` et `map_layout` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
+Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, et pour la découverte `find_unrecognised_layouts`, `map_layout` et `describe_platform` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
 
 ## 7. Ce que Keystone lit
 
@@ -85,6 +90,11 @@ Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`,
 - **Fichiers métier** : Excel, CSV, JSON, JSON Lines et YAML : glossaires et dictionnaires de données, inventaires de colonnes, tableaux de lignage, journaux de requêtes. Les en-têtes de colonnes peuvent être en français ou en anglais.
 - **Documents** : fichiers Markdown, texte et Word. Les passages qui nomment un concept ou une métrique deviennent ses **extraits de connaissance**, avec fichier et ligne.
 - **Droits d'accès (RBAC)** : rôle ou groupe, table / schéma / colonne, privilège. Chaque rôle devient une politique d'accès dans **Gouvernance**.
+- **La plateforme** : pipelines CI/CD (GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Cloud Build) avec leurs déclencheurs, environnements, les outils qu'ils lancent et les fichiers qu'ils déploient ; infrastructure as code (Terraform, Bicep, modèles ARM) avec les dépendances entre ressources ; manifestes Kubernetes (charges de travail, services, ingress, network policies, RBAC) et charts Helm ; Dockerfiles et Docker Compose ; pipelines de données (Data Factory, Synapse, Fabric) et jobs Databricks. Chaque élément reçoit une catégorie : CI/CD, calcul, Kubernetes, réseau, sécurité, services de données, supervision. Seuls les noms, types et liens sont gardés : mots de passe, chaînes de connexion et valeurs secrètes ne sont jamais lus.
+
+### Vérifier la plateforme avec Copilot
+
+Dans Copilot Chat (mode **Agent**, serveur **keystone** démarré), lancez `/keystone-check-platform C:\data\mon-projet`. Copilot appelle `describe_platform` et rend compte, par catégorie, de ce que Keystone a trouvé : pipelines et ce qu'ils déploient, clusters et VM, sécurité (network policies, coffres de clés, pare-feux, identités), couches médaillon. Il signale ce qui semble manquer, comme un pipeline qui ne déploie rien de connu, ou un cluster sans network policy.
 
 ### Vos fichiers à structure maison : l'agent de découverte
 

@@ -17,6 +17,7 @@ from typing import Any
 
 from .discovery import Discovery, discover
 from .discovery import layouts as L
+from .discovery import platform as _platform
 from .discovery.dictionary import read_access, read_glossary, read_inventory, read_lineage_mapping
 from .discovery.query_history import read_query_rows
 
@@ -42,10 +43,31 @@ def inspect(folder: str | Path, include_values: bool = True) -> dict[str, Any]:
     d = discover(root)
     _CACHE[str(root)] = d
     return {"folder": str(root), "discovery_log": d.log, "unrecognised": report(d, include_values),
+            "platform": _platform.summary(d.catalog),
             "saved_layouts": {sig: l.model_dump(exclude_none=True) for sig, l in d.config.layouts.items()},
             "kinds": L.guide(),
             "how": "For each unrecognised layout, choose its kind and map Keystone fields to the layout's own "
-                   "field names with map_layout. Use kind 'ignore' for technical configuration."}
+                   "field names with map_layout. Use kind 'ignore' for technical configuration. 'platform' lists the CI/CD "
+                   "pipelines, infrastructure, Kubernetes and containers Keystone read itself: check it covers the "
+                   "project's platform and report what is missing."}
+
+
+def platform(folder: str | Path) -> dict[str, Any]:
+    """The platform read from a project: every CI/CD pipeline, cloud resource, Kubernetes object and
+    container, with its category, technology, file, and what it depends on, deploys or secures."""
+    root = _folder(folder)
+    d = _CACHE.get(str(root)) or discover(root)
+    _CACHE[str(root)] = d
+    from .catalog import AssetKind
+    cat = d.catalog
+    items = []
+    for a in cat.of_kind(AssetKind.platform):
+        links = {}
+        for e in cat.edges_from(a.id):
+            if e.dst in cat.assets:
+                links.setdefault(e.kind.value, []).append(cat.assets[e.dst].name)
+        items.append({"id": a.id, "name": a.name, **a.properties, **links})
+    return {"folder": str(root), **_platform.summary(cat), "items": items}
 
 
 def _trial(d: Discovery, sig: str, layout: L.Layout) -> dict[str, Any]:

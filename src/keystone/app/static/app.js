@@ -82,7 +82,7 @@ const statusColor = () => {
 // The journey of the prototype: from the business need to a published, certified ontology.
 const BUILD = [["needs", "target"], ["plugin", "plug"], ["discover", "search"], ["infer", "sparkles"],
   ["ontology", "network"], ["editor", "file-code"], ["review", "list-checks"], ["publish", "send"]];
-const USE = [["domain", "network"], ["ask", "message-circle"], ["faq", "book-open"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
+const USE = [["domain", "network"], ["architecture", "layers"], ["ask", "message-circle"], ["faq", "book-open"], ["health", "activity"], ["insights", "lightbulb"], ["governance", "shield-check"],
   ["lineage", "git-branch"], ["sources", "database"], ["activity", "history"]];
 const STAGE_OF = { needs: "needs", plugin: "plugin", discover: "discover", infer: "infer", ontology: "infer", editor: "infer", review: "review", publish: "publish" };
 
@@ -114,6 +114,7 @@ function go(view, opts = {}) {
 }
 
 async function render() {
+  if (state.cleanup) { state.cleanup(); state.cleanup = null; }  // a view that runs a loop (the 3D architecture) stops it
   $("#view").onclick = null;  // views attach their own handlers; never let one leak into the next
   if (!state.project && !NO_PROJECT.has(state.view)) return renderEmpty();
   $("#view").innerHTML = `<p class="muted spinner">${esc(t("loading"))}</p>`;
@@ -794,6 +795,30 @@ async function lineageView() {
   if (state.lineageAsset) trace();
 }
 
+// --- architecture in 3D --------------------------------------------------------------------------
+
+async function architectureView() {
+  const toggle = (id, key, on = true) => `<label class="a3-tog"><input type="checkbox" id="${id}" ${on ? "checked" : ""}><span>${esc(t(key))}</span></label>`;
+  $("#view").innerHTML = head(t("nav_architecture"), t("a3Help"), `<span class="a3-live off"><i></i><span>${esc(t("loading"))}</span></span>`) + `
+    <div class="a3">
+      <div class="a3-stage"></div>
+      <nav class="a3-levels" aria-label="${esc(t("a3Levels"))}"></nav>
+      <div class="a3-tools">
+        <div class="a3-search">${icon("search")}<input id="a3-search" placeholder="${esc(t("a3Search"))}" autocomplete="off"><div class="a3-results" hidden></div></div>
+        ${toggle("a3-trace", "a3Trace")}${toggle("a3-flows", "a3Flows")}${toggle("a3-labels", "a3Labels")}${toggle("a3-rotate", "a3Rotate", false)}
+        <button class="btn" type="button" id="a3-home" title="0">${icon("crosshair")}${esc(t("a3Overview"))}</button>
+        <button class="btn" type="button" id="a3-full" title="${esc(t("a3Fullscreen"))}" aria-label="${esc(t("a3Fullscreen"))}">${icon("maximize")}</button>
+      </div>
+      <aside class="a3-drawer" hidden></aside>
+      <div class="a3-tip" hidden></div>
+      <div class="a3-foot"><div class="a3-legend"></div><div class="a3-hint">${esc(t("a3Hint"))}</div></div>
+    </div>`;
+  const { mount } = await import("/static/architecture.js");
+  const dispose = mount($("#view"), { t, esc, api, P, go, state, toast });
+  state.cleanup = dispose;
+  await dispose.ready;
+}
+
 // --- ask -----------------------------------------------------------------------------------------
 
 async function askView() {
@@ -1423,7 +1448,7 @@ function faqForm(f) {
 }
 
 const NO_PROJECT = new Set(["home", "guide"]);
-const VIEWS = { faq: faqView, home: homeView, domain: domainView, sources: sourcesView, guide: guideView, needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView,
+const VIEWS = { faq: faqView, home: homeView, domain: domainView, sources: sourcesView, guide: guideView, needs, plugin, discover: discoverView, infer, overview: infer, ontology, editor: editorView, review: reviewView, health, insights, governance: governanceView, lineage: lineageView, architecture: architectureView,
                 ask: askView, publish: publishView, activity: activityView };
 
 // --- connect -------------------------------------------------------------------------------------

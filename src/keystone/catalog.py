@@ -12,6 +12,7 @@ Asset ids are typed and fully qualified:
   dashboard:lending_kpis
   test:lending.gold.dim_client.client_golden_id.unique
   term:Customer
+  platform:k8s/deployment/frontend
 """
 from __future__ import annotations
 
@@ -38,6 +39,7 @@ class AssetKind(str, Enum):
     policy = "policy"
     question = "question"  # a verified business question (Snowflake verified query, saved query)
     document = "document"  # a passage of a business document (Markdown, text, Word): knowledge snippet
+    platform = "platform"  # CI/CD pipeline, cloud resource, Kubernetes object, container (properties.category)
 
 
 class EdgeKind(str, Enum):
@@ -48,7 +50,9 @@ class EdgeKind(str, Enum):
     uses = "uses"                  # measure / dashboard / semantic_model -> column, table, measure
     joins_with = "joins_with"      # observed in query history, column -> column
     describes = "describes"        # glossary term -> table or column
-    secures = "secures"            # access policy (row-level security role, masking) -> table or column
+    secures = "secures"            # access policy (row-level security role, masking, network policy) -> what it protects
+    depends_on = "depends_on"      # platform: resource -> resource it references, service -> workload
+    deploys = "deploys"            # platform: CI/CD pipeline -> what the files it names define
 
 
 LINEAGE_EDGES = (EdgeKind.derives_from, EdgeKind.uses)
