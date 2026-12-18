@@ -32,3 +32,30 @@ def test_mcp_tools(tmp_path):
     assert ok["metric"] == "delinquency_rate_30" and ok["status"] == "certified"
     assert gap["status"] == "gap"
     assert "churn" in path.read_text(encoding="utf-8")
+
+
+def test_mcp_workspace_journey(tmp_path):
+    """The agent runs the whole journey on the web app's workspace: plug in, discover, open, ask."""
+    from keystone.app.workspace import Workspace
+    from keystone.mcp.server import build_server
+
+    from .conftest import SAMPLE
+    server = build_server(workspace=tmp_path / "ws")
+
+    async def run():
+        names = {t.name for t in await server.list_tools()}
+        assert {"list_projects", "open_project", "add_git_project", "add_folder_project", "run_discovery"} <= names
+        empty = _text(await server.call_tool("list_projects", {}))
+        added = _text(await server.call_tool("add_folder_project", {"path": str(SAMPLE), "name": "Retail Lending"}))
+        described = _text(await server.call_tool("describe", {"concept": "Customer"}))
+        layouts = _text(await server.call_tool("find_unrecognised_layouts", {"folder": "retail-lending"}))
+        again = _text(await server.call_tool("run_discovery", {}))
+        return empty, added, described, layouts, again
+
+    empty, added, described, layouts, again = asyncio.run(run())
+    assert empty == {"open": None, "projects": []}
+    assert added["project"] == "retail-lending" and added["counts"]["concepts"] == 5
+    assert added["app"]["architecture"].endswith("/?project=retail-lending#architecture")
+    assert described["concept"] == "Customer" or "Customer" in json.dumps(described)
+    assert layouts["folder"] == str(SAMPLE.resolve())  # a project name stands for its source folder
+    assert again["discovered_at"] and Workspace(tmp_path / "ws").get("retail-lending").meta()["audit"][-1]["by"] == "discovery agent (MCP)"

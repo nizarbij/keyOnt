@@ -352,12 +352,18 @@ function drawTree() {
   const names = Object.keys(groups).sort((a, b) => (a === "") - (b === "") || a.localeCompare(b));
   const leaf = (c) => `<div class="leaf ${c.name === state.selected && !state.metric ? "sel" : ""}" data-c="${esc(c.name)}"><i class="dot ${esc(c.status)}"></i>${esc(L(c.label, c.name))}</div>`;
   const metrics = ont.metrics.filter((m) => (!status || m.status === status) && (!q || m.id.includes(q) || L(m.label, m.id).toLowerCase().includes(q)));
-  $("#tree").innerHTML = `<details open><summary>${icon("database")} ${esc(ont.domain)}<span class="cnt">${ont.concepts.length}</span></summary>
-    ${names.length === 1 && names[0] === "" ? groups[""].map(leaf).join("") : names.map((n) => `<details ${names.length <= 6 || groups[n].some((c) => c.name === state.selected) || q ? "open" : ""}>
+  // The tree is redrawn on every selection: keep the folders the user opened or closed, and the scroll.
+  const tree = $("#tree");
+  const was = new Map([...tree.querySelectorAll("details[data-key]")].map((d) => [d.dataset.key, d.open]));
+  const scroll = tree.scrollTop;
+  const open = (key, byDefault) => ((was.has(key) && !q ? was.get(key) : byDefault) ? "open" : "");
+  tree.innerHTML = `<details data-key="domain" ${open("domain", true)}><summary>${icon("database")} ${esc(ont.domain)}<span class="cnt">${ont.concepts.length}</span></summary>
+    ${names.length === 1 && names[0] === "" ? groups[""].map(leaf).join("") : names.map((n) => `<details data-key="sub:${esc(n)}" ${open(`sub:${n}`, names.length <= 6 || groups[n].some((c) => c.name === state.selected) || q)}>
       <summary>${icon("folder")} ${esc(n || t("unassignedSub"))}<span class="cnt">${groups[n].length}</span></summary>${groups[n].map(leaf).join("")}</details>`).join("")}
     </details>
-    ${metrics.length ? `<details ${q ? "open" : ""}><summary>${icon("sigma")} ${esc(t("metrics"))}<span class="cnt">${metrics.length}</span></summary>
+    ${metrics.length ? `<details data-key="metrics" ${open("metrics", q || !!state.metric) || (state.metric ? "open" : "")}><summary>${icon("sigma")} ${esc(t("metrics"))}<span class="cnt">${metrics.length}</span></summary>
       ${metrics.map((m) => `<div class="leaf ${m.id === state.metric ? "sel" : ""}" data-m="${esc(m.id)}"><i class="dot ${esc(m.status)}"></i>${esc(L(m.label, m.id))}</div>`).join("")}</details>` : ""}`;
+  tree.scrollTop = scroll;
   $("#tree").onclick = (ev) => {
     const el = ev.target.closest(".leaf");
     if (el?.dataset.c) openConcept(el.dataset.c, true);

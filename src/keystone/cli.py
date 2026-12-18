@@ -203,7 +203,10 @@ def cmd_serve(a: argparse.Namespace) -> int:
     except ImportError:
         _out('The MCP server needs the optional dependency: pip install "keystone-ontology[mcp]"')
         return 1
-    serve(a.file, a.transport)
+    if not a.file and not a.workspace:
+        _out("Give an ontology file, or --workspace keystone-workspace to work on the web app's projects")
+        return 1
+    serve(a.file, a.transport, a.workspace)
     return 0
 
 
@@ -333,8 +336,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--log-gap", action="store_true", help="record an unanswered question in the file")
     s.set_defaults(fn=cmd_ask)
 
-    s = sub.add_parser("serve", help="run the MCP server for agents on an ontology file")
-    s.add_argument("file")
+    s = sub.add_parser("serve", help="run the MCP server for agents on an ontology file, or on the app's workspace")
+    s.add_argument("file", nargs="?")
+    s.add_argument("--workspace", help="the web app's workspace: the agent can add projects from Git, discover, ask")
     s.add_argument("--transport", default="stdio", choices=["stdio", "sse", "streamable-http"])
     s.set_defaults(fn=cmd_serve)
 

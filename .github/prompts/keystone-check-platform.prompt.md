@@ -34,5 +34,5 @@ The project folder is the one given after the command. If none was given, ask fo
 5. For detailed access questions, point to `/keystone-security-review`. Remind the user that the **Architecture** view of the app draws all of this in 3D, live, and that
    **Knowledge sources > Refresh** runs discovery again.
 
-Do not read the project's files yourself, and never ask for or repeat secret values: Keystone keeps only
+Do not read the project's files yourself (the folder can also be a project name of the workspace), and never ask for or repeat secret values: Keystone keeps only
 names, types and links.

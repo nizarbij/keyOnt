@@ -1,11 +1,15 @@
 """MCP server: any agent (Genie, Copilot, Cortex, Claude, custom) answers from one ontology.
 
-Run: `keystone serve examples/retail_lending.yaml` (stdio), or add it to an MCP client config.
+Run: `keystone serve examples/retail_lending.yaml` (stdio) for one ontology, or
+`keystone serve --workspace keystone-workspace` for the web app's projects: the agent then also adds
+projects from a Git URL or a folder, runs discovery and asks questions, and every result shows in the app.
 Requires the optional dependency: pip install "keystone-ontology[mcp]". Works with the MCP
 Python SDK 2.x (MCPServer) and 1.x (FastMCP).
 """
 from __future__ import annotations
 
+import os
+import re
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -21,6 +25,19 @@ INSTRUCTIONS = (
     "what, use platform_overview, who_can_access, access_of and security_overview, and cite their evidence "
     "(file:line). They show what the repository declares; access granted by hand in a console is not in it."
 )
+WORKSPACE_INSTRUCTIONS = (
+    " This server works on the web app's projects. Start with list_projects; open_project chooses the project "
+    "the other tools answer from. add_git_project or add_folder_project plugs in a new source and runs discovery; "
+    "run_discovery runs it again. Give the user the app links each of these returns."
+)
+APP_URL = os.environ.get("KEYSTONE_APP_URL", "http://127.0.0.1:8765").rstrip("/")
+
+
+def links(project: str) -> dict[str, str]:
+    """Where the web app shows a project (start it with `keystone app` if the page does not open)."""
+    base = f"{APP_URL}/?project={project}"
+    return {"domain": f"{base}#domain", "architecture": f"{base}#architecture", "sources": f"{base}#sources",
+            "review": f"{base}#review"}
 
 
 def _server_class():
@@ -32,43 +49,72 @@ def _server_class():
         return FastMCP
 
 
-def build_server(ontology_path: str | Path):
-    path = Path(ontology_path)
-    loaded = {"mtime": None, "ont": None}
+def build_server(ontology_path: str | Path | None = None, workspace: str | Path | None = None):
+    """One ontology file, or a web app workspace (`workspace`) whose projects the agent can create,
+    discover and open. Both read the files as they are on disk, so the app and the agent agree."""
+    ws = None
+    if workspace is not None:
+        from ..app.workspace import Workspace
+        ws = Workspace(workspace)
+    state: dict[str, Any] = {"path": Path(ontology_path) if ontology_path else None, "project": None}
+    if ws is not None and state["path"] is None:
+        done = [p for p in ws.projects() if p.get("discovered_at")]
+        if done:  # start on the project discovered last
+            latest = max(done, key=lambda p: p["discovered_at"])
+            state.update(project=latest["name"], path=ws.get(latest["name"]).draft)
+    cache: dict[str, tuple[float, Any]] = {}
+
+    def _load(file: Path, load):
+        mtime = file.stat().st_mtime
+        hit = cache.get(str(file))
+        if hit is None or hit[0] != mtime:
+            cache[str(file)] = (mtime, load(file))
+        return cache[str(file)][1]
+
+    def ontology_file() -> Path:
+        if state["path"] is None or not state["path"].exists():
+            raise ValueError("No project is open: call list_projects, then open_project, or add_git_project "
+                             "to plug in a repository.")
+        return state["path"]
 
     def current():
         """The ontology as it is now on disk: decisions made in the web app reach agents at once."""
-        mtime = path.stat().st_mtime
-        if loaded["mtime"] != mtime:
-            loaded.update(mtime=mtime, ont=loader.load(path))
-        return loaded["ont"]
-
-    catalog_path = path.parent / "catalog.json"
-    cat_loaded = {"mtime": None, "cat": None}
+        return _load(ontology_file(), loader.load)
 
     def catalog() -> Catalog | None:
         """The metadata graph next to the ontology (a web app project): platform and accesses."""
-        if not catalog_path.exists():
-            return None
-        mtime = catalog_path.stat().st_mtime
-        if cat_loaded["mtime"] != mtime:
-            cat_loaded.update(mtime=mtime, cat=Catalog.load(catalog_path))
-        return cat_loaded["cat"]
+        file = ontology_file().parent / "catalog.json"
+        return _load(file, Catalog.load) if file.exists() else None
 
-    no_catalog = {"found": False, "answer": f"No catalog.json next to {path.name}: serve a web app project's draft.yaml "
-                                            "(keystone-workspace/<project>/draft.yaml) to ask about the platform and accesses."}
+    no_catalog = {"found": False, "answer": "No catalog.json next to the ontology: open a project of the web app "
+                                            "(keystone serve --workspace) to ask about the platform and accesses."}
 
-    current()  # fail at startup, not on the first question, if the file is invalid
-    server = _server_class()(name="keystone", instructions=INSTRUCTIONS)
+    def folder_of(folder: str) -> str:
+        """A project name of the workspace, or a folder: the folder discovery reads."""
+        if ws is not None and not Path(folder).expanduser().is_dir():
+            return str(ws.source_dir(ws.get(folder)))
+        return folder
+
+    def project_report(name: str) -> dict[str, Any]:
+        p = ws.get(name)
+        meta = p.meta()
+        return {"project": p.name, "source": meta.get("source"), "discovered_at": meta.get("discovered_at"),
+                "counts": meta.get("counts", {}), "discovery_log": meta.get("log", []),
+                "findings": (meta.get("findings") or [])[:15],
+                "unrecognised_layouts": len(meta.get("unrecognised") or []), "app": links(p.name)}
+
+    if state["path"] is not None:
+        current()  # fail at startup, not on the first question, if the file is invalid
+    server = _server_class()(name="keystone", instructions=INSTRUCTIONS + (WORKSPACE_INSTRUCTIONS if ws else ""))
 
     @server.tool()
     def answer(question: str) -> dict[str, Any]:
         """Answer a business question from governed definitions: metric, status, SQL, sources.
         Unanswerable questions are logged as knowledge gaps instead of guessed."""
         result = serving.answer(current(), question)
-        usage.record(path, result, "mcp")  # shows in the web app's Health view
+        usage.record(ontology_file(), result, "mcp")  # shows in the web app's Health view
         if result.status == "gap":
-            loader.save(current(), path, header="")
+            loader.save(current(), ontology_file(), header="")
         return asdict(result)
 
     @server.tool()
@@ -138,19 +184,19 @@ def build_server(ontology_path: str | Path):
 
     @server.tool()
     def find_unrecognised_layouts(folder: str, include_values: bool = True) -> dict[str, Any]:
-        """Run discovery on a project folder (read-only, no AI) and list the file layouts no reader
+        """`folder`: a project name of the workspace, or a folder. Run discovery on it (read-only, no AI) and list the file layouts no reader
         recognised: their field names, a few example values and the files sharing them, with the kinds
         and Keystone fields they can be mapped onto. Set include_values false to see field names only."""
-        return discovery_agent.inspect(folder, include_values)
+        return discovery_agent.inspect(folder_of(folder), include_values)
 
     @server.tool()
     def describe_platform(folder: str) -> dict[str, Any]:
-        """The platform of a project folder, read by code (read-only): CI/CD pipelines (GitHub Actions,
+        """The platform of a project (its name in the workspace, or a folder), read by code (read-only): CI/CD pipelines (GitHub Actions,
         Azure DevOps, GitLab, Jenkins, Cloud Build) with their triggers and tools, infrastructure as code
         (Terraform, Bicep, ARM), Kubernetes objects and Helm charts, containers, and data pipelines (Data
         Factory, Synapse, Fabric, Databricks jobs). Each item has a category (cicd, compute, kubernetes,
         network, security, data, observability) and what it depends on, deploys or secures."""
-        return discovery_agent.platform(folder)
+        return discovery_agent.platform(folder_of(folder))
 
     @server.tool()
     def map_layout(folder: str, signature: str, kind: str, fields: dict[str, str],
@@ -158,17 +204,67 @@ def build_server(ontology_path: str | Path):
         """Map one unrecognised layout: kind (inventory, glossary, lineage, access, query_history, ignore)
         and fields {keystone_field: field name in the file}. Keystone applies it to every file with that
         layout, reports what it yields, and saves it to keystone.layouts.yml only if it yields something."""
-        return discovery_agent.map_layout(folder, signature, kind, fields, note, by="discovery agent (MCP)")
+        return discovery_agent.map_layout(folder_of(folder), signature, kind, fields, note, by="discovery agent (MCP)")
 
     @server.tool()
     def report_gap(question: str, reason: str) -> dict[str, Any]:
         """Log a question the ontology could not answer, for the domain owner's queue."""
         gap = serving.report_gap(current(), question, [], reason)
-        loader.save(current(), path, header="")
+        loader.save(current(), ontology_file(), header="")
         return gap.model_dump()
 
+    if ws is not None:
+        _workspace_tools(server, ws, state, project_report)
     return server
 
 
-def main(ontology_path: str, transport: str = "stdio") -> None:
-    build_server(ontology_path).run(transport=transport)  # type: ignore[arg-type]
+def _workspace_tools(server, ws, state: dict[str, Any], project_report) -> None:
+    """The whole journey from the agent: plug in a source, discover, open, rediscover."""
+
+    def opened(name: str) -> None:
+        state.update(project=ws.get(name).name, path=ws.get(name).draft)
+
+    @server.tool()
+    def list_projects() -> dict[str, Any]:
+        """The web app's projects: source, last discovery, counts, and which one is open."""
+        return {"open": state["project"],
+                "projects": [{**p, "app": links(p["name"])} for p in ws.projects()]}
+
+    @server.tool()
+    def open_project(project: str) -> dict[str, Any]:
+        """Choose the project the question tools answer from."""
+        opened(project)
+        return project_report(project)
+
+    @server.tool()
+    def add_git_project(url: str, name: str | None = None, branch: str | None = None) -> dict[str, Any]:
+        """Plug in a Git repository (https URL; public, or reachable with the machine's Git credentials),
+        run discovery and inference, and open the project. Re-run on an existing project to pull it again.
+        Returns the discovery log, the counts and the app links."""
+        name = name or re.sub(r"\.git$", "", url.rstrip("/").rsplit("/", 1)[-1])
+        ws.create(name, git=url, branch=branch)
+        opened(name)
+        return project_report(name)
+
+    @server.tool()
+    def add_folder_project(path: str, name: str | None = None) -> dict[str, Any]:
+        """Plug in a folder on this machine (read in place, never modified), run discovery, open the project."""
+        name = name or Path(path).expanduser().resolve().name
+        ws.create(name, source=path)
+        opened(name)
+        return project_report(name)
+
+    @server.tool()
+    def run_discovery(project: str | None = None) -> dict[str, Any]:
+        """Run discovery again on a project (after mapping layouts, or when the source changed). Edits, review
+        decisions and created items are kept."""
+        name = project or state["project"]
+        if not name:
+            raise ValueError("No project is open: give its name, or call list_projects.")
+        ws.discover(name, by="discovery agent (MCP)")
+        opened(name)
+        return project_report(name)
+
+
+def main(ontology_path: str | None = None, transport: str = "stdio", workspace: str | None = None) -> None:
+    build_server(ontology_path, workspace).run(transport=transport)  # type: ignore[arg-type]
