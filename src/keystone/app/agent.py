@@ -6,8 +6,10 @@ workspace, and streams what Claude does (text, tool calls, results) back as serv
 the agent does (a project plugged in, discovery run, layouts mapped) is in the workspace the app shows,
 so the pages refresh with it. No VS Code needed.
 
-Claude Code uses the login of the machine the app runs on (`claude` must be installed and signed in), or
-ANTHROPIC_API_KEY, or a cloud provider (Microsoft Foundry, Bedrock, Vertex) set up for Claude Code.
+Claude Code uses the Claude subscription signed in on the machine the app runs on (`claude` installed and
+signed in once), and nothing else: the app never passes an API key, a proxy or a cloud provider to it, and
+stops a run at once, before any request to the model, if Claude Code reports another way to pay (an API key,
+an apiKeyHelper setting). Usage counts against the subscription's limits; nothing is billed per token.
 Claude gets no file, shell or web tool: only Keystone's, so it reads metadata through Keystone like the
 other agents. Set KEYSTONE_CLAUDE to the executable, KEYSTONE_AGENT_MODEL to choose the model.
 """
@@ -63,10 +65,18 @@ def version() -> str | None:
         return None
 
 
+# Variables never passed to Claude Code: those of an enclosing Claude Code session (a nested one would not
+# load MCP servers), and every way to pay other than the subscription (API keys, proxies, cloud providers).
+_DROP = re.compile(r"(CLAUDE|MCP_|ANTHROPIC_|AWS_BEARER_TOKEN_BEDROCK)", re.I)
+
+
 def _clean_env() -> dict[str, str]:
-    """The server's environment without the variables of a Claude Code session the app may run inside:
-    they change how a nested Claude Code starts (MCP servers are not loaded)."""
-    return {k: v for k, v in os.environ.items() if not re.match(r"(CLAUDE|MCP_)", k, re.I)}
+    return {k: v for k, v in os.environ.items() if not _DROP.match(k)}
+
+
+def paid_by_subscription(source: Any) -> bool:
+    """Claude Code reports how it is paid at start: "none" means no API key, so the signed-in subscription."""
+    return source in (None, "none")
 
 
 def instructions(action: str, argument: str) -> str:
@@ -132,6 +142,12 @@ def run(workspace: Path, message: str, app_url: str, project: str | None = None,
             except json.JSONDecodeError:
                 continue
             for out in _events(event):
+                if out["type"] == "start" and not paid_by_subscription(out.get("billing")):
+                    proc.kill()  # before the first request to the model: nothing is billed
+                    yield {"type": "error", "message": f"Stopped: Claude Code would use an API key ({out['billing']}). "
+                           "Keystone only uses the Claude subscription signed in on this machine: remove the key "
+                           "or the apiKeyHelper setting, then sign in with `claude`."}
+                    return
                 finished = finished or out["type"] in ("done", "error")
                 yield out
         proc.wait(timeout=30)
@@ -163,7 +179,7 @@ def _events(e: dict[str, Any]) -> Iterator[dict[str, Any]]:
     if kind == "system" and e.get("subtype") == "init":
         servers = {s.get("name"): s.get("status") for s in e.get("mcp_servers") or []}
         yield {"type": "start", "session_id": e.get("session_id"), "model": e.get("model"),
-               "keystone": servers.get("keystone", "missing")}
+               "keystone": servers.get("keystone", "missing"), "billing": e.get("apiKeySource")}
     elif kind == "assistant":
         for c in (e.get("message") or {}).get("content") or []:
             if c.get("type") == "text" and c.get("text", "").strip():

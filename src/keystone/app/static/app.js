@@ -1671,7 +1671,7 @@ async function agentSend(body, shown) {
   const handle = (e) => {
     if (e.type === "start") {
       agent.session = e.session_id;
-      $("#agent-status").textContent = `Claude Code · ${e.model || ""}`;
+      $("#agent-status").textContent = `Claude Code · ${e.model || ""} · ${t("agentPlanShort")}`;
       if (e.keystone !== "connected") agentAppend("agent-err", esc(t("agentNoKeystone")));
     } else if (e.type === "text") agentText(e.text);
     else if (e.type === "tool") {
@@ -1690,8 +1690,9 @@ async function agentSend(body, shown) {
     } else if (e.type === "done") {
       agent.session = e.session_id || agent.session;
       if (e.is_error && e.result) agentAppend("agent-err", esc(e.result));
+      // On a subscription Claude Code's cost figure is an estimate, not a charge: say what it really is.
       const meta = [t("agentSteps", { n: steps.size }), e.duration_ms ? `${Math.round(e.duration_ms / 1000)} s` : "",
-                    e.cost_usd != null ? `≈ $${e.cost_usd.toFixed(2)}` : ""].filter(Boolean).join(" · ");
+                    t("agentPlan")].filter(Boolean).join(" · ");
       agentAppend("agent-meta small muted", esc(meta));
     } else if (e.type === "error") agentAppend("agent-err", esc(e.message));
   };

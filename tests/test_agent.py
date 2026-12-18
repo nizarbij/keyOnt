@@ -20,10 +20,13 @@ FAKE = textwrap.dedent('''
     args = sys.argv[1:]
     assert "--strict-mcp-config" in args and args[args.index("--tools") + 1] == "" and "mcp__keystone" in args
     assert not any(k.startswith("CLAUDE") for k in os.environ)  # a nested session would not load MCP servers
+    assert not any(k.startswith("ANTHROPIC") for k in os.environ)  # never an API key: the subscription only
+    source_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source.txt")
+    source = open(source_file).read().strip() if os.path.exists(source_file) else "none"
     mcp = json.loads(args[args.index("--mcp-config") + 1])["mcpServers"]["keystone"]
     emit = lambda e: print(json.dumps(e), flush=True)
     emit({"type": "system", "subtype": "init", "session_id": "11111111-2222-3333-4444-555555555555", "model": "fake",
-          "mcp_servers": [{"name": "keystone", "status": "connected"}]})
+          "mcp_servers": [{"name": "keystone", "status": "connected"}], "apiKeySource": source})
     emit({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t1", "name": "mcp__keystone__add_git_project",
           "input": {"url": "https://github.com/o/r"}}]}})
     emit({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t1",
@@ -47,6 +50,7 @@ def fake_claude(tmp_path, monkeypatch):
         exe.chmod(0o755)
     monkeypatch.setenv("KEYSTONE_CLAUDE", str(exe))
     monkeypatch.setenv("CLAUDECODE", "1")  # as when the app itself runs inside Claude Code
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-must-never-reach-claude-code")
     agent.executable.cache_clear()
     agent.version.cache_clear()
     yield exe
@@ -82,3 +86,12 @@ def test_agent_needs_a_message_and_stays_off_remotely(tmp_path, fake_claude):
 def test_quick_actions_use_the_shared_prompts():
     text = agent.instructions("security", "banking-risk")
     assert "security_overview" in text and text.endswith("The argument is: banking-risk")
+
+
+def test_a_run_that_would_use_an_api_key_is_stopped_before_any_work(tmp_path, fake_claude):
+    """Claude Code reports how it is paid at start: anything but the subscription stops the run at once."""
+    (fake_claude.parent / "source.txt").write_text("apiKeyHelper", encoding="utf-8")
+    c = TestClient(create_app(tmp_path / "ws"))
+    ev = events(c.post("/api/agent/run", json={"message": "list the projects"}))
+    assert [e["type"] for e in ev] == ["error"]
+    assert "API key" in ev[0]["message"] and "apiKeyHelper" in ev[0]["message"]
