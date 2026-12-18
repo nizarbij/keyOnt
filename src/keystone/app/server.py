@@ -140,6 +140,8 @@ class AgentTurn(BaseModel):
     project: str | None = None
     session_id: str | None = None
     lang: str = "en"
+    agent: str = "claude"          # claude, copilot, codex, gemini: the user's choice
+    model: str | None = None       # within that agent (Copilot: auto, gpt-5, claude-sonnet-4.5...)
 
 
 class SourceEdit(BaseModel):
@@ -735,8 +737,9 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
 
     @app.get("/api/agent")
     def agent_status() -> dict[str, Any]:
-        return {"enabled": agent_allowed(), "available": bool(agent.executable()), "version": agent.version(),
-                "actions": list(agent.ACTIONS)}
+        agents = agent.agents_status()
+        return {"enabled": agent_allowed(), "available": any(a["available"] for a in agents), "version": agent.version(),
+                "agents": agents, "actions": list(agent.ACTIONS)}
 
     @app.post("/api/agent/run")
     def agent_run(body: AgentTurn, request: Request) -> StreamingResponse:
@@ -752,25 +755,27 @@ def create_app(workspace: str | Path = "keystone-workspace", allow_roots: list[P
         def stream():
             texts: list[str] = []
             steps: list[str] = []
-            for event in agent.run(ws.root, message, app_url, body.project or None, body.session_id, body.lang):
+            for event in agent.run(ws.root, message, app_url, body.project or None, body.session_id, body.lang,
+                                   body.agent, body.model or None):
                 if event["type"] == "text":
                     texts.append(event["text"])
                 elif event["type"] == "tool":
                     steps.append(event["name"])
                 elif event["type"] == "done" and body.action == "discover" and not event.get("is_error") and texts:
-                    _save_report(body.project or body.argument or "", texts[-1], steps)
+                    _save_report(body.project or body.argument or "", texts[-1], steps,
+                                 f"{agent.LABELS.get(body.agent, body.agent)} (discovery agent)")
                 yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
         return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
-    def _save_report(name: str, text: str, steps: list[str]) -> None:
+    def _save_report(name: str, text: str, steps: list[str], by: str = "Claude (discovery agent)") -> None:
         """Claude's discovery report stays with the project: the Discover page shows the last one."""
         try:
             p = project(name)
         except (KeyError, ValueError):
             return
         meta = p.meta()
-        meta["agent_report"] = {"at": workspace_now(), "text": text, "steps": steps, "by": "Claude (discovery agent)"}
+        meta["agent_report"] = {"at": workspace_now(), "text": text, "steps": steps, "by": by}
         p.save_meta(meta)
 
     # --- the page -----------------------------------------------------------------------------

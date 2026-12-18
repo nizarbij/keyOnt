@@ -29,6 +29,29 @@ One project is one business domain (retail lending, payments, HR…). The left m
 
 ## 3. Every day
 
+### Choose your AI agent
+
+Discovery and questions are run by the AI agent you choose, on **your own subscription**: no API key is ever used.
+Pick it at the top of **Discover** or **Ask**; the choice is kept in your browser.
+
+| Agent | Uses | Sign in once, in a terminal on the machine that runs ONTOGEN |
+| --- | --- | --- |
+| Claude | your Claude plan (Pro, Max) | `claude` |
+| GitHub Copilot | your Copilot plan; choose the model in **Model**: `auto`, or a GPT, Claude or Gemini model Copilot offers | `copilot`, then `/login` |
+| ChatGPT (Codex) | your ChatGPT plan | `codex login`, “Sign in with ChatGPT” |
+| Gemini | your Google account | `gemini`, “Login with Google” |
+
+Install the ones you want with npm: `@anthropic-ai/claude-code`, `@github/copilot`, `@openai/codex`, `@google/gemini-cli`.
+Each agent gets the same instructions and only ONTOGEN's tools (no files, shell or web). ONTOGEN removes every
+API key from what an agent receives and refuses a run that would use one (Codex signed in with a key, a
+Copilot "bring your own key" provider). Usage counts against your plan: keep paid overage (Claude extra usage,
+Copilot additional premium requests) off in your account settings to be sure nothing is ever charged.
+The raw output of each agent's last run is kept in `keystone-workspace/.agent-logs/`.
+
+**In VS Code**, GitHub Copilot Chat uses the same ONTOGEN tools through `.vscode/mcp.json`, with Copilot's own
+model picker; `.github/copilot-instructions.md` tells it to rely on them. Start the **keystone** server
+(**MCP: List Servers**), open Copilot Chat in **Agent** mode, pick any model, and ask or run `/keystone-discover <Git URL>`.
+
 ### Claude, inside the app
 
 The **Claude** button at the top of every page opens a panel where Claude does the work in the app itself, without VS Code:

@@ -29,6 +29,30 @@ Un projet correspond à un domaine métier (prêts aux particuliers, paiements, 
 
 ## 3. Au quotidien
 
+### Choisir votre agent IA
+
+La découverte et les questions sont menées par l'agent IA de votre choix, sur **votre propre abonnement** : aucune clé API n'est jamais utilisée.
+Choisissez-le en haut de **Découverte** ou **Questions** ; le choix est gardé dans votre navigateur.
+
+| Agent | Utilise | Connexion, une fois, dans un terminal sur la machine qui fait tourner ONTOGEN |
+| --- | --- | --- |
+| Claude | votre abonnement Claude (Pro, Max) | `claude` |
+| GitHub Copilot | votre abonnement Copilot ; choisissez le modèle dans **Modèle** : `auto`, ou un modèle GPT, Claude ou Gemini proposé par Copilot | `copilot`, puis `/login` |
+| ChatGPT (Codex) | votre abonnement ChatGPT | `codex login`, « Sign in with ChatGPT » |
+| Gemini | votre compte Google | `gemini`, « Login with Google » |
+
+Installez ceux que vous voulez avec npm : `@anthropic-ai/claude-code`, `@github/copilot`, `@openai/codex`, `@google/gemini-cli`.
+Chaque agent reçoit les mêmes instructions et uniquement les outils d'ONTOGEN (ni fichiers, ni terminal, ni web).
+ONTOGEN retire toute clé API de ce que reçoit un agent et refuse une exécution qui en utiliserait une (Codex connecté
+avec une clé, un fournisseur « bring your own key » de Copilot). L'usage compte dans votre abonnement : laissez
+désactivé le dépassement payant (usage supplémentaire Claude, requêtes premium additionnelles Copilot) dans les
+réglages de votre compte pour être sûr que rien n'est facturé. La sortie brute de la dernière exécution de chaque
+agent est gardée dans `keystone-workspace/.agent-logs/`.
+
+**Dans VS Code**, GitHub Copilot Chat utilise les mêmes outils ONTOGEN via `.vscode/mcp.json`, avec le sélecteur de
+modèles de Copilot ; `.github/copilot-instructions.md` lui dit de s'appuyer dessus. Démarrez le serveur **keystone**
+(**MCP: List Servers**), ouvrez Copilot Chat en mode **Agent**, choisissez un modèle, puis posez votre question ou lancez `/keystone-discover <URL Git>`.
+
 ### Claude, dans l'application
 
 Le bouton **Claude** en haut de chaque page ouvre un panneau où Claude fait le travail dans l'application même, sans VS Code :

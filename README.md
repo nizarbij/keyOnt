@@ -59,7 +59,7 @@ The app follows the build journey of the prototype, then serves what was built:
 | Home | every project as a business domain, sized by questions in the last 30 days; company coverage (questions that needed the ontology vs used it) and top contributors |
 | Domain | the domain hub: concepts, metrics, metric views, knowledge snippets, agents, certified items and other assets; description; retrieved vs cited over 30 days; review queue |
 | Architecture | the whole architecture in 3D (three.js), live: platform (CI/CD, compute and VMs, Kubernetes, network, security, data services, observability), data layers (bronze, silver, gold), BI, ONTOGEN's own steps, ontology, consumers. Orbit, fly to a floor, search, click to trace anything end to end; refreshes itself after discovery or review |
-| Claude (every page) | Claude Code on the server, driving ONTOGEN through its MCP tools only: paste a Git URL to plug in and discover it, check the platform, review the accesses, map house layouts, or ask anything; each step streams into the panel and lands in the app |
+| AI agent (Discover, Ask) | Claude, GitHub Copilot (any model it offers), ChatGPT through Codex, or Gemini, each on the user's own subscription (no API key), driving ONTOGEN through its MCP tools only |
 | Knowledge sources | assets by kind and file, documents read, discovery log, Refresh |
 | Ask, Health, Insights | answer a question as an agent would; which items agents retrieve and cite; what to fix next |
 | Governance, Lineage, Activity | coverage and findings; upstream lineage and downstream impact; the audit trail with reviewer names |
