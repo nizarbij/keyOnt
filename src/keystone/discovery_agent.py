@@ -67,7 +67,8 @@ def platform(folder: str | Path) -> dict[str, Any]:
             if e.dst in cat.assets:
                 links.setdefault(e.kind.value, []).append(cat.assets[e.dst].name)
         items.append({"id": a.id, "name": a.name, **a.properties, **links})
-    return {"folder": str(root), **_platform.summary(cat), "items": items}
+    from . import security
+    return {"folder": str(root), **_platform.summary(cat), "items": items, "access": security.security_overview(cat)}
 
 
 def _trial(d: Discovery, sig: str, layout: L.Layout) -> dict[str, Any]:

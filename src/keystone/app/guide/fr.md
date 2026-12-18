@@ -79,7 +79,21 @@ Copilot comprend la question ; Keystone lui donne le sens gouverné.
 4. Ouvrez Copilot Chat (**Ctrl+Alt+I**), choisissez le mode **Agent**, et vérifiez dans le menu des outils que **keystone** est coché.
 5. Posez votre question, en français ou en anglais : *« Avec Keystone, quel est le taux de retard 30 jours+ par produit ? »*. Autorisez l'outil la première fois.
 
-Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, et pour la découverte `find_unrecognised_layouts`, `map_layout` et `describe_platform` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
+Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, pour la plateforme et ses accès `platform_overview`, `who_can_access`, `access_of` et `security_overview`, et pour la découverte `find_unrecognised_layouts`, `map_layout` et `describe_platform` (section 7). Les modifications faites dans l'application sont prises en compte dès la question suivante ; les questions posées depuis Copilot apparaissent dans la vue **Santé** du projet, marquées *mcp*. En cas de problème : **MCP: List Servers** › **keystone** › **Show Output**.
+
+### Questions sur la plateforme et sur qui peut accéder à quoi
+
+Servez un projet de l'application (`keystone-workspace/<projet>/draft.yaml`) : son `catalog.json` contient la plateforme et les accès. Puis demandez, par exemple :
+
+- *« Qui peut voir les noms des clients ? »* : chaque groupe qui peut lire la table derrière le concept **Customer**, que le droit soit donné sur la table ou hérité de son schéma ou de son catalogue, le masque sur les colonnes de nom et le groupe qui les voit en clair (`who_can_access`).
+- *« Que peut faire la Data Factory ? »* : les rôles cloud de son identité managée, sur quel compte de stockage ou coffre de clés (`access_of`).
+- *« Fais une revue de sécurité »* : droits à privilèges, données personnelles sans masque, tables gold sans aucun droit, clusters sans mode de sécurité Unity Catalog (`security_overview`). Dans Copilot, `/keystone-security-review`.
+
+Chaque réponse cite le fichier et la ligne du droit. Keystone montre ce que le dépôt déclare : l'appartenance aux groupes et les droits donnés à la main dans une console n'y sont pas.
+
+### La même chose avec Claude Code
+
+Le fichier `.mcp.json` à la racine de `keyOnt` déclare le même serveur **keystone** pour Claude Code. Par défaut il sert `keystone-workspace/banking-risk/draft.yaml` ; définissez la variable `KEYSTONE_ONTOLOGY` pour servir un autre projet. Ouvrez Claude Code dans le dossier `keyOnt`, approuvez le serveur une fois (`/mcp` l'affiche), puis posez vos questions, ou lancez `/keystone-security-review`, `/keystone-check-platform <dossier>` ou `/keystone-map-layouts <dossier>` : ils suivent les mêmes instructions que ceux de Copilot (`.github/prompts/`).
 
 ## 7. Ce que Keystone lit
 
@@ -90,7 +104,8 @@ Copilot peut appeler : `answer`, `resolve_term`, `describe`, `search_knowledge`,
 - **Fichiers métier** : Excel, CSV, JSON, JSON Lines et YAML : glossaires et dictionnaires de données, inventaires de colonnes, tableaux de lignage, journaux de requêtes. Les en-têtes de colonnes peuvent être en français ou en anglais.
 - **Documents** : fichiers Markdown, texte et Word. Les passages qui nomment un concept ou une métrique deviennent ses **extraits de connaissance**, avec fichier et ligne.
 - **Droits d'accès (RBAC)** : rôle ou groupe, table / schéma / colonne, privilège. Chaque rôle devient une politique d'accès dans **Gouvernance**.
-- **La plateforme** : pipelines CI/CD (GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Cloud Build) avec leurs déclencheurs, environnements, les outils qu'ils lancent et les fichiers qu'ils déploient ; infrastructure as code (Terraform, Bicep, modèles ARM) avec les dépendances entre ressources ; manifestes Kubernetes (charges de travail, services, ingress, network policies, RBAC) et charts Helm ; Dockerfiles et Docker Compose ; pipelines de données (Data Factory, Synapse, Fabric) et jobs Databricks. Chaque élément reçoit une catégorie : CI/CD, calcul, Kubernetes, réseau, sécurité, services de données, supervision. Seuls les noms, types et liens sont gardés : mots de passe, chaînes de connexion et valeurs secrètes ne sont jamais lus.
+- **Les accès** : `GRANT` et `DENY` SQL (Unity Catalog, Snowflake, SQL Server, PostgreSQL) sur tables, schémas, catalogues, emplacements externes et identifiants de stockage ; masques de colonnes, filtres de lignes et tags Databricks (avec les groupes que chaque masque ou filtre vérifie) ; attributions de rôles Azure (Terraform et Bicep), droits et permissions Databricks, stratégies d'accès Key Vault, et permissions des Databricks Asset Bundles. Un groupe, un utilisateur ou une identité managée devient un principal avec ses privilèges ; les tables Power BI importées de fichiers sont rapprochées par leur nom de la table d'entrepôt qu'elles copient, si bien que les droits sur l'entrepôt valent aussi pour le rapport.
+- **La plateforme** : pipelines CI/CD (GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Cloud Build) avec leurs déclencheurs, environnements, les outils qu'ils lancent et les fichiers qu'ils déploient ; infrastructure as code (Terraform, Bicep, modèles ARM) avec les dépendances entre ressources ; manifestes Kubernetes (charges de travail, services, ingress, network policies, RBAC) et charts Helm ; Dockerfiles et Docker Compose ; pipelines de données (Data Factory, Synapse, Fabric), jobs Databricks et Asset Bundles (jobs, clusters et leur mode de sécurité, cibles). Un pipeline qui ne fait que vérifier le code (format, validation, tests) est marqué *valide*, pas *déploie*. Chaque élément reçoit une catégorie : CI/CD, calcul, Kubernetes, réseau, sécurité, services de données, supervision. Seuls les noms, types et liens sont gardés : mots de passe, chaînes de connexion et valeurs secrètes ne sont jamais lus.
 
 ### Vérifier la plateforme avec Copilot
 

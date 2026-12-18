@@ -86,6 +86,14 @@ Fabric pipelines and Databricks jobs. Each item gets a category (CI/CD, compute,
 data, observability). Names, types and links only: secret values are never read. In Copilot Chat,
 `/keystone-check-platform <project folder>` reviews it through the MCP tool `describe_platform`.
 
+Discovery also reads **who may access what**: SQL grants, Unity Catalog masks, row filters and tags, Azure role
+assignments (Terraform, Bicep), Databricks grants and permissions, Key Vault access policies. Agents ask through the
+MCP tools `who_can_access`, `access_of`, `security_overview` and `platform_overview` (`/keystone-security-review`);
+every answer cites the file and line of the grant. Claude Code uses the same server through `.mcp.json` and the
+commands in `.claude/commands/`, which follow the Copilot prompts in `.github/prompts/`. Tested on
+[SykamVenkata/azure-banking-risk-lakehouse](https://github.com/SykamVenkata/azure-banking-risk-lakehouse)
+(Azure, Databricks, Unity Catalog, Data Factory, Power BI); see `docs/real-world-tests.md`.
+
 ### Ask from GitHub Copilot (VS Code)
 
 `.vscode/mcp.json` registers the Keystone MCP server, so Copilot Chat in agent mode can call

@@ -10,12 +10,16 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from .. import discovery_agent, loader, serving, usage
+from .. import discovery_agent, loader, security, serving, usage
+from ..catalog import Catalog
 
 INSTRUCTIONS = (
     "Answer business questions only through these tools. Call `answer` first. If it returns "
     "status 'gap', say no governed definition exists; never write SQL against raw tables. "
-    "If status is 'draft', tell the user the metric is not certified yet. Always cite the metric and sources."
+    "If status is 'draft', tell the user the metric is not certified yet. Always cite the metric and sources. "
+    "For questions about the platform (CI/CD, infrastructure, Kubernetes, data services) or about who may access "
+    "what, use platform_overview, who_can_access, access_of and security_overview, and cite their evidence "
+    "(file:line). They show what the repository declares; access granted by hand in a console is not in it."
 )
 
 
@@ -38,6 +42,21 @@ def build_server(ontology_path: str | Path):
         if loaded["mtime"] != mtime:
             loaded.update(mtime=mtime, ont=loader.load(path))
         return loaded["ont"]
+
+    catalog_path = path.parent / "catalog.json"
+    cat_loaded = {"mtime": None, "cat": None}
+
+    def catalog() -> Catalog | None:
+        """The metadata graph next to the ontology (a web app project): platform and accesses."""
+        if not catalog_path.exists():
+            return None
+        mtime = catalog_path.stat().st_mtime
+        if cat_loaded["mtime"] != mtime:
+            cat_loaded.update(mtime=mtime, cat=Catalog.load(catalog_path))
+        return cat_loaded["cat"]
+
+    no_catalog = {"found": False, "answer": f"No catalog.json next to {path.name}: serve a web app project's draft.yaml "
+                                            "(keystone-workspace/<project>/draft.yaml) to ask about the platform and accesses."}
 
     current()  # fail at startup, not on the first question, if the file is invalid
     server = _server_class()(name="keystone", instructions=INSTRUCTIONS)
@@ -83,6 +102,37 @@ def build_server(ontology_path: str | Path):
         """SQL against the metric's published Metric View. Ambiguous dimensions are reported, not guessed."""
         sql, ambiguities = serving.compile_query(current(), metric, dimensions, filters)
         return {"sql": sql, "ambiguities": ambiguities}
+
+    # --- the platform and who may access what ----------------------------------------------------
+
+    @server.tool()
+    def who_can_access(target: str) -> dict[str, Any]:
+        """Who may use a concept, table, schema, catalog or cloud resource, and how: direct grants, grants
+        inherited from its schema and catalog, cloud roles, and the masks and row filters that limit what
+        each one sees. Every grant cites its file and line."""
+        cat = catalog()
+        return security.who_can_access(cat, target, current()) if cat else no_catalog
+
+    @server.tool()
+    def access_of(principal: str) -> dict[str, Any]:
+        """Everything one group, user, service principal or managed identity may do, the tables a schema or
+        catalog grant reaches, and the masks or row filters that name it."""
+        cat = catalog()
+        return security.access_of(cat, principal) if cat else no_catalog
+
+    @server.tool()
+    def security_overview() -> dict[str, Any]:
+        """Principals and their privileges, privileged grants, personal data and whether it is masked, row
+        filters, cluster security modes, and findings for a security review."""
+        cat = catalog()
+        return security.security_overview(cat) if cat else no_catalog
+
+    @server.tool()
+    def platform_overview(category: str | None = None) -> dict[str, Any]:
+        """The platform the data runs on: CI/CD pipelines and what they deploy, compute and clusters,
+        Kubernetes, network, security, data services, observability. Optionally one category."""
+        cat = catalog()
+        return security.platform_overview(cat, category) if cat else no_catalog
 
     # --- discovery agent: teach Keystone the layouts of the company's own files ---------------------
 

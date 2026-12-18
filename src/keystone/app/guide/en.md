@@ -79,7 +79,21 @@ Copilot understands the question; Keystone gives it the governed meaning.
 4. Open Copilot Chat (**Ctrl+Alt+I**), choose **Agent** mode, and in the tools menu make sure **keystone** is ticked.
 5. Ask, in English or French: *"Using Keystone, what is the 30-day delinquency rate by product?"*. Allow the tool the first time.
 
-Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, and for discovery `find_unrecognised_layouts`, `map_layout` and `describe_platform` (section 7). Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
+Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get_metric`, `compile_query`, `traverse`, `report_gap`, for the platform and its accesses `platform_overview`, `who_can_access`, `access_of` and `security_overview`, and for discovery `find_unrecognised_layouts`, `map_layout` and `describe_platform` (section 7). Edits made in the app are seen at the next question; questions asked from Copilot appear in the project's **Health** view, marked *mcp*. If something fails: **MCP: List Servers** › **keystone** › **Show Output**.
+
+### Questions about the platform and who may access what
+
+Serve a project of the app (`keystone-workspace/<project>/draft.yaml`): its `catalog.json` holds the platform and the accesses. Then ask, for example:
+
+- *"Who can see customer names?"*: every group that may read the table behind the **Customer** concept, whether the right is granted on the table or inherited from its schema or catalog, the mask on the name columns and the group that sees them in clear (`who_can_access`).
+- *"What can the Data Factory do?"*: the cloud roles of its managed identity, on which storage account or key vault (`access_of`).
+- *"Run a security review"*: privileged grants, personal data without a mask, gold tables nobody is granted, clusters without a Unity Catalog security mode (`security_overview`). In Copilot, `/keystone-security-review`.
+
+Each answer cites the file and line of the grant. Keystone shows what the repository declares: group membership and rights given by hand in a console are not in it.
+
+### The same with Claude Code
+
+The file `.mcp.json` at the root of `keyOnt` declares the same **keystone** server for Claude Code. By default it serves `keystone-workspace/banking-risk/draft.yaml`; set the variable `KEYSTONE_ONTOLOGY` to serve another project. Open Claude Code in the `keyOnt` folder, approve the server once (`/mcp` shows it), then ask in plain words, or run `/keystone-security-review`, `/keystone-check-platform <folder>` or `/keystone-map-layouts <folder>`: they follow the same instructions as Copilot's (`.github/prompts/`).
 
 ## 7. What Keystone reads
 
@@ -90,7 +104,8 @@ Copilot can call: `answer`, `resolve_term`, `describe`, `search_knowledge`, `get
 - **Business files**: Excel, CSV, JSON, JSON Lines and YAML: glossaries and data dictionaries, column inventories, lineage sheets, query logs. Column headers can be in English or French.
 - **Documents**: Markdown, text and Word files. Passages that name a concept or a metric become its **knowledge snippets**, with file and line.
 - **Access rights (RBAC)**: role or group, table / schema / column, privilege. Each role becomes an access policy in **Governance**.
-- **The platform**: CI/CD pipelines (GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Cloud Build) with their triggers, environments, the tools they run and the files they deploy; infrastructure as code (Terraform, Bicep, ARM templates) with the dependencies between resources; Kubernetes manifests (workloads, services, ingresses, network policies, RBAC) and Helm charts; Dockerfiles and Docker Compose; data pipelines (Data Factory, Synapse, Fabric) and Databricks jobs. Each item gets a category: CI/CD, compute, Kubernetes, network, security, data services, observability. Only names, types and links are kept: passwords, connection strings and secret values are never read.
+- **Access**: SQL `GRANT` and `DENY` (Unity Catalog, Snowflake, SQL Server, PostgreSQL) on tables, schemas, catalogs, external locations and storage credentials; Databricks column masks, row filters and tags (with the groups each mask or filter checks); Azure role assignments (Terraform and Bicep), Databricks grants and permissions, Key Vault access policies, and the permissions of Databricks Asset Bundles. A group, user or managed identity becomes a principal with its privileges; Power BI tables imported from files are matched by name to the warehouse table they copy, so the rights on the warehouse answer for the report too.
+- **The platform**: CI/CD pipelines (GitHub Actions, Azure DevOps, GitLab CI, Jenkins, Cloud Build) with their triggers, environments, the tools they run and the files they deploy; infrastructure as code (Terraform, Bicep, ARM templates) with the dependencies between resources; Kubernetes manifests (workloads, services, ingresses, network policies, RBAC) and Helm charts; Dockerfiles and Docker Compose; data pipelines (Data Factory, Synapse, Fabric), Databricks jobs and Asset Bundles (jobs, clusters and their security mode, targets). A pipeline that only checks the code (format, validate, test) is marked as *validating*, not deploying. Each item gets a category: CI/CD, compute, Kubernetes, network, security, data services, observability. Only names, types and links are kept: passwords, connection strings and secret values are never read.
 
 ### Check the platform with Copilot
 

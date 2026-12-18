@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "keystone": {
+      "type": "stdio",
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "keystone.cli", "serve", "${KEYSTONE_ONTOLOGY:-keystone-workspace/banking-risk/draft.yaml}"]
+    }
+  }
+}

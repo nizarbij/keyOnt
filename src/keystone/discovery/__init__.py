@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..catalog import AssetKind, Catalog, EdgeKind, fqn
+from ..models import Evidence
+from ..naming import LAYER_RANK
 from .config import ProjectConfig
 from .dbt import read_dbt
 from .ddl import read_ddl
@@ -24,6 +26,7 @@ from .powerbi import read_powerbi
 from .query_history import read_query_rows
 from .snowflake import read_snowflake
 from .tabular import TABULAR, MissingDependency, RecordSet, classify, norm, records
+from . import access
 from . import layouts as _layouts
 from .documents import DOCUMENTS, is_document, read_documents
 from .unity_catalog import looks_like_export, read_export_file
@@ -118,6 +121,15 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
     if d:
         log(f"Documents: {d} files, {n} passages kept as knowledge snippets")
 
+    if n := _match_bi_tables(cat):
+        log(f"Power BI: {n} tables matched by name to warehouse tables (lineage by name, not by query)")
+    access.link_containers(cat)
+    roles = [a for a in cat.of_kind(AssetKind.policy) if a.properties.get("type") == "access_role"]
+    if roles:
+        grants = sum(len(cat.edges_from(r.id, EdgeKind.secures)) for r in roles)
+        rules = sum(a.properties.get("type") != "access_role" for a in cat.of_kind(AssetKind.policy))
+        log(f"Access: {len(roles)} principals (groups, users, identities), {grants} grants, {rules} masks and row filters")
+
     for name in config.pii_columns:
         for asset in cat.of_kind(AssetKind.column):
             if asset.name == name.lower() and "PII" not in asset.classification:
@@ -128,6 +140,30 @@ def discover(root: str | Path, config: ProjectConfig | None = None) -> Discovery
     log(f"Metadata graph: {len(cat.assets)} assets ({len(tables)} tables, {len(cols)} columns), "
         f"{len(cat.edges)} edges")
     return out
+
+
+def _flat(name: str) -> str:
+    return "".join(ch for ch in name.lower() if ch.isalnum())
+
+
+def _match_bi_tables(cat: Catalog) -> int:
+    """A Power BI table with no known source (imported from files, or a query Keystone cannot follow)
+    derives from the warehouse table with the same name: DimCustomer from gold.dim_customer."""
+    tables = cat.of_kind(AssetKind.table)
+    warehouse: dict[str, list] = {}
+    for t in tables:
+        if not t.id.startswith("table:powerbi."):
+            warehouse.setdefault(_flat(t.name), []).append(t)
+    n = 0
+    for t in tables:
+        if not t.id.startswith("table:powerbi.") or cat.edges_from(t.id, EdgeKind.derives_from):
+            continue
+        candidates = sorted(warehouse.get(_flat(t.name), []), key=lambda a: (LAYER_RANK.get(a.layer, 3), a.id))
+        if candidates:
+            cat.link(t.id, candidates[0].id, EdgeKind.derives_from,
+                     Evidence(source="keystone", detail=f"same table name as {fqn(candidates[0].id)}"), matched_by="name")
+            n += 1
+    return n
 
 
 def _visible(rel: Path) -> bool:

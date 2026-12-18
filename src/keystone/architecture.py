@@ -55,6 +55,14 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
              type=p.get("type"), file=p.get("file"), tools=p.get("tools"), triggers=p.get("triggers"),
              deploys_to=p.get("deploys_to"), images=p.get("images"), namespace=p.get("namespace"))
 
+    # who may access what: principals (groups, identities) and masks / row filters, in the security zone
+    for a in catalog.of_kind(AssetKind.policy)[:300]:
+        p = a.properties
+        role = p.get("type") == "access_role"
+        node(a.id, a.name, "platform", "security", "principal" if role else "policy",
+             principal_type=p.get("principal_type"), privileges=p.get("privileges"), type=None if role else p.get("type"),
+             engine=p.get("engine"), groups=p.get("groups"), rule=(p.get("rule") or "")[:200] or None)
+
     # --- data: tables by medallion layer ----------------------------------------------------------
     tables = capped(catalog.tables()[::-1], "table")  # bronze first, so gold survives the cap
     for a in tables:
@@ -141,9 +149,10 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
         if e.kind == EdgeKind.derives_from or (e.kind == EdgeKind.uses and nodes[src]["level"] == "semantic"
                                                and nodes[dst]["level"] == "data"):
             src, dst = dst, src  # draw data flowing downstream: from the source to what is built on it
-        if (src, dst, kinds[e.kind]) not in seen:
-            seen.add((src, dst, kinds[e.kind]))
-            link(src, dst, kinds[e.kind])
+        kind = "validates" if e.properties.get("action") == "validates" else kinds[e.kind]
+        if (src, dst, kind) not in seen:
+            seen.add((src, dst, kind))
+            link(src, dst, kind)
     for name, c in ont.concepts.items():
         for b in c.bindings:
             tid = catalog.resolve_table(b if isinstance(b, str) else b.table)
@@ -159,7 +168,7 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     for a in platform:
         for target in a.properties.get("deploys_to", []):
             if a.id in nodes and target in ("data", "semantic"):
-                link(a.id, f"level:{target}", "deploys")
+                link(a.id, f"level:{target}", "validates" if a.properties.get("action") == "validates" else "deploys")
 
     used = {n["level"] for n in nodes.values()}
     zones: dict[str, list[str]] = {

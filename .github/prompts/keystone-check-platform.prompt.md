@@ -25,11 +25,13 @@ The project folder is the one given after the command. If none was given, ask fo
      security groups, role assignments, service accounts. Point out workloads no network policy covers
      and clusters or VMs with no security item around them.
    - Data services and data pipelines, then the medallion layers from the discovery log.
+   - Access, from `access`: principals (groups, users, managed identities) and their privileges, privileged
+     grants, personal data and its masks, row filters, cluster security modes, and the `findings`.
    - Observability: logs, monitoring, alerts.
 4. List what looks missing or unreadable (for example Helm templates, scripts that deploy by hand,
    pipelines defined in a tool's UI rather than in the repository), and what the team could add to the
    repository so that Keystone reads it next time.
-5. Remind the user that the **Architecture** view of the app draws all of this in 3D, live, and that
+5. For detailed access questions, point to `/keystone-security-review`. Remind the user that the **Architecture** view of the app draws all of this in 3D, live, and that
    **Knowledge sources > Refresh** runs discovery again.
 
 Do not read the project's files yourself, and never ask for or repeat secret values: Keystone keeps only

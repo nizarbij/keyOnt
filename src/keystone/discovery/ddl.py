@@ -5,8 +5,10 @@ Reads CREATE TABLE (columns, types, NOT NULL, inline and table constraints, comm
 CTAS (`CREATE TABLE x WITH (...) AS SELECT ...`) and CREATE VIEW (columns from the SELECT list, read
 as lineage), stored procedures (each written table derives from what its statement reads), ALTER TABLE ... ADD
 PRIMARY KEY / FOREIGN KEY, COMMENT ON, T-SQL `sp_addextendedproperty` MS_Description,
-Synapse DISTRIBUTION = HASH(col), and access policies: dynamic data masking (`MASKED WITH`),
-Snowflake masking and row access policies, SQL Server security policies.
+Synapse DISTRIBUTION = HASH(col), and access: dynamic data masking (`MASKED WITH`), Snowflake masking
+and row access policies, SQL Server security policies, Databricks column masks, row filters and tags, and
+GRANT / DENY on tables, schemas, catalogs, external locations and storage credentials (Unity Catalog,
+Snowflake, SQL Server, PostgreSQL). `USE CATALOG x` sets the catalog of the file's short names.
 """
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ from typing import Any
 from ..catalog import Asset, AssetKind, Catalog, EdgeKind, column_id, table_id
 from ..models import Evidence
 from ..naming import infer_layer
+from . import access
 from .sql_server import procedure_lineage
 
 SOURCE = "ddl"
@@ -36,6 +39,18 @@ _MASKING = re.compile(rf"\bALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?({_NAME})\s+(?:MOD
 _ROW_ACCESS = re.compile(rf"\bALTER\s+TABLE\s+({_NAME})\s+ADD\s+ROW\s+ACCESS\s+POLICY\s+({_NAME})\s+ON\s*\(([^)]*)\)", re.I)
 _SECURITY_POLICY = re.compile(rf"\bCREATE\s+SECURITY\s+POLICY\s+({_NAME}).*?\bADD\s+(?:FILTER|BLOCK)\s+PREDICATE\s+"
                               rf"{_NAME}\s*\(([^)]*)\)\s+ON\s+({_NAME})", re.I | re.S)
+_SECURABLE_KINDS = (r"CATALOG|SCHEMA|DATABASE|TABLE|VIEW|EXTERNAL\s+LOCATION|STORAGE\s+CREDENTIAL|VOLUME|FUNCTION|"
+                    r"WAREHOUSE|SHARE|METASTORE|CONNECTION")
+_GRANT = re.compile(rf"\b(GRANT|DENY)\s+(.+?)\s+ON\s+(?:(?:ALL|FUTURE)\s+(?:TABLES|VIEWS)\s+IN\s+(SCHEMA|DATABASE)\s+|"
+                    rf"({_SECURABLE_KINDS})\s+|(\w+)::)?({_NAME})\s+TO\s+([^;\n]+)", re.I | re.S)
+_CREATE_SECURABLE = re.compile(rf"\bCREATE\s+(?:OR\s+REPLACE\s+)?(CATALOG|SCHEMA|EXTERNAL\s+LOCATION|STORAGE\s+CREDENTIAL|VOLUME)"
+                               rf"\s+(?:IF\s+NOT\s+EXISTS\s+)?({_NAME})", re.I)
+_USE_CATALOG = re.compile(rf"\bUSE\s+CATALOG\s+({_IDENT})", re.I)
+_CREATE_FUNCTION = re.compile(rf"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:IF\s+NOT\s+EXISTS\s+)?({_NAME})", re.I)
+_DBX_MASK = re.compile(rf"\bALTER\s+TABLE\s+({_NAME})\s+ALTER\s+COLUMN\s+({_IDENT})\s+SET\s+MASK\s+({_NAME})", re.I)
+_DBX_ROW_FILTER = re.compile(rf"\bALTER\s+TABLE\s+({_NAME})\s+SET\s+ROW\s+FILTER\s+({_NAME})\s+ON\s*\(([^)]*)\)", re.I)
+_SET_TAGS = re.compile(rf"\bALTER\s+TABLE\s+({_NAME})\s+(?:ALTER\s+COLUMN\s+({_IDENT})\s+)?SET\s+TAGS\s*\(([^)]*)\)", re.I)
+_SENSITIVE = re.compile(r"pii|personal|sensitive|confidential|gdpr|rgpd|secret", re.I)
 _FROM = re.compile(rf"\b(?:FROM|JOIN)\s+({_NAME})", re.I)
 _CREATE_VIEW = re.compile(rf"\bCREATE\s+(?:OR\s+(?:REPLACE|ALTER)\s+)?(?:(?:SECURE|MATERIALIZED|TEMP(?:ORARY)?)\s+)*"
                           rf"VIEW\s+(?:IF\s+NOT\s+EXISTS\s+)?({_NAME})\s*(\([^)]*\))?\s*"
@@ -180,6 +195,8 @@ class _Reader:
         return Evidence(source=self.rel, line=sql.count("\n", 0, pos) + 1, detail=detail)
 
     def read(self, sql: str) -> int:
+        if use := _USE_CATALOG.search(sql):  # Databricks: short names of the file live in this catalog
+            self.default_db = unquote(use.group(1))
         tables = 0
         for m in _CREATE.finditer(sql):
             name = self.fqn(m.group(1))
@@ -246,7 +263,83 @@ class _Reader:
             self.policy(m.group(2), "row_access", self.fqn(m.group(1)), _cols(m.group(3)), sql, m.start())
         for m in _SECURITY_POLICY.finditer(sql):
             self.policy(m.group(1), "row_level_security", self.fqn(m.group(3)), _cols(m.group(2)), sql, m.start())
+        self.access(sql)
         return tables
+
+    # --- access: securables, grants, Databricks masks, row filters and tags ----------------------
+
+    def container(self, kind: str, raw: str) -> str:
+        name = unquote(raw)
+        if kind == "schema" and "." not in name:
+            return f"{self.default_db}.{name}"
+        return name
+
+    def statement(self, sql: str, pos: int) -> str:
+        end = sql.find(";", pos)
+        return sql[pos: end if end != -1 else len(sql)]
+
+    def access(self, sql: str) -> None:
+        functions = {}
+        for m in _CREATE_FUNCTION.finditer(sql):
+            body = self.statement(sql, m.end())
+            functions[unquote(m.group(1))] = functions[unquote(m.group(1)).split(".")[-1]] = body
+        for m in _CREATE_SECURABLE.finditer(sql):
+            kind = re.sub(r"\s+", " ", m.group(1).lower())
+            rest = self.statement(sql, m.end())
+            comment = re.search(r"\bCOMMENT\s+'((?:[^']|'')*)'", rest, re.I)
+            url = re.search(r"\b(?:URL|MANAGED\s+LOCATION|LOCATION)\s+'([^']*)'", rest, re.I)
+            identity = re.search(r"\b(AZURE_MANAGED_IDENTITY|AWS_IAM_ROLE|GCP_SERVICE_ACCOUNT|AZURE_SERVICE_PRINCIPAL)\b", rest, re.I)
+            credential = re.search(rf"\bSTORAGE\s+CREDENTIAL\s+({_IDENT})", rest, re.I)
+            sid = access.securable(self.catalog, kind, self.container(kind, m.group(2)), self.ev(sql, m.start(), f"CREATE {kind.upper()}"),
+                                   description=comment.group(1).replace("''", "'") if comment else None,
+                                   location=url.group(1) if url else None,
+                                   identity=identity.group(1).upper() if identity else None)
+            if credential and kind == "external location":
+                cid = access.securable(self.catalog, "storage credential", unquote(credential.group(1)), None)
+                self.catalog.link(sid, cid, EdgeKind.depends_on, self.ev(sql, m.start(), "uses storage credential"))
+        for m in _GRANT.finditer(sql):
+            verb, privileges, all_in, kind, tsql, name, to = m.groups()
+            ev = self.ev(sql, m.start(), f"{verb.upper()} {re.sub(chr(10), ' ', privileges.strip())[:60]}")
+            kind = (all_in or kind or {"OBJECT": "TABLE"}.get((tsql or "").upper(), tsql) or "TABLE").lower()
+            kind = re.sub(r"\s+", " ", kind)
+            if kind in ("table", "view"):
+                table = self.fqn(name)
+                self.table(table, name, None)
+                target = table_id(table)
+            else:
+                kind = "catalog" if kind == "database" and not all_in else "schema" if kind == "database" else kind
+                target = access.securable(self.catalog, kind, self.container(kind, name), None)
+            privs = [p for p in re.split(r"\s*,\s*", re.sub(r"\s+", " ", privileges.strip())) if p]
+            if verb.upper() == "DENY":
+                privs = [f"DENY {p}" for p in privs]
+            for who in re.split(r"\s*,\s*", to.strip()):
+                who = re.sub(r"^(?:ROLE|GROUP|USER|APPLICATION\s+ROLE|DATABASE\s+ROLE)\s+", "", who.strip(), flags=re.I)
+                who = who.strip("`\"[]' ")
+                if not who or who.upper().startswith("WITH "):
+                    continue
+                pid = access.principal(self.catalog, who, "user" if "@" in who else "group", ev)
+                access.grant(self.catalog, pid, target, privs, ev, scope=kind, all_tables=bool(all_in) or None)
+        for m in _DBX_MASK.finditer(sql):
+            fn = unquote(m.group(3))
+            body = functions.get(fn) or functions.get(fn.split(".")[-1], "")
+            self.policy(m.group(3), "masking", self.fqn(m.group(1)), [unquote(m.group(2))], sql, m.start(),
+                        {"engine": "Databricks column mask", "groups": access.groups_in(body) or None,
+                         "rule": re.sub(r"\s+", " ", body).strip()[:300] or None})
+        for m in _DBX_ROW_FILTER.finditer(sql):
+            fn = unquote(m.group(2))
+            body = functions.get(fn) or functions.get(fn.split(".")[-1], "")
+            self.policy(m.group(2), "row_access", self.fqn(m.group(1)), _cols(m.group(3)), sql, m.start(),
+                        {"engine": "Databricks row filter", "groups": access.groups_in(body) or None,
+                         "rule": re.sub(r"\s+", " ", body).strip()[:300] or None})
+        for m in _SET_TAGS.finditer(sql):
+            tags = [f"{k}={v}" if v else k for k, v in re.findall(r"'([^']+)'\s*(?:=\s*'([^']*)')?", m.group(3))]
+            table = self.fqn(m.group(1))
+            asset = self.catalog.add_column(table, unquote(m.group(2)), SOURCE) if m.group(2) else self.table(table, m.group(1), None)
+            for tag in tags:
+                if tag not in asset.tags:
+                    asset.tags.append(tag)
+            if m.group(2) and any(_SENSITIVE.search(t) for t in tags) and "PII" not in asset.classification:
+                asset.classification.append("PII")
 
     def table(self, name: str, raw: str, ev: Evidence | None, **properties: Any) -> Asset:
         """A table or view; its layer from the schema (bronze / silver / gold) or its name."""
@@ -323,8 +416,9 @@ class _Reader:
     def policy(self, name: str, kind: str, table: str, cols: list[str], sql: str, pos: int,
                extra: dict | None = None) -> None:
         pid = f"policy:{unquote(name)}"
+        self.table(table, table, None)
         self.catalog.add(Asset(id=pid, kind=AssetKind.policy, name=unquote(name).split(".")[-1],
-                               properties={"type": kind, **(extra or {})},
+                               properties={"type": kind, **{k: v for k, v in (extra or {}).items() if v is not None}},
                                evidence=[self.ev(sql, pos, f"{kind} policy")]), SOURCE)
         self.catalog.link(pid, table_id(table), EdgeKind.secures)
         for c in cols:
@@ -335,7 +429,9 @@ class _Reader:
 
 
 def looks_like_ddl(sql: str) -> bool:
-    return bool(_CREATE.search(sql) or _CREATE_VIEW.search(sql) or _CREATE_PROC.search(sql) or _ALTER_KEY.search(sql) or _EXT_PROP.search(sql) or _COMMENT_ON.search(sql))
+    return bool(_CREATE.search(sql) or _CREATE_VIEW.search(sql) or _CREATE_PROC.search(sql) or _ALTER_KEY.search(sql)
+                or _EXT_PROP.search(sql) or _COMMENT_ON.search(sql) or _GRANT.search(sql) or _CREATE_SECURABLE.search(sql)
+                or _DBX_MASK.search(sql) or _DBX_ROW_FILTER.search(sql))
 
 
 def read_ddl(root: Path, catalog: Catalog, default_db: str | None = None,

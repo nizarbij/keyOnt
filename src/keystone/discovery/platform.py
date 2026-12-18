@@ -6,6 +6,10 @@ Kubernetes and containers.
 - Infrastructure as code: Terraform resources and modules, Bicep resources and modules, ARM templates.
 - Kubernetes: manifests (workloads, services, ingresses, network policies, RBAC), Helm charts.
 - Containers: Dockerfiles and Docker Compose services.
+- Databricks Asset Bundles: jobs, their tasks and clusters (with the cluster's security mode), pipelines,
+  targets and permissions.
+- Access: Azure role assignments (Terraform and Bicep), Databricks grants and permissions, Key Vault
+  access policies, read into the same shape as SQL grants (see `access`).
 
 Only names, types and how things connect are kept. Attribute values (passwords, connection strings,
 secret data) are never read into the catalog. Each asset gets a category: cicd, compute, kubernetes,
@@ -23,6 +27,7 @@ import yaml
 
 from ..catalog import Asset, AssetKind, Catalog, EdgeKind
 from ..models import Evidence
+from . import access
 
 SOURCE = "platform"
 CATEGORIES = ("cicd", "compute", "kubernetes", "network", "security", "data", "observability", "other")
@@ -31,7 +36,7 @@ _SKIP_DIRS = {".git", ".terraform", "node_modules", ".venv", "__pycache__", "tar
 # Resource type -> category, first match wins: security before network (a firewall is both).
 _CATEGORY_RULES = [
     ("cicd", r"^azuredevops_|^github_(?:actions|repository|branch|team)|^gitlab_|devops"),
-    ("security", r"key_?vault|firewall|network_security|security_group|\bnsg|waf|security_?center|defender|sentinel|"
+    ("security", r"^databricks_(?:group|user|service_principal|grants?|permissions|secret|token|ip_access)|key_?vault|firewall|network_security|security_group|\bnsg|waf|security_?center|defender|sentinel|"
                  r"ddos|bastion|policy|certificate|secret|endpoint_?protection|antimalware|crowdstrike|sentinelone|"
                  r"role_?assignment|role_?definition|managed_?identity|user_assigned_identity|identit|\biam|azuread|"
                  r"entra|kms|service_?account|administrators|access_?polic|microsoft\.authorization|microsoft\.security|microsoft\.managedidentity|private_?link_scope"),
@@ -90,6 +95,27 @@ TOOL_TARGET = {"Terraform": "platform", "Bicep / ARM": "platform", "Kubernetes":
                "Docker": "platform", "Security scan": "platform", "Azure": "platform", "AWS": "platform",
                "Google Cloud": "platform", "dbt": "data", "Databricks": "data", "Data Factory": "data",
                "SQL": "data", "Fabric": "data", "Python": "data", "Power BI": "semantic"}
+# Built-in Azure roles by id, when a template gives the id rather than the name.
+AZURE_ROLES = {"8e3af657-a8ff-443c-a75c-2fe8c4bcb635": "Owner", "b24988ac-6180-42a0-ab88-20f7382dd24c": "Contributor",
+               "acdd72a7-3385-48ef-bd42-f606fba81ae7": "Reader",
+               "ba92f5b4-2d11-453d-a403-e96b0029c9fe": "Storage Blob Data Contributor",
+               "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1": "Storage Blob Data Reader",
+               "b7e6dc6d-f1e8-4753-8033-0f276bb0955b": "Storage Blob Data Owner",
+               "4633458b-17de-408a-b874-0445c86b69e6": "Key Vault Secrets User",
+               "00482a5a-887f-4fb3-b363-3b7fe8e74483": "Key Vault Administrator",
+               "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9": "User Access Administrator"}
+_UC_TARGETS = ("catalog", "schema", "table", "view", "external_location", "storage_credential", "metastore", "volume",
+               "function", "model", "share")
+_PERMISSION_TARGETS = ("cluster_id", "job_id", "pipeline_id", "sql_endpoint_id", "warehouse_id", "notebook_path",
+                       "directory_path", "cluster_policy_id", "instance_pool_id", "repo_id", "serving_endpoint_id",
+                       "experiment_id", "registered_model_id", "authorization", "dashboard_id", "workspace_file_path")
+# A pipeline that runs none of these only checks the code (fmt, validate, lint, test): it validates.
+_DEPLOY_VERBS = re.compile(r"terraform\s+(?:-\S+\s+)*(?:apply|destroy|import)|kubectl\s+(?:apply|create|replace|rollout)|"
+                           r"helm\s+(?:install|upgrade)|skaffold\s+(?:run|deploy)|az\s+deployment|bicep|"
+                           r"azureresourcemanagertemplatedeployment|azure/arm-deploy|databricks\s+bundle\s+(?:deploy|run)|"
+                           r"databricks\s+(?:workspace\s+import|jobs\s+(?:create|reset|run-now))|docker\s+push|"
+                           r"build-push-action|sqlpackage|dacpac|sqlazuredacpacdeployment|flyway\s+migrate|liquibase\s+update|"
+                           r"\bdbt\s+(?:run|build|seed)|fabric-cicd|publish_all_items|deploy|release", re.I)
 _GENERIC = {"this", "main", "default", "example", "primary", "resource", "res", "module", "app"}
 # Folders and files named after a deployment flag: terraform -chdir=infra, kubectl apply -f k8s/, cd infra...
 _FLAG_PATH = re.compile(r"""(?:-chdir=|working-?directory:\s*|(?:\s-f|--filename|--file|-k|--kustomize|--template-file|"""
@@ -214,12 +240,13 @@ class _Reader:
                         continue
                     named = re.search(r'^\s*(?:name|display_name)\s*=\s*"([^"${}]+)"', body, re.M)
                     # the resource's real name when it is written out, else its Terraform name
-                    name = named.group(1) if named else Path(folder).name or rtype if local in _GENERIC else local
+                    name = named.group(1) if named else _pretty(rtype) if local in _GENERIC else local
                     aid = platform_id("tf", folder, f"{rtype}.{local}")
                     self.add(aid, name, rel, _line(text, m.start()), "Terraform", rtype, category_of(rtype),
                              folder=folder or ".")
                     scope.setdefault(folder, {})[f"{rtype}.{local}"] = aid
                 bodies.append((aid, folder, rel, _line(text, m.start()), body))
+        self.terraform_access(bodies, scope)
         for aid, folder, rel, line, body in bodies:
             if folder.startswith("@module:"):  # module -> the resources it creates
                 for child in scope.get(folder[8:], {}).values():
@@ -229,6 +256,101 @@ class _Reader:
             for ref in set(re.findall(r"(?<![\w.])((?:module\.)?[a-z][a-z0-9]*_[a-z0-9_]+\.[A-Za-z_][\w-]*|module\.[\w-]+)", body)):
                 if ref in known:
                     self.link(aid, known[ref], EdgeKind.depends_on, rel, line, f"references {ref}")
+
+    def terraform_access(self, bodies: list[tuple[str, str, str, int, str]], scope: dict[str, dict[str, str]]) -> None:
+        """Role assignments, Databricks grants and permissions, Key Vault access policies."""
+        for aid, folder, rel, line, body in bodies:
+            if folder.startswith("@module:") or aid not in self.catalog.assets:
+                continue
+            rtype = self.catalog.assets[aid].properties.get("type", "")
+            known = scope.get(folder, {})
+            ev = Evidence(source=rel, line=line, detail=f"Terraform {rtype}")
+            if rtype == "azurerm_role_assignment":
+                role = _tf_string(body, "role_definition_name") or AZURE_ROLES.get(
+                    (_tf_attr(body, "role_definition_id") or "").strip('"').rsplit("/", 1)[-1].lower(),
+                    _tf_attr(body, "role_definition_id") or "role")
+                target = self.tf_target(_tf_attr(body, "scope"), known, rel, line)
+                who = self.tf_principal(_tf_attr(body, "principal_id"), known, ev)
+                if target and who:
+                    access.grant(self.catalog, who, target, [role], ev, scope="azure")
+                    self.catalog.assets[aid].properties.update(role=role)
+            elif rtype in ("databricks_grants", "databricks_grant"):
+                target = self.uc_target(body, known)
+                blocks = re.findall(r"\bgrant\s*\{([^{}]*)\}", body) if rtype == "databricks_grants" else [body]
+                for block in blocks:
+                    who = _tf_string(block, "principal") or _tf_attr(block, "principal")
+                    privs = re.findall(r'"([A-Z_ ]+)"', _tf_attr(block, "privileges") or "")
+                    if target and who:
+                        pid = access.principal(self.catalog, who.strip('"'), "group", ev)
+                        access.grant(self.catalog, pid, target, privs, ev, scope="unity catalog")
+            elif rtype == "databricks_permissions":
+                target = None
+                for key in _PERMISSION_TARGETS:
+                    if value := _tf_attr(body, key):
+                        target = self.tf_target(value, known, rel, line, label=key.replace("_id", "").replace("_", " "))
+                        break
+                for block in re.findall(r"\baccess_control\s*\{([^{}]*)\}", body):
+                    who = next(((k, v) for k in ("group_name", "user_name", "service_principal_name")
+                                if (v := _tf_string(block, k) or _tf_attr(block, k))), None)
+                    level = _tf_string(block, "permission_level")
+                    if target and who and level:
+                        pid = access.principal(self.catalog, who[1].strip('"'), who[0].replace("_name", "").replace("_", " "), ev)
+                        access.grant(self.catalog, pid, target, [level], ev, scope="databricks workspace")
+            elif rtype in ("azurerm_key_vault_access_policy", "azurerm_key_vault"):
+                blocks = [body] if rtype == "azurerm_key_vault_access_policy" else re.findall(r"\baccess_policy\s*\{([^{}]*)\}", body)
+                vault = self.tf_target(_tf_attr(body, "key_vault_id"), known, rel, line) if rtype.endswith("policy") else aid
+                for block in blocks:
+                    who = self.tf_principal(_tf_attr(block, "object_id"), known, ev)
+                    privs = [f"{kind} {perm}" for kind in ("secret", "key", "certificate", "storage")
+                             for perm in re.findall(r'"(\w+)"', _tf_attr(block, f"{kind}_permissions") or "")]
+                    if vault and who and privs:
+                        access.grant(self.catalog, who, vault, privs, ev, scope="key vault")
+
+    def tf_target(self, value: str | None, known: dict[str, str], rel: str, line: int, label: str = "scope") -> str | None:
+        """The asset a Terraform expression points to: a resource of the module, or a named scope."""
+        if not value:
+            return None
+        if m := re.search(r"(?<![\w.])([a-z][a-z0-9]*_[a-z0-9_]+\.[A-Za-z_][\w-]*)", value):
+            if m.group(1) in known:
+                return known[m.group(1)]
+        text = value.strip().strip('"')
+        aid = platform_id("tf", "scope", text)
+        self.add(aid, text, rel, line, "Terraform", label, "security" if "subscription" in text or "group" in text else "other")
+        return aid
+
+    def tf_principal(self, value: str | None, known: dict[str, str], ev: Evidence) -> str | None:
+        """Who a role or access policy is given to: a managed identity of a resource, a group, a variable."""
+        if not value:
+            return None
+        m = re.search(r"(?<![\w.])(data\.)?([a-z][a-z0-9]*_[a-z0-9_]+)\.([A-Za-z_][\w-]*)", value)
+        if m and not m.group(1) and f"{m.group(2)}.{m.group(3)}" in known:
+            res = self.catalog.assets[known[f"{m.group(2)}.{m.group(3)}"]]
+            kind = ("managed identity" if "principal_id" in value and "identity" in value or m.group(2).endswith("identity")
+                    else "group" if "group" in m.group(2) else "service principal" if "service_principal" in m.group(2)
+                    else "identity")
+            label = _pretty(res.properties.get("type", ""))
+            name = res.name if res.name == label else f"{label} {res.name}"
+            name = f"{name} ({kind})" if kind == "managed identity" else name
+            return access.principal(self.catalog, name, kind, ev, principal_resource=res.id)
+        if m and m.group(1):  # data.azuread_group.analysts.object_id: an existing directory object
+            kind = "group" if "group" in m.group(2) else "service principal" if "service_principal" in m.group(2) else "user" if "user" in m.group(2) else "identity"
+            return access.principal(self.catalog, m.group(3), kind, ev, source_type=m.group(2))
+        text = value.strip().strip('"')
+        return access.principal(self.catalog, text, "identity (variable)" if text.startswith(("var.", "local.")) else "identity", ev)
+
+    def uc_target(self, body: str, known: dict[str, str]) -> str | None:
+        for key in _UC_TARGETS:
+            value = _tf_attr(body, key)
+            if not value:
+                continue
+            if m := re.search(r"(?<![\w.])([a-z][a-z0-9]*_[a-z0-9_]+\.[A-Za-z_][\w-]*)", value):
+                if m.group(1) in known:
+                    return known[m.group(1)]
+            name = value.strip().strip('"')
+            if key in ("table", "view"):
+                return self.catalog.add_table(name, SOURCE).id
+            return access.securable(self.catalog, key.replace("_", " "), name, None)
+        return None
 
     def _module_category(self, folder: Path) -> str:
         cats = Counter(category_of(t) for f in folder.glob("*.tf") if f.is_file()
@@ -241,6 +363,7 @@ class _Reader:
     def bicep(self, files: list[Path]) -> None:
         defined: dict[str, dict[str, str]] = {}
         pending: list[tuple[str, str, str, int, str]] = []
+        roles: list[tuple[str, str, int, str]] = []
         for path in files:
             text, rel = path.read_text(encoding="utf-8", errors="replace"), self.rel(path)
             symbols: dict[str, str] = {}
@@ -267,6 +390,8 @@ class _Reader:
                     self.add(aid, sym, rel, line, "Bicep", rtype, category_of(rtype))
                 symbols[sym] = aid
                 pending.append((aid, rel, rel, line, body))
+                if not existing and what == "resource" and target.lower().startswith("microsoft.authorization/roleassignments"):
+                    roles.append((aid, rel, line, body))
             defined[rel] = symbols
         for aid, scope, rel, line, body in pending:
             if scope.startswith("@module:"):
@@ -276,6 +401,24 @@ class _Reader:
             for sym in set(re.findall(r"\b(\w+)\.(?:id|name|outputs|properties|identity)\b", body)):
                 if sym in defined.get(scope, {}):
                     self.link(aid, defined[scope][sym], EdgeKind.depends_on, rel, line, f"references {sym}")
+        for aid, rel, line, body in roles:  # who gets which role on what
+            known = defined.get(rel, {})
+            ev = Evidence(source=rel, line=line, detail="Bicep role assignment")
+            role_m = re.search(r"roleDefinitionId\s*:\s*(.+)", body)
+            guid = re.search(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", role_m.group(1), re.I) if role_m else None
+            role = AZURE_ROLES.get(guid.group(0).lower(), guid.group(0)) if guid else (role_m.group(1).strip() if role_m else "role")
+            scope_m = re.search(r"^\s*scope\s*:\s*(\w+)", body, re.M)
+            target = known.get(scope_m.group(1)) if scope_m else None
+            who_m = re.search(r"principalId\s*:\s*(\w+)(\.identity\.principalId|\.outputs\.\w+|\.properties\.principalId)?", body)
+            if not (target and who_m):
+                continue
+            if who_m.group(1) in known:
+                res = self.catalog.assets[known[who_m.group(1)]]
+                who = access.principal(self.catalog, f"{res.name} (managed identity)", "managed identity", ev, principal_resource=res.id)
+            else:
+                who = access.principal(self.catalog, who_m.group(1), "identity (parameter)", ev)
+            access.grant(self.catalog, who, target, [role], ev, scope="azure")
+            self.catalog.assets[aid].properties.update(role=role)
 
     def _bicep_category(self, path: Path) -> str:
         cats = Counter(category_of(t.split("@")[0]) for t in
@@ -431,6 +574,59 @@ class _Reader:
         self.refs.append((aid, rel, tech, data))
         return True
 
+    def bundle(self, path: Path, data: dict[str, Any]) -> None:
+        """A Databricks Asset Bundle: jobs, tasks, clusters (and their security mode), pipelines, targets, permissions."""
+        rel = self.rel(path)
+        self.claimed.add(rel)
+        name = str((data.get("bundle") or {}).get("name") or path.parent.name)
+        targets = sorted((data.get("targets") or {}).keys()) if isinstance(data.get("targets"), dict) else []
+        bid = platform_id("bundle", name)
+        self.add(bid, name, rel, 1, "Databricks", "asset bundle", "cicd", targets=targets,
+                 run_as=json.dumps(data.get("run_as")) if data.get("run_as") else None)
+        resources = data.get("resources") or {}
+        ev = Evidence(source=rel, line=1, detail="Databricks bundle permissions")
+        for key, job in (resources.get("jobs") or {}).items():
+            if not isinstance(job, dict):
+                continue
+            jname = str(job.get("name") or key).split("-${")[0]
+            jid = platform_id("databricks-job", jname)
+            tasks = [t for t in job.get("tasks") or [] if isinstance(t, dict)]
+            self.add(jid, jname, rel, getattr(job, "line", None), "Databricks", "job", "data",
+                     tasks=[t.get("task_key") for t in tasks][:40],
+                     task_types=sorted({k for t in tasks for k in t if k.endswith("_task")}),
+                     schedule=(job.get("schedule") or {}).get("quartz_cron_expression") if isinstance(job.get("schedule"), dict) else None)
+            self.link(bid, jid, EdgeKind.deploys, rel, None, "bundle resource")
+            for jc in job.get("job_clusters") or []:
+                cluster = (jc or {}).get("new_cluster") or {}
+                cid = platform_id("databricks-cluster", jname, str(jc.get("job_cluster_key")))
+                auto = cluster.get("autoscale") or {}
+                self.add(cid, f"{jname} / {jc.get('job_cluster_key')}", rel, getattr(jc, "line", None), "Databricks", "job cluster",
+                         "compute", data_security_mode=cluster.get("data_security_mode"), node_type=cluster.get("node_type_id"),
+                         spark_version=cluster.get("spark_version"),
+                         workers=f"{auto.get('min_workers')}-{auto.get('max_workers')}" if auto else cluster.get("num_workers"))
+                self.link(jid, cid, EdgeKind.depends_on, rel, None, "runs on")
+            for perm in job.get("permissions") or []:
+                self.bundle_permission(perm, jid, ev)
+        for key, pipe in (resources.get("pipelines") or {}).items():
+            if isinstance(pipe, dict):
+                pid = platform_id("databricks-pipeline", str(pipe.get("name") or key))
+                self.add(pid, str(pipe.get("name") or key), rel, getattr(pipe, "line", None), "Databricks", "pipeline (DLT)", "data",
+                         catalog=pipe.get("catalog"), target=pipe.get("target") or pipe.get("schema"),
+                         serverless=pipe.get("serverless"))
+                self.link(bid, pid, EdgeKind.deploys, rel, None, "bundle resource")
+                for perm in pipe.get("permissions") or []:
+                    self.bundle_permission(perm, pid, ev)
+        for perm in data.get("permissions") or []:
+            self.bundle_permission(perm, bid, ev)
+
+    def bundle_permission(self, perm: Any, target: str, ev: Evidence) -> None:
+        if not isinstance(perm, dict) or not perm.get("level"):
+            return
+        for key in ("group_name", "user_name", "service_principal_name"):
+            if perm.get(key):
+                pid = access.principal(self.catalog, str(perm[key]), key.replace("_name", "").replace("_", " "), ev)
+                access.grant(self.catalog, pid, target, [str(perm["level"])], ev, scope="databricks workspace")
+
     def databricks_job(self, path: Path, data: dict[str, Any]) -> bool:
         tasks = data.get("tasks")
         if not (isinstance(tasks, list) and tasks and all(isinstance(t, dict) and "task_key" in t for t in tasks)):
@@ -462,6 +658,7 @@ class _Reader:
         tools = [t for t, p in TOOLS if re.search(p, text, re.I)]
         aid = platform_id("cicd", rel)
         self.add(aid, name, rel, 1, technology, "pipeline template" if is_template else "pipeline", "cicd",
+                 action="deploys" if _DEPLOY_VERBS.search(text) else "validates",
                  triggers=triggers, jobs=jobs[:40], environments=envs, tools=tools,
                  deploys_to=sorted({TOOL_TARGET[t] for t in tools if t in TOOL_TARGET}))
         self.pipelines.append((aid, rel, text))
@@ -487,8 +684,27 @@ class _Reader:
                         continue
                     for target in ids:
                         if linked < 300:
-                            self.link(aid, target, EdgeKind.deploys, rel, None, f"names {token}")
+                            action = self.catalog.assets[aid].properties.get("action", "deploys")
+                            self.link(aid, target, EdgeKind.deploys, rel, None, f"names {token}", action=action)
                             linked += 1
+
+
+def _pretty(rtype: str) -> str:
+    """azurerm_databricks_access_connector -> Databricks access connector."""
+    words = rtype.split("_")[1:] if "_" in rtype else [rtype]
+    text = " ".join(words).replace("databricks", "Databricks").replace("data factory", "Data Factory")
+    return text[:1].upper() + text[1:]
+
+
+def _tf_attr(body: str, key: str) -> str | None:
+    """The raw value of `key = ...` at the start of a line (a list may span lines)."""
+    m = re.search(rf"^\s*{key}\s*=\s*(\[[^\]]*\]|[^\n]+)", body, re.M)
+    return m.group(1).strip() if m else None
+
+
+def _tf_string(body: str, key: str) -> str | None:
+    m = re.search(rf'^\s*{key}\s*=\s*"([^"$]+)"', body, re.M)
+    return m.group(1) if m else None
 
 
 def _in_chart(path: Path, root: Path) -> bool:
@@ -652,6 +868,11 @@ def read_platform(root: Path, catalog: Catalog, exclude: Iterable[str] = ()) -> 
             text = path.read_text(encoding="utf-8-sig", errors="replace")
             if "{{" in text and "/templates/" in f"/{rel}" and _in_chart(path, root):
                 continue  # Helm templates: counted with their chart
+            if name in ("databricks.yml", "databricks.yaml", "bundle.yml"):
+                data = load_yaml(path)
+                if isinstance(data, dict) and ("bundle" in data or "resources" in data):
+                    r.bundle(path, data)
+                    continue
             if name == "chart.yaml":
                 data = load_yaml(path)
                 if isinstance(data, dict) and data.get("name"):
@@ -702,7 +923,8 @@ def summary(catalog: Catalog) -> dict[str, Any]:
         "by_category": dict(Counter(a.properties.get("category", "other") for a in assets).most_common()),
         "by_technology": dict(Counter(a.properties.get("technology") for a in assets).most_common()),
         "pipelines": [{"name": a.name, "file": a.properties.get("file"), "technology": a.properties.get("technology"),
+                       "action": a.properties.get("action", "deploys"),
                        "triggers": a.properties.get("triggers", []), "tools": a.properties.get("tools", []),
-                       "deploys": len(catalog.edges_from(a.id, EdgeKind.deploys))}
+                       a.properties.get("action", "deploys"): len(catalog.edges_from(a.id, EdgeKind.deploys))}
                       for a in assets if a.properties.get("category") == "cicd"],
     }

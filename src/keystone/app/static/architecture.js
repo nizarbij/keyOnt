@@ -15,19 +15,21 @@ const PALETTE = {
   semantic: { semantic_model: "#a78bfa", measure: "#c4b5fd", dashboard: "#f472b6" },
   status: { certified: "#22c55e", draft: "#60a5fa", conflict: "#f59e0b", rejected: "#ef4444", deprecated: "#9ca3af" },
   consumer: { app: "#38bdf8", agent: "#f472b6", output: "#fbbf24" },
-  link: { deploys: "#8b5cf6", depends_on: "#64748b", secures: "#ef4444", contains: "#475569", uses: "#f59e0b",
+  access: { principal: "#f43f5e", policy: "#fda4af" },
+  link: { validates: "#a1a1aa", deploys: "#8b5cf6", depends_on: "#64748b", secures: "#ef4444", contains: "#475569", uses: "#f59e0b",
           feeds: "#fb923c", binds: "#22c55e", relates: "#60a5fa", measures: "#c084fc", builds: "#7c93ff",
           read_by: "#7c93ff", publishes: "#22c55e", serves: "#38bdf8", answers: "#f472b6", compiles_to: "#fbbf24",
           embedded_in: "#38bdf8" },
 };
 // Kinds of link that carry something along them (drawn with moving particles).
 const FLOWING = new Set(["deploys", "feeds", "uses", "binds", "measures", "builds", "read_by", "publishes", "serves", "answers", "compiles_to"]);
-const SHAPE_OF = (n) => n.kind === "platform" ? { cicd: "octa", compute: "box", kubernetes: "dodeca", network: "torus", security: "hex",
+const SHAPE_OF = (n) => n.kind === "principal" ? "cone" : n.kind === "policy" ? "hex" : n.kind === "platform" ? { cicd: "octa", compute: "box", kubernetes: "dodeca", network: "torus", security: "hex",
   data: "cyl", observability: "ico", other: "box" }[n.zone] || "box"
   : { table: "cyl", semantic_model: "box", measure: "octa", dashboard: "panel", engine: "engine", concept: "sphere",
       metric: "octa", app: "box", agent: "ico", output: "cone" }[n.kind] || "box";
 
 function colorOf(n) {
+  if (PALETTE.access[n.kind]) return PALETTE.access[n.kind];
   if (n.kind === "platform") return PALETTE.category[n.zone] || PALETTE.category.other;
   if (n.kind === "table") return PALETTE.layer[n.zone] || PALETTE.layer.sources;
   if (PALETTE.semantic[n.kind]) return PALETTE.semantic[n.kind];
@@ -374,7 +376,7 @@ export function mount(root, ctx) {
   function nodeSize(n, deg) {
     if (n.kind === "engine") return 1;
     if (n.kind === "app") return 1.5;
-    const base = { concept: 1.1, semantic_model: 1.4, table: 1, platform: 1, measure: 0.6, metric: 0.7, agent: 1.2, output: 1, dashboard: 1.2 }[n.kind] || 1;
+    const base = { principal: 1.1, policy: 0.9, concept: 1.1, semantic_model: 1.4, table: 1, platform: 1, measure: 0.6, metric: 0.7, agent: 1.2, output: 1, dashboard: 1.2 }[n.kind] || 1;
     return base * Math.min(1.9, 1 + Math.log2(1 + deg) * 0.12);
   }
 
@@ -476,7 +478,9 @@ export function mount(root, ctx) {
         const level = world.index.get(cur)?.n.level;
         const next = [...(world.adj.get(cur) || []), ...(level ? world.adj.get(`level:${level}`) || [] : [])];
         for (const e of next) {
-          if (e.out !== out || (cur !== id && (e.link.kind === "contains" || e.link.kind === "secures"))) continue;
+          // a schema or catalog grant reaches the tables inside: follow "contains" out of Unity Catalog containers
+          const container = e.link.kind === "contains" && out && cur.startsWith("platform:uc/");
+          if (e.out !== out || (cur !== id && !container && (e.link.kind === "contains" || e.link.kind === "secures"))) continue;
           links.add(e.link);
           if (seen.has(e.id)) continue;
           seen.add(e.id);

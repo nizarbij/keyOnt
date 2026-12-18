@@ -171,3 +171,26 @@ catalog, the source CSV extracts in the repo. Discovery found 12 tables, the ont
 Result: Customer, Product, Sale; Sale → Customer, Sale → Product; definitions, column descriptions and
 types from the catalog; lineage bronze → silver → gold. jaffle-shop, jaffle-sl-template and Contoso are
 unchanged; cal-itp keeps 240 of 255 concepts (15 untested staging-only tables are now lineage).
+
+## Platform and accesses: an Azure banking lakehouse (18 Dec 2026)
+
+[SykamVenkata/azure-banking-risk-lakehouse](https://github.com/SykamVenkata/azure-banking-risk-lakehouse):
+Terraform on Azure (ADLS, Databricks, access connector, Key Vault, Data Factory, Azure OpenAI, Log
+Analytics, role assignments), a Databricks Asset Bundle, Unity Catalog SQL (grants, PII masks, row filters,
+tags), a Data Factory pipeline, data contracts, a metrics catalog, a Power BI project, GitHub Actions.
+Also run for the platform alone: GoogleCloudPlatform/microservices-demo (Kubernetes, Helm, Terraform),
+Azure-Samples/modern-data-warehouse-dataops (Bicep, Azure DevOps, Data Factory, Terraform for Fabric).
+
+| What was missing | Fix |
+| --- | --- |
+| `GRANT ... ON CATALOG / SCHEMA / EXTERNAL LOCATION` not read; `USE CATALOG banking` ignored | grants read for SQL (Unity Catalog, Snowflake, SQL Server, PostgreSQL); catalogs, schemas, external locations and storage credentials become platform assets that contain their tables, so rights are inherited |
+| Databricks `SET MASK`, `SET ROW FILTER`, `SET TAGS` not read | masks and row filters become policies with the groups their function checks (`is_account_group_member('pii-readers')`); `pii` tags mark personal data |
+| Azure role assignments were resources, not rights | principal (managed identity of the Data Factory, a group, a variable), role and scope read from Terraform and Bicep; also Databricks grants and permissions, Key Vault access policies |
+| `databricks.yml` read as a glossary | Asset Bundles read: jobs, tasks, job clusters with their `data_security_mode`, targets, permissions |
+| Power BI tables imported from CSV had no link to the gold tables | matched by name (DimCustomer to banking.gold.dim_customer), marked as such |
+| A CI that only runs `terraform validate` counted as deploying 18 resources | pipelines without a deploying command are marked *validates* |
+
+Result: 26 platform items, 5 principals, 12 grants, a PII mask and a row filter; "who can see customer
+names" answers bi-analysts, risk-analysts and data-engineers (inherited from the gold schema and the
+catalog), names masked unless pii-readers, each with file and line. Not read yet: `metrics/metrics.yml`
+(SQL definitions of the Power BI measures, so NPL ratio stays "DAX, not compiled") and the data contracts.
