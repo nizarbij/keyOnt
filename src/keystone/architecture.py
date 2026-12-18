@@ -75,7 +75,9 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     tables = capped(catalog.tables()[::-1], "table")  # bronze first, so gold survives the cap
     in_uc = {e.dst for e in catalog.edges_of(EdgeKind.contains) if e.src.startswith("platform:uc/")}
     for a in tables:
-        node(a.id, a.properties.get("original_name") or a.name, "data", _zone_of_table(a.layer), "table",
+        bi = a.id.startswith("table:powerbi.")
+        node(a.id, a.properties.get("original_name") or a.name, "semantic" if bi else "data",
+             "tables" if bi else _zone_of_table(a.layer), "table",
              icon=("brand:databricks", "Unity Catalog") if a.id in in_uc else icon_of_source(a.sources, a.id),
              fqn=fqn(a.id), layer=a.layer, description=a.description, owner=a.owner,
              columns=len(catalog.columns_of(a.id)), table_type=a.properties.get("table_type"),
@@ -187,7 +189,7 @@ def build(catalog: Catalog, ont: Ontology, events: list[dict[str, Any]] | None =
     zones: dict[str, list[str]] = {
         "platform": [c for c in CATEGORIES if any(n["zone"] == c for n in nodes.values() if n["level"] == "platform")],
         "data": [z for z in _LAYERS if any(n["zone"] == z for n in nodes.values() if n["level"] == "data")],
-        "semantic": [z for z in ("models", "measures", "dashboards")
+        "semantic": [z for z in ("models", "tables", "measures", "dashboards")
                      if any(n["zone"] == z for n in nodes.values() if n["level"] == "semantic")],
         "keystone": ["engine"],
         "ontology": sorted({n["zone"] for n in nodes.values() if n["level"] == "ontology" and n["zone"] != "metrics"})

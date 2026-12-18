@@ -97,3 +97,38 @@ def test_fact_with_amounts_measures_tables_and_schema_prefixed_names(tmp_path):
     # Measures on '_Measures' live where they iterate, or with the measure they build on.
     assert o.metrics["total_revenue"].base == "OrderProduct"
     assert o.metrics["revenue_ly"].base == "OrderProduct"
+
+
+def test_power_bi_partitions_read_from_the_warehouse(tmp_path):
+    """A report table's partition says which warehouse table it reads: Power Query navigation (Snowflake,
+    SQL Server), with the model's parameters, or Direct Lake's schemaName / entityName."""
+    from keystone.discovery.powerbi import partition_source
+    params = {"SnowflakeDatabase": "RIDENEST_DEV"}
+    snowflake = '''
+        source =
+            let
+                Source = Snowflake.Databases(SnowflakeServer, SnowflakeWarehouse),
+                Db = Source{[Name = SnowflakeDatabase, Kind = "Database"]}[Data],
+                Gold = Db{[Name = "GOLD", Kind = "Schema"]}[Data],
+                Tbl = Gold{[Name = "MART_REVENUE_DAILY", Kind = "Table"]}[Data]
+            in Tbl'''
+    assert partition_source(snowflake, params) == ["RIDENEST_DEV", "GOLD", "MART_REVENUE_DAILY"]
+    assert partition_source('Source = Sql.Database("srv", "dw"), T = Source{[Schema="sales",Item="FactOrders"]}[Data]', {}) == ["sales", "FactOrders"]
+    assert partition_source("mode: directLake\n  entityName: fact_sales\n  schemaName: gold", {}) == ["gold", "fact_sales"]
+    assert partition_source('Source = Csv.Document(File.Contents("x.csv"))', {}) is None
+
+    from keystone.catalog import EdgeKind
+    from keystone.discovery import discover
+    model = tmp_path / "Sales.SemanticModel" / "definition"
+    (model / "tables").mkdir(parents=True)
+    (model / "expressions.tmdl").write_text('expression Db = "SHOP_PROD" meta [IsParameterQuery = true]\n', encoding="utf-8")
+    (model / "tables" / "Revenue.tmdl").write_text(
+        "table Revenue\n\tcolumn amount\n\t\tdataType: decimal\n\n\tpartition Revenue = m\n\t\tmode: import\n\t\tsource =\n"
+        '\t\t\t\tlet\n\t\t\t\t    S = Snowflake.Databases("x", "y"),\n\t\t\t\t    D = S{[Name = Db, Kind = "Database"]}[Data],\n'
+        '\t\t\t\t    G = D{[Name = "GOLD", Kind = "Schema"]}[Data],\n\t\t\t\t    T = G{[Name = "FCT_REVENUE", Kind = "Table"]}[Data]\n'
+        "\t\t\t\tin\n\t\t\t\t    T\n", encoding="utf-8")
+    (tmp_path / "gold.sql").write_text("CREATE TABLE shop.gold.fct_revenue (amount DECIMAL(10,2));", encoding="utf-8")
+    cat = discover(tmp_path).catalog
+    edges = cat.edges_from("table:powerbi.sales.revenue", EdgeKind.derives_from)
+    assert [e.dst for e in edges] == ["table:shop.gold.fct_revenue"]
+    assert "Revenue.tmdl:5" in str(edges[0].evidence[0])

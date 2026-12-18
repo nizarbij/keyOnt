@@ -21,6 +21,11 @@ _NAME = r"'(?:[^']|'')+'|[^\s=]+"
 _TABLE = re.compile(rf"^table\s+({_NAME})\s*$")
 _MEASURE = re.compile(rf"^(\s*)measure\s+({_NAME})\s*=\s*(.*)$")
 _COLUMN = re.compile(rf"^(\s*)column\s+({_NAME})(?:\s*=\s*(.*))?$")
+_PARTITION = re.compile(rf"^(\s*)partition\s+({_NAME})\s*=\s*(\w+)")
+_PARAMETER = re.compile(r'^expression\s+(\w+)\s*=\s*"([^"]*)"')
+# Power Query navigation to a table: Source{[Name="GOLD", Kind="Schema"]}, Source{[Schema="dbo", Item="Sales"]}
+_NAV = re.compile(r'\[\s*Name\s*=\s*("[^"]*"|\w+)\s*,\s*Kind\s*=\s*"(Database|Schema|Table|View)"\s*\]', re.I)
+_NAV_ITEM = re.compile(r'\[\s*Schema\s*=\s*"([^"]*)"\s*,\s*Item\s*=\s*"([^"]*)"\s*\]', re.I)
 _RELATIONSHIP = re.compile(r"^relationship\s+(\S+)")
 _ROLE = re.compile(rf"^role\s+({_NAME})\s*$")
 _TABLE_PERMISSION = re.compile(rf"^(\s*)tablePermission\s+({_NAME})\s*=\s*(.*)$")
@@ -80,6 +85,8 @@ class TmdlModel:
     columns: list[TmdlColumn] = field(default_factory=list)
     relationships: list[TmdlRelationship] = field(default_factory=list)
     roles: list[TmdlRole] = field(default_factory=list)
+    partitions: list[tuple[str, str, int, Path]] = field(default_factory=list)  # table, source text, line, file
+    parameters: dict[str, str] = field(default_factory=dict)  # expression Name = "literal"
 
 
 def measure_purpose(expression: str, display_folder: str | None = None) -> str:
@@ -127,6 +134,18 @@ def parse_tmdl(path: Path, model: TmdlModel) -> None:
             model.measures.append(TmdlMeasure(table, unquote(m.group(2)), expr, i + 1, path, props, description))
             doc, i = [], j
             continue
+        if (m := _PARTITION.match(line)) and table:
+            level = _level(line)
+            j = i + 1
+            body = []
+            while j < len(lines) and (not lines[j].strip() or _level(lines[j]) > level):
+                body.append(lines[j])
+                j += 1
+            model.partitions.append((table, "\n".join(body), i + 1, path))
+            doc, i = [], j
+            continue
+        if m := _PARAMETER.match(line):
+            model.parameters[m.group(1)] = m.group(2)
         if (m := _COLUMN.match(line)) and table:
             level = _level(line)
             props, j = _properties(lines, i + 1, level)
@@ -208,6 +227,23 @@ def _properties(lines: list[str], j: int, level: int) -> tuple[dict[str, str], i
             props[line.strip()] = "true"
         j += 1
     return props, j
+
+
+def partition_source(text: str, parameters: dict[str, str]) -> list[str] | None:
+    """The warehouse table a partition reads: [database?, schema, table]. Power Query navigation steps
+    (Snowflake, Databricks, SQL Server...) or Direct Lake's schemaName / entityName; parameters resolved."""
+    value = lambda v: v.strip('"') if v.startswith('"') else parameters.get(v, v)  # noqa: E731
+    steps = {kind.lower(): value(name) for name, kind in _NAV.findall(text)}
+    table = steps.get("table") or steps.get("view")
+    if table:
+        return [p for p in (steps.get("database"), steps.get("schema"), table) if p]
+    if item := _NAV_ITEM.findall(text):
+        return [item[-1][0], item[-1][1]]
+    entity = re.search(r"^\s*entityName\s*:\s*(.+)$", text, re.M)
+    if entity:
+        schema = re.search(r"^\s*schemaName\s*:\s*(.+)$", text, re.M)
+        return [p.strip().strip("'\"") for p in ((schema.group(1),) if schema else ()) + (entity.group(1),)]
+    return None
 
 
 def split_column_ref(ref: str) -> tuple[str, str] | None:
@@ -337,6 +373,17 @@ def read_powerbi(root: Path, catalog: Catalog, exclude: tuple[str, ...] = ()) ->
                 if r in known:
                     catalog.link(mid, f"measure:{model.name}.{r}", EdgeKind.uses)
             total += 1
+        for table, text, line, file in model.partitions:  # where each table's rows come from
+            source = partition_source(text, model.parameters)
+            if not source:
+                continue
+            target = catalog.resolve_table(".".join(source[-2:])) or catalog.resolve_table(".".join(source))
+            pbi = resolve(table)
+            if f"table:{pbi}" in catalog.assets:
+                catalog.assets[f"table:{pbi}"].properties.setdefault("source_table", ".".join(source).lower())
+            if target and target != f"table:{pbi}":
+                catalog.link(f"table:{pbi}", target, EdgeKind.derives_from,
+                             Evidence(source=rel(file), line=line, detail=f"Power BI partition reads {'.'.join(source)}"))
         for r in model.relationships:
             a = split_column_ref(r.properties.get("fromColumn", ""))
             b = split_column_ref(r.properties.get("toColumn", ""))
